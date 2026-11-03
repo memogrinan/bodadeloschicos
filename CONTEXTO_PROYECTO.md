@@ -81,7 +81,8 @@ Este documento contiene la arquitectura completa, estado actual, historial de de
   2. Consulta a Firebase bajo `/players/{playerGuestId}` directamente por su ID inmutable. Si ya tiene un `gamerTag`, lo rellena y parpadea en verde (`bg-green-50`).
 
 ### C. Cazafantasmas y Deduplicación
-- En `saveGamerTag()`, el sistema busca y elimina cualquier nodo obsoleto que tuviera el Gamertag como clave, purgando registros duplicados.
+- En `saveGamerTag()` y `syncPlayerToFirebase()`, el sistema busca y elimina cualquier nodo obsoleto que tuviera el Gamertag como clave (`/players/{cleanGamertag}`), purgando registros duplicados automáticamente en cuanto el jugador sincroniza con su `Guest ID`.
+- Se añadió en `admin.html` el botón **"👻 Purgar Duplicados sin GID"** que detecta y elimina nodos huérfanos sin tocar los récords oficiales `GID_xxx`.
 - En `renderLeaderboardTable()`, el código agrupa por `guestId` inmutable (`GID_001`, `GID_002`), garantizando matemáticamente que jamás aparezcan dos filas para la misma persona en el ranking.
 
 ---
