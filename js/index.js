@@ -520,12 +520,14 @@ if (!document.getElementById('cg-dynamic-styles')) {
 
         // GALERÍA AUTOMÁTICA DESDE GITHUB
         async function loadGithubGallery() {
+            const container = document.getElementById("galleryGrid");
+            if (!container) return;
+
             const username = "memogrinan"; 
             const repo = "bodadeloschicos";           
             const folder = "FotosBodaInvitados";
             
             const url = `https://api.github.com/repos/${username}/${repo}/contents/${folder}`;
-            const container = document.getElementById("galleryGrid");
             
             try {
                 const response = await fetch(url);

@@ -92,10 +92,13 @@
             text-decoration: none;
             font-weight: bold;
             letter-spacing: -0.01em;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
         .nav-links { 
             display: flex; 
-            gap: 15px;
+            align-items: center;
+            gap: clamp(6px, 1vw, 15px);
         }
         .nav-links a { 
             text-decoration: none; 
@@ -122,6 +125,7 @@
             border-radius: 9999px;
             margin-left: 6px;
             border: 1px solid rgba(255, 255, 255, 0.28);
+            flex-shrink: 0;
         }
         .lang-selector-nav a {
             padding: 2px 4px !important;
@@ -2424,6 +2428,6 @@
             card.classList.toggle('flipped');
         }
     </script>
-<script src="js/index.js?v=38.6" defer></script>
+<script src="js/index.js?v=38.7" defer></script>
 </body>
 </html>
