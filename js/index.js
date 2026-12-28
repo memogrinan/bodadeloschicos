@@ -713,6 +713,51 @@ if (!document.getElementById('cg-dynamic-styles')) {
             }
         }
 
+        function getCivilInvitedMembers(data) {
+            if (!data) return [];
+            const integrantes = data.integrantes
+                ? data.integrantes.toString().split(",").map(s => s.trim()).filter(Boolean)
+                : (data.nombre ? [data.nombre.toString().trim()] : []);
+
+            const hasPerMemberCivil = Array.isArray(data.integrantesData) &&
+                data.integrantesData.length > 0 &&
+                data.integrantesData.some(m => m && m.invitaCivil !== undefined && m.invitaCivil !== null && m.invitaCivil.toString().trim() !== "");
+
+            if (hasPerMemberCivil) {
+                return data.integrantesData
+                    .filter(m => m && m.name && m.invitaCivil && m.invitaCivil.toString().trim().toUpperCase() === "SI")
+                    .map(m => m.name.toString().trim());
+            }
+
+            const isGroupCivil = Boolean(data.invitaCivil && data.invitaCivil.toString().trim().toUpperCase() === "SI");
+            return isGroupCivil ? integrantes : [];
+        }
+
+        function filterCivilStatusForSummary(estadoCivilStr, civilMembers, totalIntegrantesCount) {
+            if (!estadoCivilStr) return "";
+            const civilSet = new Set((civilMembers || []).map(n => n.toString().trim().toLowerCase()));
+            const shouldFilterByMember = civilSet.size > 0 && civilSet.size < totalIntegrantesCount;
+
+            return estadoCivilStr.toString().split("|").map(p => p.trim()).filter(part => {
+                if (!part) return false;
+                const kv = part.split(":");
+                if (kv.length >= 2) {
+                    const nameKey = kv[0].trim().toLowerCase();
+                    const val = kv.slice(1).join(":").trim().toUpperCase();
+                    if (!val || val === "N/A") return false;
+                    if (shouldFilterByMember) {
+                        if (civilSet.has(nameKey)) return true;
+                        for (const cm of civilSet) {
+                            if (cm.includes(nameKey) || nameKey.includes(cm)) return true;
+                        }
+                        return false;
+                    }
+                    return true;
+                }
+                return part.toUpperCase() !== "N/A";
+            }).join(" | ");
+        }
+
         function renderRSVPSummaryView(data) {
             const isEn = document.documentElement.lang === "en";
             document.getElementById("rsvpLoadingContainer").style.display = "none";
@@ -721,8 +766,9 @@ if (!document.getElementById('cg-dynamic-styles')) {
             const successContainer = document.getElementById("rsvpSuccessContainer");
             successContainer.style.display = "block";
 
-            const isCivil = (data.invitaCivil && data.invitaCivil.toString().trim().toUpperCase() === "SI");
-            const integrantes = data.integrantes ? data.integrantes.toString().split(",").map(s => s.trim()) : [data.nombre];
+            const integrantes = data.integrantes ? data.integrantes.toString().split(",").map(s => s.trim()).filter(Boolean) : [data.nombre];
+            const civilMembers = getCivilInvitedMembers(data);
+            const isCivil = civilMembers.length > 0;
 
             // Placeholder del input de celebración especial
             const celebracionInput = document.getElementById("rsvpCelebracionInput");
@@ -759,10 +805,11 @@ if (!document.getElementById('cg-dynamic-styles')) {
             `;
 
             if (isCivil) {
+                const filteredCivilStatus = filterCivilStatusForSummary(data.estadoCivil, civilMembers, integrantes.length);
                 summaryHTML += `
                     <div style="margin-bottom: 14px;">
                         <h4 style="color: var(--olivo-base); font-size: 0.95rem; margin: 0 0 4px 0; font-weight: 600;">🥂 ${isEn ? "Civil Ceremony (Friday, February 12):" : "Boda Civil (Viernes 12 de Febrero):"}</h4>
-                        <p style="margin: 0; padding-left: 10px; border-left: 3px solid var(--olivo-base); color: #333; font-weight: 500;">${formatStatusText(data.estadoCivil)}</p>
+                        <p style="margin: 0; padding-left: 10px; border-left: 3px solid var(--olivo-base); color: #333; font-weight: 500;">${formatStatusText(filteredCivilStatus)}</p>
                     </div>
                 `;
             }
@@ -860,13 +907,25 @@ if (!document.getElementById('cg-dynamic-styles')) {
             const str = fullStr.toString().trim();
             if (str.toUpperCase() === "SI") return "SI";
             if (str.toUpperCase() === "NO") return "NO";
+            if (str.toUpperCase() === "N/A") return "SI";
+            const targetName = (memberName || "").toString().trim().toLowerCase();
             const parts = str.split("|").map(p => p.trim());
+            // Primera pasada: coincidencia exacta de nombre
             for (let part of parts) {
                 const kv = part.split(":").map(s => s.trim());
-                if (kv.length >= 2) {
-                    if (kv[0].toLowerCase() === memberName.toLowerCase() || memberName.toLowerCase().includes(kv[0].toLowerCase())) {
-                        return kv[1].toUpperCase() === "NO" ? "NO" : "SI";
-                    }
+                if (kv.length >= 2 && kv[0].toLowerCase() === targetName) {
+                    const val = kv[1].toUpperCase();
+                    if (val === "N/A" || !val) return "SI";
+                    return val === "NO" ? "NO" : "SI";
+                }
+            }
+            // Segunda pasada: respaldo por coincidencia parcial
+            for (let part of parts) {
+                const kv = part.split(":").map(s => s.trim());
+                if (kv.length >= 2 && targetName.includes(kv[0].toLowerCase())) {
+                    const val = kv[1].toUpperCase();
+                    if (val === "N/A" || !val) return "SI";
+                    return val === "NO" ? "NO" : "SI";
                 }
             }
             return "SI";
@@ -892,8 +951,9 @@ if (!document.getElementById('cg-dynamic-styles')) {
                     : "Favor de confirmar tu asistencia antes del 12 de enero de 2027 📅";
             }
 
-            const integrantes = data.integrantes ? data.integrantes.toString().split(",").map(s => s.trim()) : [data.nombre];
-            const isCivil = (data.invitaCivil && data.invitaCivil.toString().trim().toUpperCase() === "SI");
+            const integrantes = data.integrantes ? data.integrantes.toString().split(",").map(s => s.trim()).filter(Boolean) : [data.nombre];
+            const civilMembers = getCivilInvitedMembers(data);
+            const isCivil = civilMembers.length > 0;
 
             // Placeholder del input de celebración especial
             const celebracionInput = document.getElementById("rsvpCelebracionInput");
@@ -911,11 +971,21 @@ if (!document.getElementById('cg-dynamic-styles')) {
 
             // SECCIÓN FRIDAY (CIVIL)
             const fridaySection = document.getElementById("rsvpFridaySection");
+            const fridaySubtitle = document.getElementById("rsvpFridaySubtitle");
             const fridayMembers = document.getElementById("rsvpFridayMembers");
             if (isCivil) {
                 fridaySection.style.display = "block";
+                if (fridaySubtitle) {
+                    if (isEn) {
+                        fridaySubtitle.innerText = "You are cordially invited to our intimate civil ceremony!";
+                    } else {
+                        fridaySubtitle.innerText = (civilMembers.length === 1)
+                            ? "¡Estás invitado(a) a nuestra ceremonia íntima!"
+                            : "¡Están invitados a nuestra ceremonia íntima!";
+                    }
+                }
                 fridayMembers.innerHTML = "";
-                integrantes.forEach((member, idx) => {
+                civilMembers.forEach((member, idx) => {
                     const st = parseMemberStatus(data.estadoCivil, member);
                     const siChecked = (st === "SI") ? "checked" : "";
                     const noChecked = (st === "NO") ? "checked" : "";
@@ -1198,8 +1268,9 @@ if (!document.getElementById('cg-dynamic-styles')) {
             submitBtn.disabled = true;
             submitBtn.innerText = isEn ? "Saving response... 💌" : "Guardando confirmación... 💌";
 
-            const integrantes = currentRSVPData.integrantes ? currentRSVPData.integrantes.toString().split(",").map(s => s.trim()) : [currentRSVPData.nombre];
-            const isCivil = (currentRSVPData.invitaCivil && currentRSVPData.invitaCivil.toString().trim().toUpperCase() === "SI");
+            const integrantes = currentRSVPData.integrantes ? currentRSVPData.integrantes.toString().split(",").map(s => s.trim()).filter(Boolean) : [currentRSVPData.nombre];
+            const civilMembers = getCivilInvitedMembers(currentRSVPData);
+            const isCivil = civilMembers.length > 0;
 
             const estadoSabadoList = [];
             const estadoCivilList = [];
@@ -1209,17 +1280,19 @@ if (!document.getElementById('cg-dynamic-styles')) {
                 const sabVal = document.querySelector(`input[name="sabado_${idx}"]:checked`)?.value || "SI";
                 estadoSabadoList.push(`${member}: ${sabVal}`);
 
-                if (isCivil) {
-                    const civVal = document.querySelector(`input[name="civil_${idx}"]:checked`)?.value || "SI";
-                    estadoCivilList.push(`${member}: ${civVal}`);
-                }
-
                 const rawAlg = document.getElementById(`alergia_${idx}`)?.value.trim() || "";
                 // Si el campo está vacío o dice "Ninguna", se almacena como string vacío para no ensuciar la trix
                 const isNone = (!rawAlg || rawAlg.toLowerCase() === "ninguna" || rawAlg.toLowerCase() === "n/a" || rawAlg.toLowerCase() === "none" || rawAlg.toLowerCase() === "nones");
                 const cleanAlg = isNone ? "" : rawAlg;
                 alergiasList.push(`${member}: ${cleanAlg}`);
             });
+
+            if (isCivil) {
+                civilMembers.forEach((member, idx) => {
+                    const civVal = document.querySelector(`input[name="civil_${idx}"]:checked`)?.value || "SI";
+                    estadoCivilList.push(`${member}: ${civVal}`);
+                });
+            }
 
             const celebracionVal = document.getElementById("rsvpCelebracionInput").value.trim();
 

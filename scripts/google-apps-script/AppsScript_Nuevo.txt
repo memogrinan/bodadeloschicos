@@ -25,20 +25,26 @@ function doGet(e) {
   var estadoSabadoList = [];
   var estadoCivilList = [];
   var alergiasList = [];
+  var anyInvitaCivil = false;
   
   matchingRows.forEach(function(item) {
     var memberName = item.rowData[2] ? item.rowData[2].toString().trim() : "";
     var customGuestId = item.rowData[14] ? item.rowData[14].toString().trim() : "";
+    var rowCivilRaw = item.rowData[3] ? item.rowData[3].toString().trim().toUpperCase() : "NO";
+    var isRowCivil = (rowCivilRaw === "SI");
+    if (isRowCivil) anyInvitaCivil = true;
     
     // Si la celda O (ID Arcade) está vacía, autogeneramos un ID indestructible basado en la fila
     var guestId = customGuestId !== "" ? customGuestId : ("GID_" + item.rowData[0].toString().trim() + "_" + item.rowIndex);
 
     if (memberName) {
       allIntegrantes.push(memberName);
-      integrantesData.push({ id: guestId, name: memberName });
+      integrantesData.push({ id: guestId, name: memberName, invitaCivil: isRowCivil ? "SI" : "NO" });
 
       if (item.rowData[5]) estadoSabadoList.push(memberName + ": " + item.rowData[5]);
-      if (item.rowData[6]) estadoCivilList.push(memberName + ": " + item.rowData[6]);
+      if (isRowCivil && item.rowData[6] && item.rowData[6].toString().trim().toUpperCase() !== "N/A") {
+        estadoCivilList.push(memberName + ": " + item.rowData[6]);
+      }
       if (item.rowData[7] && item.rowData[7].toString().trim() !== "" && item.rowData[7].toString().trim() !== "Ninguna" && item.rowData[7].toString().trim() !== "Nones") {
         alergiasList.push(memberName + ": " + item.rowData[7]);
       }
@@ -69,10 +75,10 @@ function doGet(e) {
     nombre: firstRow[1],
     integrantes: allIntegrantes.join(", "),
     integrantesData: integrantesData,
-    invitaCivil: firstRow[3],
+    invitaCivil: anyInvitaCivil ? "SI" : "NO",
     pasesSabado: firstRow[4],
     estadoSabado: estadoSabadoList.length > 0 ? estadoSabadoList.join(" | ") : firstRow[5],
-    estadoCivil: estadoCivilList.length > 0 ? estadoCivilList.join(" | ") : firstRow[6],
+    estadoCivil: estadoCivilList.length > 0 ? estadoCivilList.join(" | ") : (anyInvitaCivil ? "" : firstRow[6]),
     alergias: alergiasList.length > 0 ? alergiasList.join(" | ") : "",
     celebracion: firstRow[8],
     perros: savedPerros,
@@ -139,7 +145,8 @@ function doPost(e) {
       if (rowsData[i][0] && rowsData[i][0].toString().trim().toLowerCase() === partyId.trim().toLowerCase()) {
         matchingRowsInfo.push({
           rowIndex: i + 1,
-          memberName: rowsData[i][2] ? rowsData[i][2].toString().trim() : ""
+          memberName: rowsData[i][2] ? rowsData[i][2].toString().trim() : "",
+          invitaCivil: (rowsData[i][3] ? rowsData[i][3].toString().trim().toUpperCase() === "SI" : false)
         });
         if (!familyName) familyName = rowsData[i][1];
       }
@@ -152,13 +159,26 @@ function doPost(e) {
     function parseMemberValue(fullStr, memberName) {
       if (!fullStr) return "";
       var parts = fullStr.split("|");
+      var target = memberName.toLowerCase();
+      // Primera pasada: coincidencia exacta de nombre
       for (var p = 0; p < parts.length; p++) {
         var pair = parts[p].split(":");
         if (pair.length >= 2) {
           var nameKey = pair[0].trim();
           var val = pair.slice(1).join(":").trim();
-          if (nameKey.toLowerCase() === memberName.toLowerCase() || memberName.toLowerCase().indexOf(nameKey.toLowerCase()) !== -1 || nameKey.toLowerCase().indexOf(memberName.toLowerCase()) !== -1) {
+          if (nameKey.toLowerCase() === target) {
             return val;
+          }
+        }
+      }
+      // Segunda pasada: respaldo por coincidencia parcial
+      for (var p2 = 0; p2 < parts.length; p2++) {
+        var pair2 = parts[p2].split(":");
+        if (pair2.length >= 2) {
+          var nameKey2 = pair2[0].trim();
+          var val2 = pair2.slice(1).join(":").trim();
+          if (target.indexOf(nameKey2.toLowerCase()) !== -1 || nameKey2.toLowerCase().indexOf(target) !== -1) {
+            return val2;
           }
         }
       }
@@ -169,7 +189,7 @@ function doPost(e) {
     if (matchingRowsInfo.length > 1) {
       matchingRowsInfo.forEach(function(info) {
         var sabadoVal = parseMemberValue(contents.estadoSabado, info.memberName) || "SI";
-        var civilVal = parseMemberValue(contents.estadoCivil, info.memberName) || "N/A";
+        var civilVal = info.invitaCivil ? (parseMemberValue(contents.estadoCivil, info.memberName) || "N/A") : "N/A";
         var rawAlergia = parseMemberValue(contents.alergias, info.memberName);
         var alergiaVal = (rawAlergia && rawAlergia.toString().trim().toLowerCase() !== "ninguna" && rawAlergia.toString().trim().toLowerCase() !== "n/a") ? rawAlergia.toString().trim() : "";
 
@@ -180,7 +200,7 @@ function doPost(e) {
       });
     } else {
       var singleSabado = parseMemberValue(contents.estadoSabado, matchingRowsInfo[0].memberName) || contents.estadoSabado || "SI";
-      var singleCivil = parseMemberValue(contents.estadoCivil, matchingRowsInfo[0].memberName) || contents.estadoCivil || "N/A";
+      var singleCivil = matchingRowsInfo[0].invitaCivil ? (parseMemberValue(contents.estadoCivil, matchingRowsInfo[0].memberName) || contents.estadoCivil || "N/A") : "N/A";
       var rawSingleAlergia = parseMemberValue(contents.alergias, matchingRowsInfo[0].memberName) || contents.alergias || "";
       var singleAlergia = (rawSingleAlergia && rawSingleAlergia.toString().trim().toLowerCase() !== "ninguna" && rawSingleAlergia.toString().trim().toLowerCase() !== "n/a") ? rawSingleAlergia.toString().trim() : "";
 

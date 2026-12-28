@@ -47,8 +47,8 @@ Este documento contiene la arquitectura completa, estado actual, historial de de
     "nombre": "Chicos",
     "integrantes": "Guillermo Griñán, Mariana Cordero",
     "integrantesData": [
-      { "id": "001", "name": "Guillermo Griñán" },
-      { "id": "002", "name": "Mariana Cordero" }
+      { "id": "001", "name": "Guillermo Griñán", "invitaCivil": "SI" },
+      { "id": "002", "name": "Mariana Cordero", "invitaCivil": "SI" }
     ],
     "invitaCivil": "SI",
     "pasesSabado": 2,
@@ -58,11 +58,12 @@ Este documento contiene la arquitectura completa, estado actual, historial de de
     "celebracion": "..."
   }
   ```
+- **Invitaciones Mixtas (Boda Civil por Integrante):** Cada objeto en `integrantesData` incluye `invitaCivil` (`"SI"`/`"NO"`) leído de su propia fila en la Columna D. Si solo una persona de la invitación tiene `"SI"`, el formulario y el resumen del viernes muestran únicamente a esa persona con el subtítulo en singular discreto (*"¡Estás invitado(a) a nuestra ceremonia íntima!"*), y la otra persona solo confirma para el sábado. Si el Apps Script aún no devuelve `invitaCivil` por integrante, el frontend hace fallback automático al valor general.
 - **La Columna O del Google Sheet ("ID Arcade"):**
   - Los novios asignan IDs fijos en texto con formato `001`, `002`, `003`... directamente en la Columna O.
   - Se eliminó cualquier dependencia del índice de fila (`rowIndex`) para que reordenar o insertar filas en el Sheet nunca altere el ID de ningún invitado.
   - El frontend normaliza automáticamente cualquier ID asegurando el prefijo **`GID_`** (`001` -> `GID_001`), evitando que ningún motor numérico o base de datos se coma los ceros a la izquierda.
-- **Itinerario Condicional:** El bloque `#itineraryFridayBlock` (Boda Civil del viernes 12) se muestra únicamente si `invitaCivil === "SI"`.
+- **Itinerario Condicional:** El bloque `#itineraryFridayBlock` (Boda Civil del viernes 12) se muestra si al menos un integrante de la invitación tiene `invitaCivil === "SI"`.
 
 ---
 
