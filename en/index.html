@@ -597,6 +597,31 @@
         .event-title { font-size: clamp(1.1rem, 2.5vw, 1.4rem); font-weight: 600; color: #333; margin: 0; }
         .event-loc { font-size: clamp(0.7rem, 1.1vw, 0.85rem); color: var(--olivo-base); font-weight: 600; display: block; margin: 3px 0; text-transform: uppercase; letter-spacing: 0.5px; }
         .event-desc { font-size: clamp(0.8rem, 1.5vw, 0.95rem); color: #666; margin-top: 5px; line-height: 1.5; }
+        .timeline-dresscode-wrap { margin: -18px 0 28px -45px; text-align: center; }
+        .timeline-dresscode {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: clamp(0.72rem, 1.1vw, 0.84rem);
+            color: #5a603a;
+            background: rgba(82, 88, 47, 0.07);
+            border: 1px solid rgba(82, 88, 47, 0.18);
+            border-radius: 20px;
+            padding: 4px 13px;
+            letter-spacing: 0.3px;
+            font-style: italic;
+            text-decoration: none;
+        }
+        .timeline-dresscode strong { font-style: normal; font-weight: 600; color: var(--olivo-base); }
+        .timeline-dresscode-link {
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .timeline-dresscode-link:hover {
+            background: rgba(82, 88, 47, 0.13);
+            border-color: var(--olivo-base);
+            transform: translateY(-1px);
+        }
 
         /* BOTONES DE AGREGAR AL CALENDARIO EN EL ITINERARIO */
         .calendar-btn-container {
@@ -1660,6 +1685,9 @@
             <!-- BLOQUE DEL VIERNES (SOLO VISIBLE PARA INVITADOS A BODA CIVIL) -->
             <div id="itineraryFridayBlock" style="display: none;">
                 <span class="timeline-day-title">Friday, February 12</span>
+                <div class="timeline-dresscode-wrap">
+                    <span class="timeline-dresscode">Dress Code: <strong>Cocktail</strong></span>
+                </div>
                 
                 <!-- CALENDAR BUTTONS (FRIDAY) -->
                 <div class="calendar-btn-container">
@@ -1692,6 +1720,9 @@
             </div>
             
             <span class="timeline-day-title">Saturday, February 13</span>
+            <div class="timeline-dresscode-wrap">
+                <a href="#dresscode" onclick="event.preventDefault(); const el = document.getElementById('dresscode'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });" class="timeline-dresscode timeline-dresscode-link">Dress Code: <strong>Formal</strong> <span aria-hidden="true">→</span></a>
+            </div>
             
             <!-- BOTONES DE AGREGAR AL CALENDARIO (Ubicados elegantemente bajo el título Sábado 13) -->
             <div class="calendar-btn-container">
