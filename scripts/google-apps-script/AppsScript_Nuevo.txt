@@ -201,7 +201,9 @@ function doPost(e) {
     } else {
       var singleSabado = parseMemberValue(contents.estadoSabado, matchingRowsInfo[0].memberName) || contents.estadoSabado || "SI";
       var singleCivil = matchingRowsInfo[0].invitaCivil ? (parseMemberValue(contents.estadoCivil, matchingRowsInfo[0].memberName) || contents.estadoCivil || "N/A") : "N/A";
-      var rawSingleAlergia = parseMemberValue(contents.alergias, matchingRowsInfo[0].memberName) || contents.alergias || "";
+      var rawSingleAlergia = (contents.alergias && contents.alergias.toString().indexOf(":") !== -1)
+        ? parseMemberValue(contents.alergias, matchingRowsInfo[0].memberName)
+        : (contents.alergias || "");
       var singleAlergia = (rawSingleAlergia && rawSingleAlergia.toString().trim().toLowerCase() !== "ninguna" && rawSingleAlergia.toString().trim().toLowerCase() !== "n/a") ? rawSingleAlergia.toString().trim() : "";
 
       sheet.getRange(matchingRowsInfo[0].rowIndex, 6).setValue(singleSabado);

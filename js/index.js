@@ -758,6 +758,30 @@ if (!document.getElementById('cg-dynamic-styles')) {
             }).join(" | ");
         }
 
+        function getPendingSaturdayMembers(estadoSabadoStr, integrantes) {
+            if (!Array.isArray(integrantes) || integrantes.length <= 1) return [];
+            if (!estadoSabadoStr) return integrantes.slice();
+            const raw = estadoSabadoStr.toString().trim();
+            if (!raw) return integrantes.slice();
+            const upperRaw = raw.toUpperCase();
+            // Compatibilidad con respuestas heredadas de un solo valor ("SI" / "NO")
+            if (raw.indexOf(":") === -1 && (upperRaw === "SI" || upperRaw === "NO")) return [];
+
+            const answeredExact = new Set();
+            raw.split("|").map(p => p.trim()).forEach(part => {
+                const kv = part.split(":");
+                if (kv.length >= 2) {
+                    const nameKey = kv[0].trim().toLowerCase();
+                    const val = kv.slice(1).join(":").trim().toUpperCase();
+                    if (val === "SI" || val === "NO") {
+                        answeredExact.add(nameKey);
+                    }
+                }
+            });
+
+            return integrantes.filter(member => !answeredExact.has(member.toString().trim().toLowerCase()));
+        }
+
         function renderRSVPSummaryView(data) {
             const isEn = document.documentElement.lang === "en";
             document.getElementById("rsvpLoadingContainer").style.display = "none";
@@ -769,6 +793,8 @@ if (!document.getElementById('cg-dynamic-styles')) {
             const integrantes = data.integrantes ? data.integrantes.toString().split(",").map(s => s.trim()).filter(Boolean) : [data.nombre];
             const civilMembers = getCivilInvitedMembers(data);
             const isCivil = civilMembers.length > 0;
+            const pendingSaturdayMembers = getPendingSaturdayMembers(data.estadoSabado, integrantes);
+            const hasPendingMembers = pendingSaturdayMembers.length > 0;
 
             // Placeholder del input de celebración especial
             const celebracionInput = document.getElementById("rsvpCelebracionInput");
@@ -800,7 +826,19 @@ if (!document.getElementById('cg-dynamic-styles')) {
                 <span style="font-size: 3.2rem; display: inline-block;">🎉</span>
                 <h3 style="color: var(--olivo-base); font-size: 1.5rem; font-weight: 600; margin: 10px 0 4px 0;">${isEn ? "Response Received!" : "¡Respuesta Registrada!"}</h3>
                 <p style="color: #666; font-size: 0.9rem; margin-bottom: 20px;">${isEn ? `Hello <strong>${data.nombre}</strong>, we have received your official confirmation.` : `Hola <strong>${data.nombre}</strong>, ya recibimos tu confirmación oficial.`}</p>
+            `;
 
+            if (hasPendingMembers) {
+                summaryHTML += `
+                    <div style="background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; padding: 12px 14px; border-radius: 14px; margin-bottom: 16px; font-size: 0.86rem; line-height: 1.45; text-align: left;">
+                        ${isEn
+                            ? `⏳ <strong>Pending confirmation:</strong> Please complete the RSVP for <strong>${pendingSaturdayMembers.join(", ")}</strong> using the button below.`
+                            : `⏳ <strong>Confirmación pendiente:</strong> Falta registrar la asistencia de <strong>${pendingSaturdayMembers.join(", ")}</strong>. Toca el botón de abajo para completarla.`}
+                    </div>
+                `;
+            }
+
+            summaryHTML += `
                 <div style="text-align: left; background: #f9faf7; padding: 18px; border-radius: 18px; border: 1px solid rgba(82, 88, 47, 0.15); margin-bottom: 20px; font-size: 0.9rem; color: #444; line-height: 1.6;">
             `;
 
@@ -814,10 +852,15 @@ if (!document.getElementById('cg-dynamic-styles')) {
                 `;
             }
 
+            const pendingSaturdayLines = pendingSaturdayMembers.map(member =>
+                `${member}: <span style="color: #b45309; font-weight: 600;">${isEn ? "Pending confirmation ⏳" : "Pendiente por confirmar ⏳"}</span>`
+            ).join('<br>');
+            const saturdayStatusHTML = formatStatusText(data.estadoSabado) + (pendingSaturdayLines ? `<br>${pendingSaturdayLines}` : "");
+
             summaryHTML += `
                 <div style="margin-bottom: 14px;">
                     <h4 style="color: var(--olivo-base); font-size: 0.95rem; margin: 0 0 4px 0; font-weight: 600;">💒 ${isEn ? "Wedding & Celebration (Saturday, February 13):" : "Boda & Fiesta (Sábado 13 de Febrero):"}</h4>
-                    <p style="margin: 0; padding-left: 10px; border-left: 3px solid var(--olivo-base); color: #333; font-weight: 500;">${formatStatusText(data.estadoSabado)}</p>
+                    <p style="margin: 0; padding-left: 10px; border-left: 3px solid var(--olivo-base); color: #333; font-weight: 500;">${saturdayStatusHTML}</p>
                 </div>
             `;
 
@@ -884,7 +927,7 @@ if (!document.getElementById('cg-dynamic-styles')) {
             summaryHTML += `</div>`;
 
             summaryHTML += `
-                <button onclick="renderRSVPForm(currentRSVPData)" class="btn btn-rsvp" style="padding: 12px 24px; font-size: 0.9rem; border-radius: 14px; margin-top: 5px; width: 100%; box-sizing: border-box;">${isEn ? "Edit or update response ✏️" : "Modificar o actualizar respuesta ✏️"}</button>
+                <button onclick="renderRSVPForm(currentRSVPData)" class="btn btn-rsvp" style="padding: 12px 24px; font-size: 0.9rem; border-radius: 14px; margin-top: 5px; width: 100%; box-sizing: border-box;">${hasPendingMembers ? (isEn ? "Complete pending RSVP ✏️" : "Completar confirmación pendiente ✏️") : (isEn ? "Edit or update response ✏️" : "Modificar o actualizar respuesta ✏️")}</button>
             `;
 
             successContainer.innerHTML = summaryHTML;
