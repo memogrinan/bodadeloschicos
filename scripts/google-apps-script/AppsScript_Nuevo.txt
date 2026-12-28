@@ -185,18 +185,43 @@ function doPost(e) {
       return "";
     }
 
+    function cleanOptionalNote(val) {
+      if (!val) return "";
+      var trimmed = val.toString().trim();
+      var norm = trimmed.toLowerCase().replace(/[.!¡¿?]+$/g, "").trim();
+      var negatives = [
+        "no", "nada", "na", "n/a", "ninguna", "ninguno", "none", "nones",
+        "no aplica", "no tengo", "ninguna restriccion", "ninguna restricción",
+        "sin restricciones", "sin restricciones alimentarias", "sin restricciones alimenticias",
+        "no hay restricciones", "no restrictions"
+      ];
+      if (!norm || negatives.indexOf(norm) !== -1) return "";
+      return trimmed;
+    }
+
+    var cleanCelebracion = cleanOptionalNote(contents.celebracion);
+    var emailSabadoList = [];
+    var emailCivilList = [];
+    var emailAlergiasList = [];
+
     // 1. Asignar SI / NO y notas limpias por renglón
     if (matchingRowsInfo.length > 1) {
       matchingRowsInfo.forEach(function(info) {
         var sabadoVal = parseMemberValue(contents.estadoSabado, info.memberName) || "SI";
         var civilVal = info.invitaCivil ? (parseMemberValue(contents.estadoCivil, info.memberName) || "N/A") : "N/A";
         var rawAlergia = parseMemberValue(contents.alergias, info.memberName);
-        var alergiaVal = (rawAlergia && rawAlergia.toString().trim().toLowerCase() !== "ninguna" && rawAlergia.toString().trim().toLowerCase() !== "n/a") ? rawAlergia.toString().trim() : "";
+        var alergiaVal = cleanOptionalNote(rawAlergia);
 
         sheet.getRange(info.rowIndex, 6).setValue(sabadoVal);
         sheet.getRange(info.rowIndex, 7).setValue(civilVal);
         sheet.getRange(info.rowIndex, 8).setValue(alergiaVal);
-        sheet.getRange(info.rowIndex, 9).setValue(contents.celebracion || "");
+        sheet.getRange(info.rowIndex, 9).setValue(cleanCelebracion);
+
+        if (info.memberName) {
+          emailSabadoList.push(info.memberName + ": " + sabadoVal);
+          if (info.invitaCivil) emailCivilList.push(info.memberName + ": " + civilVal);
+          if (alergiaVal !== "") emailAlergiasList.push(info.memberName + ": " + alergiaVal);
+        }
       });
     } else {
       var singleSabado = parseMemberValue(contents.estadoSabado, matchingRowsInfo[0].memberName) || contents.estadoSabado || "SI";
@@ -204,12 +229,18 @@ function doPost(e) {
       var rawSingleAlergia = (contents.alergias && contents.alergias.toString().indexOf(":") !== -1)
         ? parseMemberValue(contents.alergias, matchingRowsInfo[0].memberName)
         : (contents.alergias || "");
-      var singleAlergia = (rawSingleAlergia && rawSingleAlergia.toString().trim().toLowerCase() !== "ninguna" && rawSingleAlergia.toString().trim().toLowerCase() !== "n/a") ? rawSingleAlergia.toString().trim() : "";
+      var singleAlergia = cleanOptionalNote(rawSingleAlergia);
 
       sheet.getRange(matchingRowsInfo[0].rowIndex, 6).setValue(singleSabado);
       sheet.getRange(matchingRowsInfo[0].rowIndex, 7).setValue(singleCivil);
       sheet.getRange(matchingRowsInfo[0].rowIndex, 8).setValue(singleAlergia);
-      sheet.getRange(matchingRowsInfo[0].rowIndex, 9).setValue(contents.celebracion || "");
+      sheet.getRange(matchingRowsInfo[0].rowIndex, 9).setValue(cleanCelebracion);
+
+      if (matchingRowsInfo[0].memberName) {
+        emailSabadoList.push(matchingRowsInfo[0].memberName + ": " + singleSabado);
+        if (matchingRowsInfo[0].invitaCivil) emailCivilList.push(matchingRowsInfo[0].memberName + ": " + singleCivil);
+        if (singleAlergia !== "") emailAlergiasList.push(matchingRowsInfo[0].memberName + ": " + singleAlergia);
+      }
     }
 
     // 2. Procesar perrihijos (Club Secreto de Maddie: Nombres al Sheet y Fotos a Drive)
@@ -297,45 +328,87 @@ function doPost(e) {
       });
     }
 
-    // 3. Calcular analíticos globales precisos
+    // 3. Calcular analíticos globales precisos (Sábado y Viernes Civil, desglosados por Novio/Novia)
     SpreadsheetApp.flush();
     var updatedRows = sheet.getDataRange().getValues();
-    var confirmadosSabado = 0;
-    var declinadosSabado = 0;
-    var pendientes = 0;
+    var confirmadosSabado = 0, confSabNovio = 0, confSabNovia = 0;
+    var declinadosSabado = 0, declSabNovio = 0, declSabNovia = 0;
+    var pendientesSabado = 0, pendSabNovio = 0, pendSabNovia = 0;
+
+    var confirmadosCivil = 0, confCivNovio = 0, confCivNovia = 0;
+    var declinadosCivil = 0, declCivNovio = 0, declCivNovia = 0;
+    var pendientesCivil = 0, pendCivNovio = 0, pendCivNovia = 0;
 
     for (var j = 1; j < updatedRows.length; j++) {
       var memberName = updatedRows[j][2] ? updatedRows[j][2].toString().trim() : "";
       if (memberName !== "") { 
+        var lado = updatedRows[j][10] ? updatedRows[j][10].toString().trim().toLowerCase() : "";
+        var isNovio = (lado === "novio");
+        var isNovia = (lado === "novia");
+
         var statusSabado = updatedRows[j][5] ? updatedRows[j][5].toString().trim().toUpperCase() : "";
         if (statusSabado === "") {
-          pendientes += 1;
+          pendientesSabado += 1;
+          if (isNovio) pendSabNovio += 1;
+          else if (isNovia) pendSabNovia += 1;
         } else if (statusSabado === "SI" || statusSabado.indexOf(": SI") !== -1) {
           confirmadosSabado += 1;
+          if (isNovio) confSabNovio += 1;
+          else if (isNovia) confSabNovia += 1;
         } else if (statusSabado === "NO" || statusSabado.indexOf(": NO") !== -1) {
           declinadosSabado += 1;
+          if (isNovio) declSabNovio += 1;
+          else if (isNovia) declSabNovia += 1;
+        }
+
+        var invCivilRow = updatedRows[j][3] ? updatedRows[j][3].toString().trim().toUpperCase() : "";
+        if (invCivilRow === "SI") {
+          var statusCivil = updatedRows[j][6] ? updatedRows[j][6].toString().trim().toUpperCase() : "";
+          if (statusCivil === "SI" || statusCivil.indexOf(": SI") !== -1) {
+            confirmadosCivil += 1;
+            if (isNovio) confCivNovio += 1;
+            else if (isNovia) confCivNovia += 1;
+          } else if (statusCivil === "NO" || statusCivil.indexOf(": NO") !== -1) {
+            declinadosCivil += 1;
+            if (isNovio) declCivNovio += 1;
+            else if (isNovia) declCivNovia += 1;
+          } else {
+            pendientesCivil += 1;
+            if (isNovio) pendCivNovio += 1;
+            else if (isNovia) pendCivNovia += 1;
+          }
         }
       }
     }
 
-    // 4. Notificación por correo instantánea con emoji 🍽️
+    // 4. Notificación por correo instantánea reflejando los valores reales guardados en la Trix
+    var emailSabadoStr = emailSabadoList.length > 0 ? emailSabadoList.join(" | ") : (contents.estadoSabado || "N/A");
+    var emailCivilStr = emailCivilList.length > 0 ? emailCivilList.join(" | ") : "N/A";
+    var emailAlergiasStr = emailAlergiasList.length > 0 ? emailAlergiasList.join(" | ") : "Ninguna";
+    var emailCelebracionStr = cleanCelebracion !== "" ? cleanCelebracion : "Ninguna";
+
     var recipient = "memoge55@gmail.com, mariana.cordero.p@gmail.com";
     var subject = "💌 Nueva Confirmación RSVP: " + (familyName || partyId);
     
     var body = "¡Hola Mariana y Memo!\n\n" +
                "Se ha recibido una respuesta en la invitación web:\n\n" +
                "📌 Invitación: " + familyName + "\n" +
-               "💒 Boda & Fiesta (Sábado): " + contents.estadoSabado + "\n" +
-               "🥂 Boda Civil (Viernes): " + (contents.estadoCivil || "N/A") + "\n" +
-               "🍽️ Restricciones alimenticias: " + (contents.alergias || "Ninguna") + "\n" +
-               "🎉 Celebración especial: " + (contents.celebracion || "Ninguna") + "\n" +
+               "💒 Boda & Fiesta (Sábado): " + emailSabadoStr + "\n" +
+               "🥂 Boda Civil (Viernes): " + emailCivilStr + "\n" +
+               "🍽️ Restricciones alimenticias: " + emailAlergiasStr + "\n" +
+               "🎉 Celebración especial: " + emailCelebracionStr + "\n" +
                (dogNamesStr !== "" ? ("🐾 Perrihijo(s): " + dogNamesStr + "\n") : "") +
                (dogLinksStr !== "" ? ("📷 Fotos en Drive: " + dogLinksStr + "\n") : "") + "\n" +
                "─────────────────────────────\n" +
-               "📊 RESUMEN GENERAL ACUMULADO:\n" +
-               "• Confirmados (Sábado): " + confirmadosSabado + " personas\n" +
-               "• Declinados (Sábado): " + declinadosSabado + " personas\n" +
-               "• Pendientes por responder: " + pendientes + " personas\n\n" +
+               "📊 RESUMEN GENERAL ACUMULADO:\n\n" +
+               "💒 SÁBADO (Boda & Fiesta):\n" +
+               "• Confirmados: " + confirmadosSabado + " personas (🤵🏻‍♂️ Novio: " + confSabNovio + " | 👰🏻‍♀️ Novia: " + confSabNovia + ")\n" +
+               "• Declinados: " + declinadosSabado + " personas (🤵🏻‍♂️ Novio: " + declSabNovio + " | 👰🏻‍♀️ Novia: " + declSabNovia + ")\n" +
+               "• Pendientes: " + pendientesSabado + " personas (🤵🏻‍♂️ Novio: " + pendSabNovio + " | 👰🏻‍♀️ Novia: " + pendSabNovia + ")\n\n" +
+               "🥂 VIERNES (Boda Civil):\n" +
+               "• Confirmados: " + confirmadosCivil + " personas (🤵🏻‍♂️ Novio: " + confCivNovio + " | 👰🏻‍♀️ Novia: " + confCivNovia + ")\n" +
+               "• Declinados: " + declinadosCivil + " personas (🤵🏻‍♂️ Novio: " + declCivNovio + " | 👰🏻‍♀️ Novia: " + declCivNovia + ")\n" +
+               "• Pendientes: " + pendientesCivil + " personas (🤵🏻‍♂️ Novio: " + pendCivNovio + " | 👰🏻‍♀️ Novia: " + pendCivNovia + ")\n\n" +
                "Ver lista completa en tu Google Sheet:\n" + ss.getUrl();
 
     MailApp.sendEmail(recipient, subject, body);
