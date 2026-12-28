@@ -1319,15 +1319,26 @@ if (!document.getElementById('cg-dynamic-styles')) {
             const estadoCivilList = [];
             const alergiasList = [];
 
+            const negativeRSVPValues = new Set([
+                "no", "nada", "na", "n/a", "ninguna", "ninguno", "none", "nones",
+                "no aplica", "no tengo", "ninguna restriccion", "ninguna restricción",
+                "sin restricciones", "sin restricciones alimentarias", "sin restricciones alimenticias",
+                "no hay restricciones", "no restrictions"
+            ]);
+            const isEmptyOrNegativeRSVPText = (val) => {
+                const norm = (val || "").toString().trim().toLowerCase().replace(/[.!¡¿?]+$/g, "").trim();
+                return !norm || negativeRSVPValues.has(norm);
+            };
+
             integrantes.forEach((member, idx) => {
                 const sabVal = document.querySelector(`input[name="sabado_${idx}"]:checked`)?.value || "SI";
                 estadoSabadoList.push(`${member}: ${sabVal}`);
 
                 const rawAlg = document.getElementById(`alergia_${idx}`)?.value.trim() || "";
-                // Si el campo está vacío o dice "Ninguna", se almacena como string vacío para no ensuciar la trix
-                const isNone = (!rawAlg || rawAlg.toLowerCase() === "ninguna" || rawAlg.toLowerCase() === "n/a" || rawAlg.toLowerCase() === "none" || rawAlg.toLowerCase() === "nones");
-                const cleanAlg = isNone ? "" : rawAlg;
-                alergiasList.push(`${member}: ${cleanAlg}`);
+                // Solo enviar restricciones reales para evitar que la Trix guarde "Nombre:" o "Ninguna"
+                if (!isEmptyOrNegativeRSVPText(rawAlg)) {
+                    alergiasList.push(`${member}: ${rawAlg}`);
+                }
             });
 
             if (isCivil) {
@@ -1337,7 +1348,8 @@ if (!document.getElementById('cg-dynamic-styles')) {
                 });
             }
 
-            const celebracionVal = document.getElementById("rsvpCelebracionInput").value.trim();
+            const rawCelebracion = document.getElementById("rsvpCelebracionInput").value.trim();
+            const celebracionVal = isEmptyOrNegativeRSVPText(rawCelebracion) ? "" : rawCelebracion;
 
             // Extraer perritos ingresados
             const dogsList = document.getElementById("rsvpDogsList");
