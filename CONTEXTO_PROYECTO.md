@@ -12,10 +12,12 @@ Este documento contiene la arquitectura completa, estado actual, historial de de
 - **Backend Google Apps Script (Trix / Google Sheets):**
   `https://script.google.com/macros/s/AKfycbwzF6-fMJJeXgOj3djFSm_vo1ZEteYRIj0PFXXhq_4q7eLcoCVmuTNRcKto2GSR-G8XSQ/exec`
   *Maneja la lista oficial de invitados, integrantes de familias, pases, confirmación civil/sábado, alergias y estadísticas del Arcade.*
+- **Google Sheet Oficial ("Trix"):**
+  Spreadsheet ID: `1AiNEGxAMVmaD59qRtYDkTkYoQiv9GvtDvnCKRfQ1DcE` (pestañas: `Hoja 1`, `Analíticos`, `Invitados`, `Pagos`, `Pagos Chica`, `Hotel Regente`, `Maquillaje y Peinado`). *Acceso directo disponible vía plugin `gsheets`.*
 - **Base de Datos Firebase Realtime Database:**
   `https://boda-los-chicos-default-rtdb.firebaseio.com/`
   *Maneja puntajes de los minijuegos, ChiCoins, tiempos de juego y el Leaderboard en tiempo real.*
-- **Versión de Cache-Buster Actual:** `v=29.0` en favicons e imágenes clave / `v=30.0` en scripts de `index.html` y `en/index.html`.
+- **Versión de Cache-Buster Actual:** `js/index.js?v=38.7`, `js/juegos.js?v=61.0`, `js/admin.js?v=24.0`, `sw.js` (`boda-cache-v2`), favicons e imágenes clave en `v=29.0`.
 
 ---
 
@@ -261,7 +263,36 @@ Al ingresar con enlace personalizado, Google Sheets tarda 1.5 - 2 segundos en re
 
 ---
 
-## 14. Directrices Operativas Obligatorias para Nuevas Sesiones
+## 14. Actualizaciones de Producción (Diciembre 2026)
+
+1. **RSVP Mixto y Confirmaciones Parciales (`js/index.js?v=38.7`):**
+   - Soporte de `invitaCivil` individual por integrante (Columna D de `Hoja 1`) con fallback automático al valor general. En invitaciones mixtas (ej. `oso`, `amilcar`), el bloque del viernes muestra **únicamente** al invitado con `SI` y cambia el subtítulo a singular discreto (*"¡Estás invitado(a) a nuestra ceremonia íntima!"*).
+   - Si una invitación de 2+ personas tiene integrantes aún sin responder el sábado, la tarjeta de resumen muestra un aviso ámbar con el nombre faltante, lo marca como *Pendiente por confirmar ⏳* y cambia el botón a *"Completar confirmación pendiente ✏️"*.
+   - `submitRSVPForm` filtra textos vacíos o negativos (`"No"`, `"Nada"`, `"NA"`, `"N/A"`, `"Ninguna"`, `"Sin restricciones alimentarias"`, etc.) para evitar volver a ensuciar `Hoja 1` y `Analíticos`.
+   - En la Trix se limpiaron los 37 `"Nombre:"` vacíos, los 16 `"No"/"Nada"/"NA"` de Celebración Especial, los 6 `"Sin restricciones"/"Ninguna"` de Alergias, y se actualizaron las 233 fórmulas de Columna J (`Link_WhatsApp`) de `bodadeloschicos.pages.dev` a `bodadeloschicos.com`.
+2. **Itinerario y Código de Vestimenta (`index.html`, `en/index.html`):**
+   - Píldoras de código de vestimenta bajo cada día del itinerario: **Viernes → Cocktail** y **Sábado → Formal →** (con scroll suave a `#dresscode`).
+   - La sección `#dresscode` se mantiene **exclusivamente en Formal** (no añadir *Cocktail* ahí para evitar confusiones con el sábado).
+3. **Apps Script (`scripts/google-apps-script/AppsScript_Nuevo.txt`):**
+   - `doGet` envía `invitaCivil` por integrante en `integrantesData` (en vivo ya verificado con `?id=oso`).
+   - `doPost` arma los correos de notificación usando los valores reales guardados en la Trix (nunca incluye invitados no-civiles en viernes ni `"Nombre:"` vacíos), añade el resumen acumulado de **Viernes (Boda Civil)** y desglosa todas las categorías por **Novio / Novia** (Columna K).
+   - La detección de columnas de perros ahora toma solo la **primera** coincidencia (`colPerroNombres === -1` / `colPerroFotos === -1`); la celda `U1` de la Trix fue renombrada a `Pancartas listos` (resolviendo la lectura de `Bowie` en `oso`).
+   - *(Recordatorio: si aún no se republica el último commit de `AppsScript_Nuevo.txt` en el editor de Google Apps Script, debe publicarse vía **Implementar → Administrar implementaciones → Editar → Nueva versión** para conservar la misma URL `/exec`.)*
+4. **Rendimiento y Estabilidad Web:**
+   - `defer` aplicado a `canvas-confetti`, `browser-image-compression` y `fancybox.umd.js`.
+   - Corregida la llave faltante en `#cgGalleryGrid .gallery-item, #cgGalleryGrid .gallery-item img`.
+   - Logo `.nav-logo` (`M & M`) protegido con `white-space: nowrap; flex-shrink: 0;` y `.nav-links` con `gap` fluido.
+   - Guard `if (!container) return;` en la función heredada `loadGithubGallery()` para evitar fetch innecesario y errores en consola.
+   - `sw.js` (`boda-cache-v2`) ahora elimina cachés previas e ignora peticiones cross-origin y `/api/` (nunca cachea Google Apps Script ni Firebase).
+5. **Sistema de Pausa en el Arcade (`juegos.html`, `en/juegos.html`, `js/juegos.js?v=61.0`):**
+   - Botón cuadrado minimalista (`w-8 h-8`) en la barra superior solo con SVG blanco centrado (dos barras `❚❚` en juego, triángulo Play `▶` en pausa; sin texto ni emoji) y `aria-label`/`title` bilingües.
+   - Overlay de pausa con SVG de dos barras blancas puras en el centro y conteo regresivo **`3 → 2 → 1`** sobre velo translúcido sin blur (`bg-black/30`) para ver obstáculos antes de reanudar.
+   - Auto-pausa al cambiar de pestaña/app (`visibilitychange`), atajos `P`/`Esc`, `.blur()` en botones para evitar disparos accidentales con `Espacio`, y protección anti-trampa en *Atrapa a Maddie*.
+   - Todos los timers, `AudioContext` y SFX (`bgMusic`, `sfxSpaceEngine`, `sfxCarHonk`, `sfxMaddieBark`) se congelan y reanudan en el punto exacto **después** del conteo; el easter egg del OVNI en *Chicosaurio* y el vuelo del marciano ahora avanzan 100% por frames (`maddieUfoPending`, `elapsedMs`).
+
+---
+
+## 15. Directrices Operativas Obligatorias para Nuevas Sesiones
 
 1. **Gestión de Git y Despliegue en Cloudflare Pages:**
    - El repositorio usa **sparse-checkout**.
@@ -284,11 +315,15 @@ Al ingresar con enlace personalizado, Google Sheets tarda 1.5 - 2 segundos en re
 
 ---
 
-## 15. Temas Pendientes para Futuras Sesiones
+## 16. Temas Pendientes para Futuras Sesiones
 
-1. **Galería Final:**
+1. **Herramienta de Check-in / Hostess (Día de la Boda):**
+   - Interfaz sencilla protegida para hostess con escaneo de QR + buscador de nombres, consulta de mesas y registro de asistencia por party conectado a la Trix.
+2. **Calibración de la Tienda y Premios (ChiCoins):**
+   - Revisar la distribución real de ChiCoins actuales en Firebase y alinear catálogo, inventario y precios de premios en `admin.html` / `js/admin.js`.
+3. **Galería Final:**
    - Carga y compresión de las fotografías oficiales en alta resolución hacia la carpeta `ImagenesWeb/Optimizadas/`.
-2. **Consulta a Google Sheets en Vivo:**
+4. **Consulta a Google Sheets en Vivo:**
    - Se mantiene la consulta directa y en vivo a Google Sheets (sin caché local forzado) para garantizar que cualquier cambio manual en la lista de invitados o en sus pases se refleje siempre con la información más actualizada.
 
 
