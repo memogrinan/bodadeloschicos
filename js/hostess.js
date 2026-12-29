@@ -43,6 +43,7 @@
     let currentFilter = "all";
     let statusSubTab = "alerts";
     let selectedPartyId = null;
+    let showModalPrivateInfo = false;
 
     let rawGuests = [];
     let lastSyncAt = null;
@@ -51,6 +52,18 @@
     let qrScanner = null;
     let isQrOpen = false;
     let toastTimer = null;
+
+    function isPermissionError(err) {
+        if (!err) return false;
+        const code = (err.code || "").toString().toUpperCase();
+        const msg = (err.message || String(err)).toUpperCase();
+        return code === "PERMISSION_DENIED" || msg.includes("PERMISSION_DENIED");
+    }
+
+    function setPermissionWarning(show) {
+        const banner = el("fbPermBanner");
+        if (banner) banner.classList.toggle("hidden", !show);
+    }
 
     function el(id) {
         return document.getElementById(id);
@@ -105,6 +118,30 @@
         return rawGuests.slice();
     }
 
+    function parseTableSortKey(tableStr) {
+        const raw = (tableStr || "").toString().trim();
+        if (!raw) return { group: 2, num: Infinity, text: "" };
+        const numMatch = raw.match(/\d+/);
+        if (numMatch) {
+            return { group: 1, num: parseInt(numMatch[0], 10), text: normalizeText(raw) };
+        }
+        // Mesas con nombre puro (ej. "Novios", "VIP") van primero alfabéticamente
+        return { group: 0, num: 0, text: normalizeText(raw) };
+    }
+
+    function compareTables(a, b) {
+        const ka = parseTableSortKey(a.mesas && a.mesas[0]);
+        const kb = parseTableSortKey(b.mesas && b.mesas[0]);
+        if (ka.group !== kb.group) return ka.group - kb.group;
+        if (ka.num !== kb.num) return ka.num - kb.num;
+        if (ka.text !== kb.text) return ka.text.localeCompare(kb.text);
+        return normalizeText(a.nombreInvitacion).localeCompare(normalizeText(b.nombreInvitacion));
+    }
+
+    function partyHasUnconfirmed(party) {
+        return party.members.some(m => getMemberRsvpStatus(m) !== "SI");
+    }
+
     function groupByParty(guests) {
         const map = new Map();
         guests.forEach(g => {
@@ -124,7 +161,20 @@
             }
         });
         const list = Array.from(map.values());
-        list.sort((a, b) => normalizeText(a.nombreInvitacion).localeCompare(normalizeText(b.nombreInvitacion)));
+        list.forEach(p => {
+            p.mesas.sort((x, y) => {
+                const kx = parseTableSortKey(x);
+                const ky = parseTableSortKey(y);
+                if (kx.group !== ky.group) return kx.group - ky.group;
+                if (kx.num !== ky.num) return kx.num - ky.num;
+                return kx.text.localeCompare(ky.text);
+            });
+        });
+        if (CFG.showTables) {
+            list.sort(compareTables);
+        } else {
+            list.sort((a, b) => normalizeText(a.nombreInvitacion).localeCompare(normalizeText(b.nombreInvitacion)));
+        }
         return list;
     }
 
@@ -257,6 +307,7 @@
         }
         checkinRef = db.ref(getCheckinDbPath());
         checkinRef.on("value", snap => {
+            setPermissionWarning(false);
             checkins = snap.val() || {};
             renderAll();
             if (selectedPartyId && !el("partyModal").classList.contains("hidden")) {
@@ -264,7 +315,11 @@
             }
         }, err => {
             console.warn("Firebase checkin listener error:", err);
-            showToast("⚠️ Error de lectura en Firebase");
+            if (isPermissionError(err)) {
+                setPermissionWarning(true);
+            } else {
+                showToast("⚠️ Error de lectura en Firebase");
+            }
         });
     }
 
@@ -393,9 +448,16 @@
             const badgeClass = isComplete ? "done" : (isPartial ? "partial" : "");
             const badgeText = isComplete ? `✓ ${arrived}/${total}` : `${arrived}/${total}`;
             const namesLine = p.members.map(m => m.nombre).join(" · ");
-            const mesaHtml = CFG.showTables
-                ? `<span class="mesa-mini">${p.mesas.length ? `Mesa ${escapeHtml(getPartyTablesLabel(p))}` : "Mesa s/a"}</span>`
-                : "";
+            let mesaHtml = "";
+            if (CFG.showTables) {
+                if (p.mesas.length > 0) {
+                    mesaHtml = `<span class="mesa-mini">Mesa ${escapeHtml(getPartyTablesLabel(p))}</span>`;
+                } else if (partyHasUnconfirmed(p)) {
+                    mesaHtml = `<span class="mesa-mini warn">Por asignar</span>`;
+                } else {
+                    mesaHtml = `<span class="mesa-mini">Mesa s/a</span>`;
+                }
+            }
 
             return `
                 <div class="party-card ${isComplete ? "complete" : ""}" data-party-id="${escapeHtml(p.partyId)}" role="button" tabindex="0">
@@ -425,12 +487,14 @@
     // ---------------- PARTY MODAL (CLEAN, NO PRE-SELECTION) ----------------
     function openPartyModal(partyId) {
         selectedPartyId = partyId;
+        showModalPrivateInfo = false;
         renderPartyModal(partyId);
         el("partyModal").classList.remove("hidden");
     }
 
     function closePartyModal() {
         selectedPartyId = null;
+        showModalPrivateInfo = false;
         el("partyModal").classList.add("hidden");
     }
 
@@ -457,15 +521,46 @@
 
         const { arrived, total } = getPartyArrivalCounts(party);
         const remainingCount = total - arrived;
+        const needsTableReview = CFG.showTables && party.mesas.length === 0 && partyHasUnconfirmed(party);
 
         const mesaHeroHtml = CFG.showTables
-            ? `
-                <div class="mesa-hero">
-                    <div class="mesa-hero-label">Mesa asignada</div>
-                    <div class="mesa-hero-value">${escapeHtml(getPartyTablesLabel(party))}</div>
-                </div>
-            `
+            ? (needsTableReview
+                ? `
+                    <div class="mesa-hero warn">
+                        <div class="mesa-hero-label">Mesa asignada</div>
+                        <div class="mesa-hero-value">Por asignar</div>
+                        <div class="mesa-hero-note">💬 Confirmar lugar con coordinación</div>
+                    </div>
+                `
+                : `
+                    <div class="mesa-hero">
+                        <div class="mesa-hero-label">Mesa asignada</div>
+                        <div class="mesa-hero-value">${escapeHtml(getPartyTablesLabel(party))}</div>
+                    </div>
+                `)
             : "";
+
+        let privateInfoHtml = "";
+        if (showModalPrivateInfo) {
+            const statusRows = party.members.map(m => {
+                const st = getMemberRsvpStatus(m);
+                const label = st === "SI" ? "Confirmó" : (st === "NO" ? "Declinó" : "Pendiente");
+                const cls = st === "SI" ? "tag-arrived" : (st === "NO" ? "tag-declined" : "tag-pending");
+                return `<div class="modal-private-row"><span>${escapeHtml(m.nombre)}</span><span class="note-tag ${cls}" style="margin:0;">${label}</span></div>`;
+            }).join("");
+            const allergies = party.members.filter(m => m.alergias && m.alergias.trim()).map(m => `${escapeHtml(m.nombre)}: ${escapeHtml(m.alergias)}`);
+            const celebrations = Array.from(new Set(party.members.map(m => (m.celebracion || "").trim()).filter(Boolean)));
+            const extraNotes = [];
+            if (allergies.length) extraNotes.push(`<div style="margin-top:6px;"><span class="note-tag tag-allergy">🍽️ ${allergies.join(" · ")}</span></div>`);
+            if (celebrations.length) extraNotes.push(`<div style="margin-top:4px;"><span class="note-tag tag-celebration">🎉 ${escapeHtml(celebrations.join(" · "))}</span></div>`);
+            privateInfoHtml = `
+                <div class="modal-private-info">
+                    <div class="modal-private-title">Detalle interno (solo hostess)</div>
+                    ${statusRows}
+                    ${extraNotes.join("")}
+                </div>
+            `;
+        }
 
         const membersHtml = party.members.map(m => {
             const rec = checkins[m.guestId];
@@ -494,8 +589,12 @@
                     <h2 class="modal-party-name">${escapeHtml(party.nombreInvitacion)}</h2>
                     <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 3px;">${arrived} de ${total} presentes</div>
                 </div>
-                <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Cerrar">&times;</button>
+                <div class="modal-header-actions">
+                    <button type="button" class="modal-icon-btn ${showModalPrivateInfo ? "active" : ""}" id="modalInfoBtn" aria-label="Ver detalle interno" title="Ver estatus y notas">i</button>
+                    <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Cerrar">&times;</button>
+                </div>
             </div>
+            ${privateInfoHtml}
             ${mesaHeroHtml}
             <p class="member-instruction">Toca cada persona que acaba de llegar:</p>
             <div class="member-checkin-list">${membersHtml}</div>
@@ -507,6 +606,10 @@
 
         el("modalCloseBtn").addEventListener("click", closePartyModal);
         el("modalDoneBtn").addEventListener("click", closePartyModal);
+        el("modalInfoBtn").addEventListener("click", () => {
+            showModalPrivateInfo = !showModalPrivateInfo;
+            renderPartyModal(party.partyId);
+        });
 
         container.querySelectorAll(".member-btn").forEach(btn => {
             btn.addEventListener("click", () => {
@@ -521,8 +624,8 @@
     }
 
     function toggleGuestCheckin(guestId, guestName, partyId) {
-        const current = checkins[guestId];
-        const willCheckIn = !(current && current.checkedIn);
+        const prev = checkins[guestId] ? { ...checkins[guestId] } : null;
+        const willCheckIn = !(prev && prev.checkedIn);
         const path = `${getCheckinDbPath()}/${guestId}`;
         const now = new Date().toISOString();
 
@@ -535,12 +638,41 @@
                 guestName: guestName
             };
             checkins[guestId] = payload;
-            db.ref(path).set(payload).catch(() => showToast("⚠️ Guardado local; se sincronizará al reconectar"));
             showToast(`✓ ${guestName}`);
+            db.ref(path).set(payload)
+                .then(() => setPermissionWarning(false))
+                .catch(err => {
+                    if (isPermissionError(err)) {
+                        if (prev) checkins[guestId] = prev;
+                        else delete checkins[guestId];
+                        setPermissionWarning(true);
+                        showToast("🔒 Falta habilitar permisos de /checkin en Firebase");
+                        if (selectedPartyId === partyId && !el("partyModal").classList.contains("hidden")) {
+                            renderPartyModal(partyId);
+                        }
+                        renderPartyList();
+                    } else {
+                        showToast("⚠️ Sin conexión; se reintentará al volver la señal");
+                    }
+                });
         } else {
             delete checkins[guestId];
-            db.ref(path).remove().catch(() => showToast("⚠️ Error al desmarcar; revisa señal"));
             showToast(`↩️ ${guestName} desmarcado`);
+            db.ref(path).remove()
+                .then(() => setPermissionWarning(false))
+                .catch(err => {
+                    if (isPermissionError(err)) {
+                        if (prev) checkins[guestId] = prev;
+                        setPermissionWarning(true);
+                        showToast("🔒 Falta habilitar permisos de /checkin en Firebase");
+                        if (selectedPartyId === partyId && !el("partyModal").classList.contains("hidden")) {
+                            renderPartyModal(partyId);
+                        }
+                        renderPartyList();
+                    } else {
+                        showToast("⚠️ Sin conexión; se reintentará al volver la señal");
+                    }
+                });
         }
         renderPartyModal(partyId);
         renderPartyList();
@@ -549,9 +681,11 @@
     function markAllInParty(party) {
         const now = new Date().toISOString();
         const updates = {};
+        const prevMap = {};
         let count = 0;
         party.members.forEach(m => {
             if (!(checkins[m.guestId] && checkins[m.guestId].checkedIn)) {
+                prevMap[m.guestId] = checkins[m.guestId] ? { ...checkins[m.guestId] } : null;
                 const payload = {
                     checkedIn: true,
                     checkedInAt: now,
@@ -565,10 +699,27 @@
             }
         });
         if (count > 0) {
-            db.ref(getCheckinDbPath()).update(updates).catch(() => showToast("⚠️ Guardado local; se sincronizará al reconectar"));
             showToast(`✓ ${count} registrados`);
             renderPartyModal(party.partyId);
             renderPartyList();
+            db.ref(getCheckinDbPath()).update(updates)
+                .then(() => setPermissionWarning(false))
+                .catch(err => {
+                    if (isPermissionError(err)) {
+                        Object.keys(prevMap).forEach(gid => {
+                            if (prevMap[gid]) checkins[gid] = prevMap[gid];
+                            else delete checkins[gid];
+                        });
+                        setPermissionWarning(true);
+                        showToast("🔒 Falta habilitar permisos de /checkin en Firebase");
+                        if (selectedPartyId === party.partyId && !el("partyModal").classList.contains("hidden")) {
+                            renderPartyModal(party.partyId);
+                        }
+                        renderPartyList();
+                    } else {
+                        showToast("⚠️ Sin conexión; se reintentará al volver la señal");
+                    }
+                });
         }
     }
 

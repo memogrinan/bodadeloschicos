@@ -287,6 +287,24 @@
             font-weight: 700;
             cursor: pointer;
         }
+        .fb-perm-banner {
+            background: #fef2f2;
+            border-bottom: 2px solid #dc2626;
+            color: #7f1d1d;
+            padding: 10px 16px;
+            font-size: 0.8rem;
+            line-height: 1.45;
+        }
+        .fb-perm-banner-inner {
+            max-width: 760px;
+            margin: 0 auto;
+        }
+        .fb-perm-banner code {
+            background: rgba(127, 29, 29, 0.08);
+            padding: 1px 5px;
+            border-radius: 5px;
+            font-size: 0.75rem;
+        }
 
         .container {
             max-width: 760px;
@@ -429,6 +447,11 @@
             color: var(--theme-primary);
             border: 1px solid var(--theme-border);
         }
+        .mesa-mini.warn {
+            background: var(--warn-soft);
+            color: var(--warn);
+            border-color: rgba(180, 83, 9, 0.35);
+        }
         .arrival-badge {
             font-size: 0.76rem;
             font-weight: 700;
@@ -500,6 +523,58 @@
             margin: 0;
             line-height: 1.15;
         }
+        .modal-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .modal-icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid var(--theme-border);
+            background: var(--bg-page);
+            color: var(--theme-primary);
+            font-family: Georgia, serif;
+            font-size: 1rem;
+            font-weight: 700;
+            line-height: 1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-icon-btn.active {
+            background: var(--theme-primary);
+            color: #fff;
+            border-color: var(--theme-primary);
+        }
+        .modal-private-info {
+            background: var(--bg-page);
+            border: 1px solid var(--theme-border);
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            font-size: 0.82rem;
+        }
+        .modal-private-title {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .modal-private-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 3px 0;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        .modal-private-row:last-child { border-bottom: none; }
         .modal-close {
             width: 38px;
             height: 38px;
@@ -520,6 +595,10 @@
             text-align: center;
             margin-bottom: 16px;
         }
+        .mesa-hero.warn {
+            background: var(--warn-soft);
+            border-color: rgba(180, 83, 9, 0.35);
+        }
         .mesa-hero-label {
             font-size: 0.72rem;
             text-transform: uppercase;
@@ -534,6 +613,16 @@
             color: var(--theme-primary);
             line-height: 1.1;
             margin-top: 2px;
+        }
+        .mesa-hero.warn .mesa-hero-value {
+            color: var(--warn);
+            font-size: 1.85rem;
+        }
+        .mesa-hero-note {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--warn);
+            margin-top: 6px;
         }
         .member-instruction {
             font-size: 0.82rem;
@@ -801,6 +890,14 @@
             </div>
         </div>
 
+        <div id="fbPermBanner" class="fb-perm-banner hidden" role="alert">
+            <div class="fb-perm-banner-inner">
+                <strong>🔒 Falta habilitar permisos en Firebase (PERMISSION_DENIED).</strong>
+                Abre <em>Firebase Console → Realtime Database → Reglas</em> y publica acceso de lectura/escritura para
+                <code>checkin</code>, <code>checkin_sandbox</code> y <code>checkin_roster</code> (manteniendo <code>players</code> igual).
+            </div>
+        </div>
+
         <main class="container">
             <!-- VISTA PRINCIPAL: 100% LIMPIA PARA MOSTRAR AL INVITADO -->
             <section id="tabCheckin">
@@ -857,6 +954,6 @@
             onlyCivil: true
         };
     </script>
-    <script src="js/hostess.js?v=1.1"></script>
+    <script src="js/hostess.js?v=1.2"></script>
 </body>
 </html>
