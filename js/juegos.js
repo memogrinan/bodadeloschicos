@@ -161,6 +161,9 @@ document.addEventListener("DOMContentLoaded", () => {
         let resumeCountdownInterval = null;
         let bgMusicWasPlayingBeforePause = false;
         let ufoSfxWasPlayingBeforePause = false;
+        let carHonkWasPlayingBeforePause = false;
+        let maddieBarkWasPlayingBeforePause = false;
+        let audioCtxWasRunningBeforePause = false;
         
         // Música de Fondo (Background Music)
         const bgMusic = new window.Audio();
@@ -2158,6 +2161,13 @@ document.addEventListener("DOMContentLoaded", () => {
             pauseStartedAt = 0;
             bgMusicWasPlayingBeforePause = false;
             ufoSfxWasPlayingBeforePause = false;
+            carHonkWasPlayingBeforePause = false;
+            maddieBarkWasPlayingBeforePause = false;
+            audioCtxWasRunningBeforePause = false;
+
+            if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
 
             const pauseOverlay = document.getElementById("pauseOverlay");
             const pauseMenu = document.getElementById("pauseMenuContent");
@@ -2188,17 +2198,30 @@ document.addEventListener("DOMContentLoaded", () => {
                 gameResuming = false;
             } else {
                 pauseStartedAt = Date.now();
-                bgMusicWasPlayingBeforePause = (typeof bgMusic !== 'undefined' && bgMusic && !bgMusic.paused);
+                bgMusicWasPlayingBeforePause = (typeof bgMusic !== 'undefined' && bgMusic && !bgMusic.paused && !bgMusic.ended);
                 if (bgMusicWasPlayingBeforePause) {
                     try { bgMusic.pause(); } catch (e) {}
                 }
-                ufoSfxWasPlayingBeforePause = (typeof sfxSpaceEngine !== 'undefined' && sfxSpaceEngine && !sfxSpaceEngine.paused);
+                ufoSfxWasPlayingBeforePause = (typeof sfxSpaceEngine !== 'undefined' && sfxSpaceEngine && !sfxSpaceEngine.paused && !sfxSpaceEngine.ended);
                 if (ufoSfxWasPlayingBeforePause) {
                     try { sfxSpaceEngine.pause(); } catch (e) {}
+                }
+                carHonkWasPlayingBeforePause = (typeof sfxCarHonk !== 'undefined' && sfxCarHonk && !sfxCarHonk.paused && !sfxCarHonk.ended);
+                if (carHonkWasPlayingBeforePause) {
+                    try { sfxCarHonk.pause(); } catch (e) {}
+                }
+                maddieBarkWasPlayingBeforePause = (typeof sfxMaddieBark !== 'undefined' && sfxMaddieBark && !sfxMaddieBark.paused && !sfxMaddieBark.ended);
+                if (maddieBarkWasPlayingBeforePause) {
+                    try { sfxMaddieBark.pause(); } catch (e) {}
+                }
+                audioCtxWasRunningBeforePause = (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state === 'running');
+                if (audioCtxWasRunningBeforePause) {
+                    audioCtx.suspend().catch(() => {});
                 }
             }
 
             gamePaused = true;
+            lastCarTapTime = 0;
 
             if (activeGame === 'maddie') {
                 if (maddieTimer) {
@@ -2208,6 +2231,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (poopPenaltyTimeout) {
                     clearTimeout(poopPenaltyTimeout);
                     poopPenaltyTimeout = null;
+                }
+                if (maddieBroomTimeout) {
+                    clearTimeout(maddieBroomTimeout);
+                    maddieBroomTimeout = null;
+                }
+                if (maddieBonePopupTimeout) {
+                    clearTimeout(maddieBonePopupTimeout);
+                    maddieBonePopupTimeout = null;
                 }
                 [activeHole, activeDistractorHole, activeGoldenHole].forEach(idx => {
                     if (idx !== undefined && idx !== -1) {
@@ -2272,12 +2303,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (gameStartTime && pausedMs > 0) {
                         gameStartTime += pausedMs;
                     }
-                    if (marcianoObj && marcianoObj.startTime && pausedMs > 0) {
-                        marcianoObj.startTime += pausedMs;
-                    }
-                    if (maddieUfo && maddieUfo.startTime && pausedMs > 0) {
-                        maddieUfo.startTime += pausedMs;
-                    }
                     pauseStartedAt = 0;
                     gameResuming = false;
 
@@ -2291,14 +2316,26 @@ document.addEventListener("DOMContentLoaded", () => {
                         currentGameState.innerText = isEnLang ? "Playing" : "Jugando";
                     }
 
+                    if (typeof audioCtx !== 'undefined' && audioCtx && (audioCtxWasRunningBeforePause || audioCtx.state === 'suspended')) {
+                        audioCtx.resume().catch(() => {});
+                    }
                     if (bgMusicWasPlayingBeforePause && typeof bgMusic !== 'undefined' && bgMusic) {
                         bgMusic.play().catch(e => console.log('Bloqueo de audio', e));
                     }
                     if (ufoSfxWasPlayingBeforePause && activeGame === 'chico' && typeof sfxSpaceEngine !== 'undefined' && sfxSpaceEngine) {
                         sfxSpaceEngine.play().catch(e => console.log('Space engine audio err:', e));
                     }
+                    if (carHonkWasPlayingBeforePause && activeGame === 'puebla' && typeof sfxCarHonk !== 'undefined' && sfxCarHonk) {
+                        sfxCarHonk.play().catch(e => console.log('Car honk audio err:', e));
+                    }
+                    if (maddieBarkWasPlayingBeforePause && typeof sfxMaddieBark !== 'undefined' && sfxMaddieBark) {
+                        sfxMaddieBark.play().catch(() => {});
+                    }
                     bgMusicWasPlayingBeforePause = false;
                     ufoSfxWasPlayingBeforePause = false;
+                    carHonkWasPlayingBeforePause = false;
+                    maddieBarkWasPlayingBeforePause = false;
+                    audioCtxWasRunningBeforePause = false;
 
                     if (activeGame === 'maddie') {
                         maddiePop();
@@ -2472,6 +2509,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 clearTimeout(poopPenaltyTimeout);
                 poopPenaltyTimeout = null;
             }
+            if (maddieBroomTimeout) {
+                clearTimeout(maddieBroomTimeout);
+                maddieBroomTimeout = null;
+            }
+            if (maddieBonePopupTimeout) {
+                clearTimeout(maddieBonePopupTimeout);
+                maddieBonePopupTimeout = null;
+            }
+            maddieUfoPending = false;
 
             document.getElementById("gameContainer").classList.add("hidden");
             document.body.style.overflow = ""; 
@@ -2606,6 +2652,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 clearTimeout(poopPenaltyTimeout);
                 poopPenaltyTimeout = null;
             }
+            if (maddieBroomTimeout) {
+                clearTimeout(maddieBroomTimeout);
+                maddieBroomTimeout = null;
+            }
+            if (maddieBonePopupTimeout) {
+                clearTimeout(maddieBonePopupTimeout);
+                maddieBonePopupTimeout = null;
+            }
+            maddieUfoPending = false;
             
             const meta = METAS[activeGame];
             const coinsEarned = calculateGameChiCoins(activeGame, finalScore);
@@ -2703,6 +2758,7 @@ document.addEventListener("DOMContentLoaded", () => {
         let maddieUfo = null;
         let marcianoObj = null;
         let leaderWarningTimer = 0;
+        let maddieUfoPending = false;
         let marcianoSpawnedThisRun = false;
         let maddieTouchedThisRun = false;
         let nextObstacleFrame = 0;
@@ -2729,6 +2785,7 @@ document.addEventListener("DOMContentLoaded", () => {
             maddieUfo = null;
             marcianoObj = null;
             leaderWarningTimer = 0;
+            maddieUfoPending = false;
             marcianoSpawnedThisRun = false;
             maddieTouchedThisRun = false;
             nextObstacleFrame = 48;
@@ -2784,27 +2841,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                         // Mensaje central: "¡SU LÍDER VIENE POR TI!"
                         leaderWarningTimer = 90; // ~3 segundos a 30 fps
-
-                        // 3 segundos después aparece Maddie en su platillo volador
-                        setTimeout(() => {
-                            if (gameRunning && activeGame === 'chico') {
-                                maddieUfo = {
-                                    startTime: Date.now(),
-                                    duration: 5000, // 5.0 segundos exactos (duración de spaceEngine_003)
-                                    startX: canvas.width + 50,
-                                    endX: -70,
-                                    y: 44,
-                                    w: 58,
-                                    h: 48,
-                                    active: true
-                                };
-                                try {
-                                    sfxSpaceEngine.currentTime = 0;
-                                    sfxSpaceEngine.play().catch(e => console.log('Space engine audio err:', e));
-                                } catch (e) {}
-                                playSound('bark');
-                            }
-                        }, 3000);
+                        maddieUfoPending = true; // Se activará exactamente al terminar el aviso en updateChico()
 
                         return true;
                     }
@@ -2929,7 +2966,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (score >= 450 && !marcianoSpawnedThisRun && !marcianoObj) {
                     marcianoSpawnedThisRun = true;
                     marcianoObj = {
-                        startTime: Date.now(),
+                        elapsedMs: 0,
                         duration: 7000, // 7 segundos para cruzar tranquilamente el cielo
                         startX: canvas.width + 40,
                         endX: -60,
@@ -2943,7 +2980,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 // DIBUJAR AL MARCIANO VOLANDO POR EL CIELO
                 if (marcianoObj && marcianoObj.active && !marcianoObj.intercepted) {
-                    const elapsed = Date.now() - marcianoObj.startTime;
+                    marcianoObj.elapsedMs = (marcianoObj.elapsedMs || 0) + (1000 / 30);
+                    const elapsed = marcianoObj.elapsedMs;
                     const progress = Math.min(1, elapsed / marcianoObj.duration);
                     marcianoObj.x = marcianoObj.startX + (marcianoObj.endX - marcianoObj.startX) * progress;
                     marcianoObj.currentY = marcianoObj.y + Math.sin(progress * Math.PI * 6) * 4;
@@ -2978,11 +3016,31 @@ document.addEventListener("DOMContentLoaded", () => {
                     ctx.textAlign = "center";
                     ctx.fillText(isEnLang ? "THEIR LEADER IS COMING FOR YOU!" : "¡SU LÍDER VIENE POR TI!", canvas.width / 2, 75);
                     ctx.restore();
+
+                    if (leaderWarningTimer === 0 && maddieUfoPending) {
+                        maddieUfoPending = false;
+                        maddieUfo = {
+                            elapsedMs: 0,
+                            duration: 5000, // 5.0 segundos exactos (duración de spaceEngine_003)
+                            startX: canvas.width + 50,
+                            endX: -70,
+                            y: 44,
+                            w: 58,
+                            h: 48,
+                            active: true
+                        };
+                        try {
+                            sfxSpaceEngine.currentTime = 0;
+                            sfxSpaceEngine.play().catch(e => console.log('Space engine audio err:', e));
+                        } catch (e) {}
+                        playSound('bark');
+                    }
                 }
 
                 // EASTER EGG: MADDIE NAVE ESPACIAL VOLANDO EN LA NOCHE (Sincronizada con spaceEngine_003)
                 if (maddieUfo && maddieUfo.active) {
-                    const elapsed = Date.now() - maddieUfo.startTime;
+                    maddieUfo.elapsedMs = (maddieUfo.elapsedMs || 0) + (1000 / 30);
+                    const elapsed = maddieUfo.elapsedMs;
                     const progress = Math.min(1, elapsed / maddieUfo.duration);
                     maddieUfo.x = maddieUfo.startX + (maddieUfo.endX - maddieUfo.startX) * progress;
                     maddieUfo.currentY = maddieUfo.y + Math.sin(progress * Math.PI * 8) * 3.5;
@@ -3673,7 +3731,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // JUEGO 3: MADDIE (¡Atrapa a la perrita! Obstáculo: Popós 💩)
         let maddieTimer, activeHole, activeDistractorHole, lastActiveHole, timeRemaining;
         let activeGoldenHole = -1, goldenItemType = "🦴";
-        let lastPoopTapHole = -1, lastPoopTapTime = 0, poopPenaltyTimeout = null;
+        let lastPoopTapHole = -1, lastPoopTapTime = 0, poopPenaltyTimeout = null, maddieBroomTimeout = null, maddieBonePopupTimeout = null;
         
         function initMaddieGame() {
             maddieGrid.innerHTML = "";
@@ -3684,7 +3742,9 @@ document.addEventListener("DOMContentLoaded", () => {
             activeGoldenHole = -1;
             lastPoopTapHole = -1;
             lastPoopTapTime = 0;
-            if (poopPenaltyTimeout) clearTimeout(poopPenaltyTimeout);
+            if (poopPenaltyTimeout) { clearTimeout(poopPenaltyTimeout); poopPenaltyTimeout = null; }
+            if (maddieBroomTimeout) { clearTimeout(maddieBroomTimeout); maddieBroomTimeout = null; }
+            if (maddieBonePopupTimeout) { clearTimeout(maddieBonePopupTimeout); maddieBonePopupTimeout = null; }
             
             updateMaddieRetroScore();
 
@@ -3824,7 +3884,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 const hitHole = document.getElementById("hole-" + index);
                 if (hitHole) {
                     hitHole.innerHTML = "<span class='text-xs font-bold text-amber-500 animate-pop-up inline-block'>+140 HUESO!</span>";
-                    setTimeout(() => { if (hitHole) hitHole.innerHTML = ""; }, 400);
+                    if (maddieBonePopupTimeout) clearTimeout(maddieBonePopupTimeout);
+                    maddieBonePopupTimeout = setTimeout(() => {
+                        maddieBonePopupTimeout = null;
+                        if (!gameRunning || gamePaused || gameResuming) return;
+                        if (hitHole) hitHole.innerHTML = "";
+                    }, 400);
                 }
                 activeGoldenHole = -1;
                 clearTimeout(maddieTimer);
@@ -3865,7 +3930,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     triggerHaptic(40);
                     if (distHole) {
                         distHole.innerHTML = "<span class='text-3xl inline-block animate-pop-up'>🧹✨</span>";
-                        setTimeout(() => { 
+                        if (maddieBroomTimeout) clearTimeout(maddieBroomTimeout);
+                        maddieBroomTimeout = setTimeout(() => { 
+                            maddieBroomTimeout = null;
+                            if (!gameRunning || gamePaused || gameResuming) return;
                             if (distHole) distHole.innerHTML = ""; 
                             maddiePop();
                         }, 320);
