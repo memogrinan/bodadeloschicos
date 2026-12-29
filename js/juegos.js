@@ -2151,6 +2151,19 @@ document.addEventListener("DOMContentLoaded", () => {
             ctx.restore();
         }
 
+        const PAUSE_ICON_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>';
+        const RESUME_ICON_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.6-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z"/></svg>';
+
+        function setPauseButtonIcon(pauseBtn, showResumeIcon) {
+            if (!pauseBtn) return;
+            const label = showResumeIcon
+                ? (isEnLang ? "Resume" : "Reanudar")
+                : (isEnLang ? "Pause" : "Pausa");
+            pauseBtn.innerHTML = showResumeIcon ? RESUME_ICON_SVG : PAUSE_ICON_SVG;
+            pauseBtn.setAttribute("aria-label", label);
+            pauseBtn.setAttribute("title", label);
+        }
+
         function clearPauseState(showPauseBtn = false) {
             if (resumeCountdownInterval) {
                 clearInterval(resumeCountdownInterval);
@@ -2182,7 +2195,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (countdownContent) countdownContent.classList.add("hidden");
             if (pauseBtn) {
                 pauseBtn.blur();
-                pauseBtn.innerText = isEnLang ? "⏸ Pause" : "⏸ Pausa";
+                setPauseButtonIcon(pauseBtn, false);
                 if (showPauseBtn) {
                     pauseBtn.classList.remove("hidden");
                 } else {
@@ -2271,7 +2284,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (countdownContent) countdownContent.classList.add("hidden");
             if (pauseBtn) {
                 pauseBtn.blur();
-                pauseBtn.innerText = isEnLang ? "▶ Resume" : "▶ Reanudar";
+                setPauseButtonIcon(pauseBtn, true);
             }
             const resumeBtnPause = document.getElementById("resumeGameBtn");
             if (resumeBtnPause) resumeBtnPause.blur();
@@ -2298,7 +2311,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (countdownContent) countdownContent.classList.remove("hidden");
             if (pauseBtn) {
                 pauseBtn.blur();
-                pauseBtn.innerText = isEnLang ? "⏸ Pause" : "⏸ Pausa";
+                setPauseButtonIcon(pauseBtn, false);
             }
             const resumeBtnStart = document.getElementById("resumeGameBtn");
             if (resumeBtnStart) resumeBtnStart.blur();

@@ -438,7 +438,9 @@
                 <span id="activeGameTitle" class="font-bold text-sm">Cargando Juego...</span>
             </div>
             <div class="flex items-center gap-2">
-                <button id="pauseGameBtn" onclick="toggleGamePause()" class="hidden text-white hover:text-amber-300 font-bold px-2.5 py-1 text-sm bg-white/10 hover:bg-white/20 rounded-lg transition">⏸ Pausa</button>
+                <button id="pauseGameBtn" onclick="toggleGamePause()" aria-label="Pausa" title="Pausa" class="hidden w-8 h-8 inline-flex items-center justify-center text-white hover:text-amber-300 bg-white/10 hover:bg-white/20 rounded-lg transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+                </button>
                 <button onclick="closeActiveGame()" class="text-white hover:text-red-400 font-bold px-2 py-1 text-sm bg-white/10 rounded-lg">✕ Salir</button>
             </div>
         </div>
@@ -557,6 +559,6 @@
     </div>
 
     <!-- JAVASCRIPT GLOBAL Y LÓGICA DE JUEGOS -->
-<script src="js/juegos.js?v=59.0" defer></script>
+<script src="js/juegos.js?v=60.0" defer></script>
 </body>
 </html>
