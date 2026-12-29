@@ -31,6 +31,7 @@ const SHOP_IMG_VERSION = "25.0";
 const DEFAULT_INVENTORY = {
     item_01_sudadera_m: {
         id: "item_01_sudadera_m",
+        group: "sudadera",
         emoji: "🧥",
         image: "ImagenesWeb/Optimizadas/tienda/sudadera.png",
         tier: 1,
@@ -42,6 +43,7 @@ const DEFAULT_INVENTORY = {
     },
     item_02_sudadera_l: {
         id: "item_02_sudadera_l",
+        group: "sudadera",
         emoji: "🧥",
         image: "ImagenesWeb/Optimizadas/tienda/sudadera.png",
         tier: 1,
@@ -53,6 +55,7 @@ const DEFAULT_INVENTORY = {
     },
     item_03_sudadera_xl: {
         id: "item_03_sudadera_xl",
+        group: "sudadera",
         emoji: "🧥",
         image: "ImagenesWeb/Optimizadas/tienda/sudadera.png",
         tier: 1,
@@ -64,6 +67,7 @@ const DEFAULT_INVENTORY = {
     },
     item_04_playera_s: {
         id: "item_04_playera_s",
+        group: "playera",
         emoji: "👕",
         image: "ImagenesWeb/Optimizadas/tienda/playera.png",
         tier: 1,
@@ -75,6 +79,7 @@ const DEFAULT_INVENTORY = {
     },
     item_05_playera_m: {
         id: "item_05_playera_m",
+        group: "playera",
         emoji: "👕",
         image: "ImagenesWeb/Optimizadas/tienda/playera.png",
         tier: 1,
@@ -86,6 +91,7 @@ const DEFAULT_INVENTORY = {
     },
     item_06_playera_l: {
         id: "item_06_playera_l",
+        group: "playera",
         emoji: "👕",
         image: "ImagenesWeb/Optimizadas/tienda/playera.png",
         tier: 1,
@@ -97,6 +103,7 @@ const DEFAULT_INVENTORY = {
     },
     item_07_playera_xl: {
         id: "item_07_playera_xl",
+        group: "playera",
         emoji: "👕",
         image: "ImagenesWeb/Optimizadas/tienda/playera.png",
         tier: 1,
@@ -108,6 +115,7 @@ const DEFAULT_INVENTORY = {
     },
     item_08_gorra: {
         id: "item_08_gorra",
+        group: "gorra",
         emoji: "🧢",
         image: "ImagenesWeb/Optimizadas/tienda/gorra.png",
         tier: 1,
@@ -119,6 +127,7 @@ const DEFAULT_INVENTORY = {
     },
     item_09_cosmetiquera_negra: {
         id: "item_09_cosmetiquera_negra",
+        group: "cosmetiquera_negra",
         emoji: "🖤",
         image: "ImagenesWeb/Optimizadas/tienda/cosmetiquera_negra.png",
         tier: 2,
@@ -130,6 +139,7 @@ const DEFAULT_INVENTORY = {
     },
     item_10_taza_negro_matte: {
         id: "item_10_taza_negro_matte",
+        group: "taza_negro_matte",
         emoji: "☕",
         image: "ImagenesWeb/Optimizadas/tienda/taza_matte.png",
         tier: 2,
@@ -141,6 +151,7 @@ const DEFAULT_INVENTORY = {
     },
     item_11_barber_neceser: {
         id: "item_11_barber_neceser",
+        group: "barber_neceser",
         emoji: "💈",
         image: "ImagenesWeb/Optimizadas/tienda/barber_neceser.png",
         tier: 2,
@@ -152,6 +163,7 @@ const DEFAULT_INVENTORY = {
     },
     item_12_chalina: {
         id: "item_12_chalina",
+        group: "chalina",
         emoji: "🧣",
         image: "",
         tier: 2,
@@ -163,6 +175,7 @@ const DEFAULT_INVENTORY = {
     },
     item_13_set_vino: {
         id: "item_13_set_vino",
+        group: "set_vino",
         emoji: "🍷",
         image: "ImagenesWeb/Optimizadas/tienda/set_vino.png",
         tier: 2,
@@ -174,6 +187,7 @@ const DEFAULT_INVENTORY = {
     },
     item_14_juego_flop: {
         id: "item_14_juego_flop",
+        group: "juego_flop",
         emoji: "🃏",
         image: "ImagenesWeb/Optimizadas/tienda/juego_flop.png",
         tier: 3,
@@ -185,6 +199,7 @@ const DEFAULT_INVENTORY = {
     },
     item_15_bolsa_yute: {
         id: "item_15_bolsa_yute",
+        group: "bolsa_yute",
         emoji: "👜",
         image: "ImagenesWeb/Optimizadas/tienda/bolsa_yute.png",
         tier: 3,
@@ -196,6 +211,7 @@ const DEFAULT_INVENTORY = {
     },
     item_16_vaso_cervecero: {
         id: "item_16_vaso_cervecero",
+        group: "vaso_cervecero",
         emoji: "🍺",
         image: "ImagenesWeb/Optimizadas/tienda/vaso_cervecero.png",
         tier: 3,
@@ -207,6 +223,7 @@ const DEFAULT_INVENTORY = {
     },
     item_17_cosmetiquera_blanca: {
         id: "item_17_cosmetiquera_blanca",
+        group: "cosmetiquera_blanca",
         emoji: "🤍",
         image: "ImagenesWeb/Optimizadas/tienda/cosmetiquera_blanca.png",
         tier: 3,
@@ -218,6 +235,7 @@ const DEFAULT_INVENTORY = {
     },
     item_18_tote_bag: {
         id: "item_18_tote_bag",
+        group: "tote_bag",
         emoji: "🛍️",
         image: "ImagenesWeb/Optimizadas/tienda/tote_bag.png",
         tier: 4,
@@ -229,6 +247,7 @@ const DEFAULT_INVENTORY = {
     },
     item_19_porta_vasos: {
         id: "item_19_porta_vasos",
+        group: "porta_vasos",
         emoji: "🥃",
         image: "ImagenesWeb/Optimizadas/tienda/porta_vasos.png",
         tier: 4,
@@ -240,6 +259,7 @@ const DEFAULT_INVENTORY = {
     },
     item_20_destapador_opener: {
         id: "item_20_destapador_opener",
+        group: "destapador_opener",
         emoji: "🍺",
         image: "ImagenesWeb/Optimizadas/tienda/destapador_opener.png",
         tier: 4,
@@ -251,6 +271,7 @@ const DEFAULT_INVENTORY = {
     },
     item_21_libreta_lamba: {
         id: "item_21_libreta_lamba",
+        group: "libreta_lamba",
         emoji: "📓",
         image: "ImagenesWeb/Optimizadas/tienda/libreta_lamba.png",
         tier: 4,
@@ -262,6 +283,7 @@ const DEFAULT_INVENTORY = {
     },
     item_22_destapador_snap: {
         id: "item_22_destapador_snap",
+        group: "destapador_snap",
         emoji: "🍾",
         image: "ImagenesWeb/Optimizadas/tienda/destapador_snap.png",
         tier: 4,
@@ -273,6 +295,7 @@ const DEFAULT_INVENTORY = {
     },
     item_23_auch: {
         id: "item_23_auch",
+        group: "auch",
         emoji: "🩹",
         image: "ImagenesWeb/Optimizadas/tienda/auch.png",
         tier: 4,
@@ -341,9 +364,43 @@ let hasAttemptedInventoryInit = false;
 let lastPlayersSerialized = "";
 
 const LS_SANDBOX_PLAYERS = "bodachicos_sandbox_players_v1";
-const LS_SANDBOX_INVENTORY = "bodachicos_sandbox_inventory_v2";
-const LS_PROD_INVENTORY_CACHE = "bodachicos_prod_inventory_v2";
+const LS_SANDBOX_INVENTORY = "bodachicos_sandbox_inventory_v3";
+const LS_PROD_INVENTORY_CACHE = "bodachicos_prod_inventory_v3";
 const LS_SANDBOX_AWARDS_LOCK = "bodachicos_sandbox_awards_lock_v1";
+
+function getItemProductGroup(itemOrRef) {
+    if (!itemOrRef) return "";
+    if (itemOrRef.productGroup && String(itemOrRef.productGroup).trim()) {
+        return String(itemOrRef.productGroup).trim().toLowerCase();
+    }
+    if (itemOrRef.group && String(itemOrRef.group).trim()) {
+        return String(itemOrRef.group).trim().toLowerCase();
+    }
+    const id = String(itemOrRef.itemId || itemOrRef.id || "").trim();
+    if (id && allInventory && allInventory[id] && allInventory[id].group) {
+        return String(allInventory[id].group).trim().toLowerCase();
+    }
+    if (id && DEFAULT_INVENTORY[id] && DEFAULT_INVENTORY[id].group) {
+        return String(DEFAULT_INVENTORY[id].group).trim().toLowerCase();
+    }
+    const nm = normalizeSearchText(itemOrRef.itemName || itemOrRef.name || "");
+    if (nm.includes("sudadera")) return "sudadera";
+    if (nm.includes("playera")) return "playera";
+    return id || nm;
+}
+
+function getPlayerRedeemedGroups(player) {
+    const groups = new Set();
+    if (!player || !player.redemptionLogs || typeof player.redemptionLogs !== "object") {
+        return groups;
+    }
+    Object.values(player.redemptionLogs).forEach(entry => {
+        if (!entry || typeof entry !== "object") return;
+        const g = getItemProductGroup(entry);
+        if (g) groups.add(g);
+    });
+    return groups;
+}
 
 function cloneDeep(obj) {
     return JSON.parse(JSON.stringify(obj || {}));
@@ -1278,6 +1335,7 @@ function renderRedeemableItems() {
 
     const p = selectedPlayerKey ? allPlayers[selectedPlayerKey] : null;
     const playerNetCoins = p ? computePlayerLedger(p).netCoins : 0;
+    const redeemedGroups = p ? getPlayerRedeemedGroups(p) : new Set();
     const searchVal = normalizeSearchText(document.getElementById("redeemSearchInput")?.value || "");
 
     const availableItems = getSortedInventoryList().filter(item => {
@@ -1301,30 +1359,39 @@ function renderRedeemableItems() {
     availableItems.forEach(item => {
         const cost = parseInt(item.cost) || 0;
         const stock = parseInt(item.stock) || 0;
+        const alreadyRedeemed = Boolean(p && redeemedGroups.has(getItemProductGroup(item)));
         const canAfford = playerNetCoins >= cost;
+        const isDisabled = alreadyRedeemed || !canAfford;
         const missing = cost - playerNetCoins;
 
-        const btnClass = canAfford
-            ? "bg-white hover:bg-[#52582f]/5 hover:border-[#52582f]/35 active:scale-[0.99] border-gray-200 text-gray-800 cursor-pointer shadow-2xs"
-            : "bg-gray-50/70 border-gray-200/60 text-gray-400 opacity-65 cursor-not-allowed";
+        let btnClass = "bg-white hover:bg-[#52582f]/5 hover:border-[#52582f]/35 active:scale-[0.99] border-gray-200 text-gray-800 cursor-pointer shadow-2xs";
+        if (alreadyRedeemed) {
+            btnClass = "bg-emerald-50/70 border-emerald-200/80 text-gray-500 opacity-85 cursor-not-allowed";
+        } else if (!canAfford) {
+            btnClass = "bg-gray-50/70 border-gray-200/60 text-gray-400 opacity-65 cursor-not-allowed";
+        }
+
+        let actionHtml = `<span class="bg-[#52582f] text-white font-bold px-2.5 py-1.5 rounded-xl text-[11px] shadow-2xs">Canjear</span>`;
+        if (alreadyRedeemed) {
+            actionHtml = `<span class="bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-2 py-1 rounded-xl text-[10px] inline-block">✓ Ya canjeó</span>`;
+        } else if (!canAfford) {
+            actionHtml = `<span class="text-[10px] font-semibold text-gray-400 block">Faltan<br>${missing.toLocaleString()}</span>`;
+        }
 
         html += `
-            <button type="button" ${canAfford ? `onclick="redeemInventoryItem('${item.id}')"` : "disabled"} class="w-full p-2 rounded-2xl border text-left transition flex justify-between items-center gap-2.5 ${btnClass}">
+            <button type="button" ${!isDisabled ? `onclick="redeemInventoryItem('${item.id}')"` : "disabled"} class="w-full p-2 rounded-2xl border text-left transition flex justify-between items-center gap-2.5 ${btnClass}">
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
                     ${renderItemThumbHtml(item, "w-11 h-11")}
                     <div class="min-w-0 flex-1">
                         <div class="font-bold text-xs leading-tight truncate">${item.name}</div>
                         <div class="flex items-center gap-2 mt-0.5">
                             <span class="text-[10px] text-gray-400 font-semibold">Disp: ${stock}</span>
-                            <span class="font-monogram text-sm font-extrabold ${canAfford ? 'text-[#52582f]' : 'text-gray-400'}">-${cost.toLocaleString()} 🪙</span>
+                            <span class="font-monogram text-sm font-extrabold ${alreadyRedeemed ? 'text-emerald-700/75' : (canAfford ? 'text-[#52582f]' : 'text-gray-400')}">-${cost.toLocaleString()} 🪙</span>
                         </div>
                     </div>
                 </div>
                 <div class="shrink-0 text-right">
-                    ${canAfford
-                        ? `<span class="bg-[#52582f] text-white font-bold px-2.5 py-1.5 rounded-xl text-[11px] shadow-2xs">Canjear</span>`
-                        : `<span class="text-[10px] font-semibold text-gray-400 block">Faltan<br>${missing.toLocaleString()}</span>`
-                    }
+                    ${actionHtml}
                 </div>
             </button>
         `;
@@ -1516,7 +1583,13 @@ function redeemInventoryItem(itemId) {
     const cost = parseInt(item.cost) || 0;
     const currentStock = parseInt(item.stock) || 0;
     const ledger = computePlayerLedger(p);
+    const itemGroup = getItemProductGroup(item);
+    const redeemedGroups = getPlayerRedeemedGroups(p);
 
+    if (redeemedGroups.has(itemGroup)) {
+        alert(`⚠️ Límite de 1 pieza por producto: ${p.gamerTag} ya canjeó "${item.name}" (incluyendo cualquier otra talla o color).\n\nSi fue un error o desea cambiarlo, primero presiona "↩️ Devolver" en el historial de artículos canjeados.`);
+        return;
+    }
     if (currentStock <= 0) {
         alert(`⚠️ "${item.name}" ya se agotó.`);
         return;
@@ -1533,6 +1606,7 @@ function redeemInventoryItem(itemId) {
         const redemptionEntry = {
             id: logId,
             itemId: itemId,
+            productGroup: itemGroup,
             itemName: item.name,
             emoji: item.emoji || "🛍️",
             cost: cost,

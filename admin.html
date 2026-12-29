@@ -247,9 +247,12 @@
                     <!-- 2. CANJEAR ARTÍCULO EN TIENDA -->
                     <div class="bg-[#fcfaf7] p-3 rounded-2xl border border-gray-200/80">
                         <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
-                            <label class="text-[11px] font-extrabold text-olivo-base uppercase tracking-wider shrink-0">
-                                🛍️ 2. Canjear Artículo
-                            </label>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <label class="text-[11px] font-extrabold text-olivo-base uppercase tracking-wider">
+                                    🛍️ 2. Canjear Artículo
+                                </label>
+                                <span class="text-[9px] font-bold bg-[#52582f]/10 text-olivo-base px-2 py-0.5 rounded-full">1 pza / producto</span>
+                            </div>
                             <input type="text" id="redeemSearchInput" oninput="renderRedeemableItems()" placeholder="🔍 Filtrar premio..." class="w-36 sm:w-48 bg-white border border-gray-200 rounded-lg px-2.5 py-1 text-[11px] text-gray-800 outline-none focus:border-[#52582f]">
                         </div>
 
@@ -454,6 +457,6 @@
     </div>
 
     <!-- FIREBASE INTERFACE & LOGIC -->
-    <script src="js/admin.js?v=25.0" defer></script>
+    <script src="js/admin.js?v=26.0" defer></script>
 </body>
 </html>
