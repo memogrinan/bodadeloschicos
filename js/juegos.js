@@ -2174,10 +2174,14 @@ document.addEventListener("DOMContentLoaded", () => {
             const countdownContent = document.getElementById("resumeCountdownContent");
             const pauseBtn = document.getElementById("pauseGameBtn");
 
-            if (pauseOverlay) pauseOverlay.classList.add("hidden");
+            if (pauseOverlay) {
+                pauseOverlay.classList.add("hidden", "bg-black/85", "backdrop-blur-md");
+                pauseOverlay.classList.remove("bg-black/30");
+            }
             if (pauseMenu) pauseMenu.classList.remove("hidden");
             if (countdownContent) countdownContent.classList.add("hidden");
             if (pauseBtn) {
+                pauseBtn.blur();
                 pauseBtn.innerText = isEnLang ? "⏸ Pause" : "⏸ Pausa";
                 if (showPauseBtn) {
                     pauseBtn.classList.remove("hidden");
@@ -2185,6 +2189,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     pauseBtn.classList.add("hidden");
                 }
             }
+            const resumeBtnClear = document.getElementById("resumeGameBtn");
+            if (resumeBtnClear) resumeBtnClear.blur();
         }
 
         function pauseActiveGame() {
@@ -2257,10 +2263,18 @@ document.addEventListener("DOMContentLoaded", () => {
             const countdownContent = document.getElementById("resumeCountdownContent");
             const pauseBtn = document.getElementById("pauseGameBtn");
 
-            if (pauseOverlay) pauseOverlay.classList.remove("hidden");
+            if (pauseOverlay) {
+                pauseOverlay.classList.remove("hidden", "bg-black/30");
+                pauseOverlay.classList.add("bg-black/85", "backdrop-blur-md");
+            }
             if (pauseMenu) pauseMenu.classList.remove("hidden");
             if (countdownContent) countdownContent.classList.add("hidden");
-            if (pauseBtn) pauseBtn.innerText = isEnLang ? "▶ Resume" : "▶ Reanudar";
+            if (pauseBtn) {
+                pauseBtn.blur();
+                pauseBtn.innerText = isEnLang ? "▶ Resume" : "▶ Reanudar";
+            }
+            const resumeBtnPause = document.getElementById("resumeGameBtn");
+            if (resumeBtnPause) resumeBtnPause.blur();
             currentGameState.innerText = isEnLang ? "Paused" : "En pausa";
         }
 
@@ -2276,10 +2290,18 @@ document.addEventListener("DOMContentLoaded", () => {
             const countdownNumber = document.getElementById("resumeCountdownNumber");
             const pauseBtn = document.getElementById("pauseGameBtn");
 
-            if (pauseOverlay) pauseOverlay.classList.remove("hidden");
+            if (pauseOverlay) {
+                pauseOverlay.classList.remove("hidden", "bg-black/85", "backdrop-blur-md");
+                pauseOverlay.classList.add("bg-black/30");
+            }
             if (pauseMenu) pauseMenu.classList.add("hidden");
             if (countdownContent) countdownContent.classList.remove("hidden");
-            if (pauseBtn) pauseBtn.innerText = isEnLang ? "⏸ Pause" : "⏸ Pausa";
+            if (pauseBtn) {
+                pauseBtn.blur();
+                pauseBtn.innerText = isEnLang ? "⏸ Pause" : "⏸ Pausa";
+            }
+            const resumeBtnStart = document.getElementById("resumeGameBtn");
+            if (resumeBtnStart) resumeBtnStart.blur();
 
             let count = 3;
             if (countdownNumber) countdownNumber.innerText = String(count);
@@ -2306,7 +2328,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     pauseStartedAt = 0;
                     gameResuming = false;
 
-                    if (pauseOverlay) pauseOverlay.classList.add("hidden");
+                    if (pauseOverlay) {
+                        pauseOverlay.classList.add("hidden", "bg-black/85", "backdrop-blur-md");
+                        pauseOverlay.classList.remove("bg-black/30");
+                    }
                     if (pauseMenu) pauseMenu.classList.remove("hidden");
                     if (countdownContent) countdownContent.classList.add("hidden");
 
@@ -3736,7 +3761,7 @@ document.addEventListener("DOMContentLoaded", () => {
         function initMaddieGame() {
             maddieGrid.innerHTML = "";
             timeRemaining = 30;
-            currentGameState.innerText = "Tiempo: 30s";
+            currentGameState.innerText = `${isEnLang ? "Time" : "Tiempo"}: 30s`;
             lastActiveHole = -1;
             activeDistractorHole = -1;
             activeGoldenHole = -1;
@@ -3767,7 +3792,7 @@ document.addEventListener("DOMContentLoaded", () => {
             gameInterval = setInterval(() => {
                 if (gamePaused || gameResuming) return;
                 timeRemaining--;
-                currentGameState.innerText = `Tiempo: ${timeRemaining}s`;
+                currentGameState.innerText = `${isEnLang ? "Time" : "Tiempo"}: ${timeRemaining}s`;
                 if (timeDisplay) timeDisplay.innerText = timeRemaining.toString().padStart(2, '0');
                 if (timeRemaining <= 0) {
                     triggerHaptic(200);
