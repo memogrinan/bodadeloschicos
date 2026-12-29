@@ -155,6 +155,12 @@ document.addEventListener("DOMContentLoaded", () => {
         let score = 0;
         let gameRunning = false;
         let gameStartTime = 0;
+        let gamePaused = false;
+        let gameResuming = false;
+        let pauseStartedAt = 0;
+        let resumeCountdownInterval = null;
+        let bgMusicWasPlayingBeforePause = false;
+        let ufoSfxWasPlayingBeforePause = false;
         
         // Música de Fondo (Background Music)
         const bgMusic = new window.Audio();
@@ -2142,6 +2148,192 @@ document.addEventListener("DOMContentLoaded", () => {
             ctx.restore();
         }
 
+        function clearPauseState(showPauseBtn = false) {
+            if (resumeCountdownInterval) {
+                clearInterval(resumeCountdownInterval);
+                resumeCountdownInterval = null;
+            }
+            gamePaused = false;
+            gameResuming = false;
+            pauseStartedAt = 0;
+            bgMusicWasPlayingBeforePause = false;
+            ufoSfxWasPlayingBeforePause = false;
+
+            const pauseOverlay = document.getElementById("pauseOverlay");
+            const pauseMenu = document.getElementById("pauseMenuContent");
+            const countdownContent = document.getElementById("resumeCountdownContent");
+            const pauseBtn = document.getElementById("pauseGameBtn");
+
+            if (pauseOverlay) pauseOverlay.classList.add("hidden");
+            if (pauseMenu) pauseMenu.classList.remove("hidden");
+            if (countdownContent) countdownContent.classList.add("hidden");
+            if (pauseBtn) {
+                pauseBtn.innerText = isEnLang ? "⏸ Pause" : "⏸ Pausa";
+                if (showPauseBtn) {
+                    pauseBtn.classList.remove("hidden");
+                } else {
+                    pauseBtn.classList.add("hidden");
+                }
+            }
+        }
+
+        function pauseActiveGame() {
+            if (!gameRunning || gamePaused) return;
+
+            if (gameResuming) {
+                if (resumeCountdownInterval) {
+                    clearInterval(resumeCountdownInterval);
+                    resumeCountdownInterval = null;
+                }
+                gameResuming = false;
+            } else {
+                pauseStartedAt = Date.now();
+                bgMusicWasPlayingBeforePause = (typeof bgMusic !== 'undefined' && bgMusic && !bgMusic.paused);
+                if (bgMusicWasPlayingBeforePause) {
+                    try { bgMusic.pause(); } catch (e) {}
+                }
+                ufoSfxWasPlayingBeforePause = (typeof sfxSpaceEngine !== 'undefined' && sfxSpaceEngine && !sfxSpaceEngine.paused);
+                if (ufoSfxWasPlayingBeforePause) {
+                    try { sfxSpaceEngine.pause(); } catch (e) {}
+                }
+            }
+
+            gamePaused = true;
+
+            if (activeGame === 'maddie') {
+                if (maddieTimer) {
+                    clearTimeout(maddieTimer);
+                    maddieTimer = null;
+                }
+                if (poopPenaltyTimeout) {
+                    clearTimeout(poopPenaltyTimeout);
+                    poopPenaltyTimeout = null;
+                }
+                [activeHole, activeDistractorHole, activeGoldenHole].forEach(idx => {
+                    if (idx !== undefined && idx !== -1) {
+                        const holeEl = document.getElementById("hole-" + idx);
+                        if (holeEl) holeEl.innerHTML = "";
+                    }
+                });
+                activeHole = -1;
+                activeDistractorHole = -1;
+                activeGoldenHole = -1;
+                lastPoopTapHole = -1;
+            }
+
+            const pauseOverlay = document.getElementById("pauseOverlay");
+            const pauseMenu = document.getElementById("pauseMenuContent");
+            const countdownContent = document.getElementById("resumeCountdownContent");
+            const pauseBtn = document.getElementById("pauseGameBtn");
+
+            if (pauseOverlay) pauseOverlay.classList.remove("hidden");
+            if (pauseMenu) pauseMenu.classList.remove("hidden");
+            if (countdownContent) countdownContent.classList.add("hidden");
+            if (pauseBtn) pauseBtn.innerText = isEnLang ? "▶ Resume" : "▶ Reanudar";
+            currentGameState.innerText = isEnLang ? "Paused" : "En pausa";
+        }
+
+        function resumeActiveGame() {
+            if (!gameRunning || !gamePaused || gameResuming) return;
+
+            gamePaused = false;
+            gameResuming = true;
+
+            const pauseOverlay = document.getElementById("pauseOverlay");
+            const pauseMenu = document.getElementById("pauseMenuContent");
+            const countdownContent = document.getElementById("resumeCountdownContent");
+            const countdownNumber = document.getElementById("resumeCountdownNumber");
+            const pauseBtn = document.getElementById("pauseGameBtn");
+
+            if (pauseOverlay) pauseOverlay.classList.remove("hidden");
+            if (pauseMenu) pauseMenu.classList.add("hidden");
+            if (countdownContent) countdownContent.classList.remove("hidden");
+            if (pauseBtn) pauseBtn.innerText = isEnLang ? "⏸ Pause" : "⏸ Pausa";
+
+            let count = 3;
+            if (countdownNumber) countdownNumber.innerText = String(count);
+            currentGameState.innerText = (isEnLang ? "Resuming in " : "Reanudando en ") + count + "...";
+
+            if (resumeCountdownInterval) clearInterval(resumeCountdownInterval);
+            resumeCountdownInterval = setInterval(() => {
+                count--;
+                if (!gameRunning) {
+                    clearPauseState(false);
+                    return;
+                }
+                if (count > 0) {
+                    if (countdownNumber) countdownNumber.innerText = String(count);
+                    currentGameState.innerText = (isEnLang ? "Resuming in " : "Reanudando en ") + count + "...";
+                } else {
+                    clearInterval(resumeCountdownInterval);
+                    resumeCountdownInterval = null;
+
+                    const pausedMs = pauseStartedAt ? (Date.now() - pauseStartedAt) : 0;
+                    if (gameStartTime && pausedMs > 0) {
+                        gameStartTime += pausedMs;
+                    }
+                    if (marcianoObj && marcianoObj.startTime && pausedMs > 0) {
+                        marcianoObj.startTime += pausedMs;
+                    }
+                    if (maddieUfo && maddieUfo.startTime && pausedMs > 0) {
+                        maddieUfo.startTime += pausedMs;
+                    }
+                    pauseStartedAt = 0;
+                    gameResuming = false;
+
+                    if (pauseOverlay) pauseOverlay.classList.add("hidden");
+                    if (pauseMenu) pauseMenu.classList.remove("hidden");
+                    if (countdownContent) countdownContent.classList.add("hidden");
+
+                    if (activeGame === 'maddie') {
+                        currentGameState.innerText = `${isEnLang ? "Time" : "Tiempo"}: ${timeRemaining}s`;
+                    } else {
+                        currentGameState.innerText = isEnLang ? "Playing" : "Jugando";
+                    }
+
+                    if (bgMusicWasPlayingBeforePause && typeof bgMusic !== 'undefined' && bgMusic) {
+                        bgMusic.play().catch(e => console.log('Bloqueo de audio', e));
+                    }
+                    if (ufoSfxWasPlayingBeforePause && activeGame === 'chico' && typeof sfxSpaceEngine !== 'undefined' && sfxSpaceEngine) {
+                        sfxSpaceEngine.play().catch(e => console.log('Space engine audio err:', e));
+                    }
+                    bgMusicWasPlayingBeforePause = false;
+                    ufoSfxWasPlayingBeforePause = false;
+
+                    if (activeGame === 'maddie') {
+                        maddiePop();
+                    }
+                }
+            }, 700);
+        }
+
+        function toggleGamePause() {
+            if (!gameRunning) return;
+            if (gamePaused) {
+                resumeActiveGame();
+            } else {
+                pauseActiveGame();
+            }
+        }
+        window.toggleGamePause = toggleGamePause;
+        window.resumeActiveGame = resumeActiveGame;
+
+        window.addEventListener("keydown", (e) => {
+            if (!gameRunning) return;
+            const activeTag = document.activeElement && document.activeElement.tagName;
+            if (activeTag === "INPUT" || activeTag === "TEXTAREA") return;
+            if (e.key === "Escape" || e.key === "p" || e.key === "P") {
+                e.preventDefault();
+                toggleGamePause();
+            }
+        });
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden && gameRunning && !gamePaused) {
+                pauseActiveGame();
+            }
+        });
+
         function openGame(game) {
             activeGame = game;
             document.getElementById("gameContainer").classList.remove("hidden");
@@ -2174,12 +2366,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
         function resetGameUI() {
             if (gameRunning && gameStartTime) {
+                if (pauseStartedAt > 0) {
+                    gameStartTime += (Date.now() - pauseStartedAt);
+                }
                 const elapsed = Math.floor((Date.now() - gameStartTime) / 1000);
                 const total = parseInt(localStorage.getItem("bodachicos_time_played") || "0") + elapsed;
                 localStorage.setItem("bodachicos_time_played", total);
                 gameStartTime = 0;
             }
             gameRunning = false;
+            clearPauseState(false);
             clearInterval(gameInterval);
             score = 0;
             
@@ -2225,6 +2421,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         function closeActiveGame() {
+            clearPauseState(false);
             clearInterval(gameInterval);
             gameRunning = false;
             if (typeof bgMusic !== 'undefined') {
@@ -2271,6 +2468,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 clearTimeout(maddieTimer);
                 maddieTimer = null;
             }
+            if (poopPenaltyTimeout) {
+                clearTimeout(poopPenaltyTimeout);
+                poopPenaltyTimeout = null;
+            }
 
             document.getElementById("gameContainer").classList.add("hidden");
             document.body.style.overflow = ""; 
@@ -2299,6 +2500,7 @@ document.addEventListener("DOMContentLoaded", () => {
             
             gameOverlay.classList.add("hidden");
             gameRunning = true;
+            clearPauseState(true);
             gameStartTime = Date.now();
             score = 0;
             currentGameState.innerText = isEnLang ? "Playing" : "Jugando";
@@ -2339,12 +2541,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
         function gameOver(finalScore, isVictoryParam = false) {
             if (gameRunning && gameStartTime) {
+                if (pauseStartedAt > 0) {
+                    gameStartTime += (Date.now() - pauseStartedAt);
+                }
                 const elapsed = Math.floor((Date.now() - gameStartTime) / 1000);
                 const total = parseInt(localStorage.getItem("bodachicos_time_played") || "0") + elapsed;
                 localStorage.setItem("bodachicos_time_played", total);
                 gameStartTime = 0;
             }
             gameRunning = false;
+            clearPauseState(false);
             clearInterval(gameInterval);
 
             if (sfxSpaceEngine) {
@@ -2395,6 +2601,10 @@ document.addEventListener("DOMContentLoaded", () => {
             if (maddieTimer) {
                 clearTimeout(maddieTimer);
                 maddieTimer = null;
+            }
+            if (poopPenaltyTimeout) {
+                clearTimeout(poopPenaltyTimeout);
+                poopPenaltyTimeout = null;
             }
             
             const meta = METAS[activeGame];
@@ -2628,6 +2838,7 @@ document.addEventListener("DOMContentLoaded", () => {
             };
 
             canvas.onmousedown = (e) => {
+                if (gamePaused || gameResuming) return;
                 if (checkSkyEasterEggTap(e.clientX, e.clientY)) {
                     return; // Si interactuó con el cielo espacial, no salta
                 }
@@ -2639,6 +2850,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             canvas.ontouchstart = (e) => {
                 e.preventDefault();
+                if (gamePaused || gameResuming) return;
                 if (e.touches && e.touches.length > 0) {
                     if (checkSkyEasterEggTap(e.touches[0].clientX, e.touches[0].clientY)) {
                         return;
@@ -2652,6 +2864,7 @@ document.addEventListener("DOMContentLoaded", () => {
             };
 
             chicoKeyDownHandler = (e) => {
+                if (gamePaused || gameResuming) return;
                 if (e.key === " " || e.code === "Space" || e.key === "ArrowUp") {
                     e.preventDefault(); 
                     triggerJump();
@@ -2670,6 +2883,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         function updateChico() {
+            if (gamePaused || gameResuming) return;
             chicoFrame++;
             
             // Incremento acelerado más veloz y nuevo tope de velocidad (15.0)
@@ -3231,6 +3445,7 @@ document.addEventListener("DOMContentLoaded", () => {
             canvas.ontouchstart = null;
 
             const moveBasket = (clientX) => {
+                if (gamePaused || gameResuming) return;
                 const rect = canvas.getBoundingClientRect();
                 const relativeX = (clientX - rect.left) * (canvas.width / rect.width);
                 basketX = Math.max(0, Math.min(canvas.width - 50, relativeX - 25));
@@ -3246,6 +3461,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         function updateChica() {
+            if (gamePaused || gameResuming) return;
             chicaFrame++;
             ctx.imageSmoothingEnabled = true;
             ctx.mozImageSmoothingEnabled = true;
@@ -3489,6 +3705,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (timeDisplay) timeDisplay.innerText = "30";
 
             gameInterval = setInterval(() => {
+                if (gamePaused || gameResuming) return;
                 timeRemaining--;
                 currentGameState.innerText = `Tiempo: ${timeRemaining}s`;
                 if (timeDisplay) timeDisplay.innerText = timeRemaining.toString().padStart(2, '0');
@@ -3509,7 +3726,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         function maddiePop() {
-            if (!gameRunning) return;
+            if (!gameRunning || gamePaused || gameResuming) return;
             
             if (activeHole !== undefined && activeHole !== -1) {
                 const prev = document.getElementById("hole-" + activeHole);
@@ -3593,7 +3810,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         function handleHoleClick(index) {
-            if (!gameRunning) return;
+            if (!gameRunning || gamePaused || gameResuming) return;
 
             // EASTER EGG 1: HUESO (+140 PTS, equivalente a 5 toques de Maddie)
             if (index === activeGoldenHole) {
@@ -3670,7 +3887,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 // Ventana ultrarrápida de 220ms para el segundo toque; si no ocurre, se aplica el castigo inmediatamente (-56 pts)
                 clearTimeout(poopPenaltyTimeout);
                 poopPenaltyTimeout = setTimeout(() => {
-                    if (!gameRunning) return;
+                    if (!gameRunning || gamePaused || gameResuming) return;
                     score = Math.max(0, score - 56);
                     playSound('hit');
                     triggerHaptic([50, 50, 100]);
@@ -3813,6 +4030,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // En PC: los clics no cambian de carril (solo flechas/A-D); doble clic en el coche activa el claxon
             canvas.onclick = (e) => {
+                if (gamePaused || gameResuming) return;
                 const rect = canvas.getBoundingClientRect();
                 const clickX = e.clientX - rect.left;
                 const clickY = e.clientY - rect.top;
@@ -3830,10 +4048,12 @@ document.addEventListener("DOMContentLoaded", () => {
             };
 
             canvas.ondblclick = () => {
+                if (gamePaused || gameResuming) return;
                 triggerPueblaHorn();
             };
 
             canvas.ontouchstart = (e) => {
+                if (gamePaused || gameResuming) return;
                 if (e.touches && e.touches.length > 0) {
                     touchStartX = e.touches[0].clientX;
                     touchStartY = e.touches[0].clientY;
@@ -3842,6 +4062,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // En móvil: el auto SOLO cambia de carril mediante swipe horizontal (no por toques en la pantalla)
             canvas.ontouchend = (e) => {
+                if (gamePaused || gameResuming) return;
                 if (!e.changedTouches || e.changedTouches.length === 0) return;
                 const touchEndX = e.changedTouches[0].clientX;
                 const touchEndY = e.changedTouches[0].clientY;
@@ -3875,6 +4096,7 @@ document.addEventListener("DOMContentLoaded", () => {
             };
 
             pueblaKeyDownHandler = (e) => {
+                if (gamePaused || gameResuming) return;
                 if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
                     changeLane(-1);
                 } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
@@ -3921,6 +4143,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         function updatePuebla() {
+            if (gamePaused || gameResuming) return;
             initTrafficDefs();
             roadFrame++;
             ctx.clearRect(0, 0, canvas.width, canvas.height);

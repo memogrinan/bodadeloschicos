@@ -435,7 +435,10 @@
                 <span id="activeGameIcon" class="text-xl">🎮</span>
                 <span id="activeGameTitle" class="font-bold text-sm">Loading Game...</span>
             </div>
-            <button onclick="closeActiveGame()" class="text-white hover:text-red-400 font-bold px-2 py-1 text-sm bg-white/10 rounded-lg">✕ Exit</button>
+            <div class="flex items-center gap-2">
+                <button id="pauseGameBtn" onclick="toggleGamePause()" class="hidden text-white hover:text-amber-300 font-bold px-2.5 py-1 text-sm bg-white/10 hover:bg-white/20 rounded-lg transition">⏸ Pause</button>
+                <button onclick="closeActiveGame()" class="text-white hover:text-red-400 font-bold px-2 py-1 text-sm bg-white/10 rounded-lg">✕ Exit</button>
+            </div>
         </div>
 
         <!-- ÁREA INTERNA DEL JUEGO -->
@@ -513,6 +516,22 @@
                     </div>
                 </div>
 
+                <!-- PAUSE OVERLAY & RESUME COUNTDOWN -->
+                <div id="pauseOverlay" class="hidden absolute inset-0 bg-black/85 backdrop-blur-md flex flex-col justify-center items-center text-white text-center p-4 rounded-2xl z-20 select-none">
+                    <div id="pauseMenuContent" class="flex flex-col items-center gap-3">
+                        <span class="text-4xl">⏸️</span>
+                        <h3 class="text-2xl md:text-3xl font-monogram font-bold tracking-widest text-amber-300">PAUSED</h3>
+                        <p class="text-xs text-gray-300 font-monogram tracking-wide max-w-[240px]">Your game is frozen. A 3-second countdown will play when you resume.</p>
+                        <button id="resumeGameBtn" onclick="resumeActiveGame()" class="mt-1 bg-[#52582f] hover:bg-[#666e3b] active:scale-95 text-white font-extrabold px-8 py-2.5 rounded-full text-xs tracking-wider uppercase transition-transform shadow-lg">
+                            ▶ Resume
+                        </button>
+                    </div>
+                    <div id="resumeCountdownContent" class="hidden flex flex-col items-center gap-2">
+                        <p class="text-xs uppercase tracking-widest text-amber-200/90 font-monogram">Get ready...</p>
+                        <span id="resumeCountdownNumber" class="text-7xl font-monogram font-extrabold text-[#a3ad73] drop-shadow-lg">3</span>
+                    </div>
+                </div>
+
                 <!-- Capa de líneas CRT Scanlines -->
                 <div id="crtOverlay" class="crt-screen absolute inset-0 pointer-events-none z-10 rounded-2xl"></div>
             </div>
@@ -536,6 +555,6 @@
     </div>
 
     <!-- JAVASCRIPT GLOBAL Y LÓGICA DE JUEGOS -->
-    <script src="../js/juegos.js?v=56.0" defer></script>
+    <script src="../js/juegos.js?v=57.0" defer></script>
 </body>
 </html>
