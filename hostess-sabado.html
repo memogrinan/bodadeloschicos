@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Check-in Sábado (Boda y Fiesta) — Hostess</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="ImagenesWeb/Optimizadas/favicon.webp?v=29.0" type="image/webp">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Firebase SDK compat (misma versión que admin.html) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <!-- Escáner QR nativo en navegador -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+
+    <style>
+        :root {
+            --theme-primary: #52582f;
+            --theme-primary-dark: #3a3f20;
+            --theme-accent: #a3ad73;
+            --theme-soft: #f1f4ea;
+            --theme-border: rgba(82, 88, 47, 0.18);
+            --bg-page: #faf8f4;
+            --card-bg: #ffffff;
+            --text-main: #252822;
+            --text-muted: #656b5e;
+            --success: #1f7a4c;
+            --success-soft: #e8f6ee;
+            --warn: #b45309;
+            --warn-soft: #fff7e6;
+            --danger: #9b2c2c;
+            --danger-soft: #fef0f0;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0;
+            font-family: 'Lora', serif;
+            background: var(--bg-page);
+            color: var(--text-main);
+            min-height: 100dvh;
+            padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+        }
+        .hidden { display: none !important; }
+
+        /* Login */
+        .login-wrap {
+            min-height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: linear-gradient(160deg, var(--theme-primary) 0%, var(--theme-primary-dark) 100%);
+        }
+        .login-card {
+            width: 100%;
+            max-width: 390px;
+            background: #fff;
+            border-radius: 24px;
+            padding: 30px 24px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+            text-align: center;
+        }
+        .day-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 14px;
+            border-radius: 9999px;
+            background: var(--theme-soft);
+            color: var(--theme-primary);
+            border: 1px solid var(--theme-border);
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+        }
+        .login-card h1 {
+            font-family: 'Bodoni Moda', Georgia, serif;
+            color: var(--theme-primary);
+            font-size: 1.75rem;
+            margin: 14px 0 4px;
+        }
+        .login-card p {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            margin: 0 0 20px;
+        }
+        .field-label {
+            display: block;
+            text-align: left;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin: 12px 0 5px;
+        }
+        .input-lg {
+            width: 100%;
+            padding: 13px 14px;
+            border-radius: 14px;
+            border: 1.5px solid var(--theme-border);
+            font-family: 'Lora', serif;
+            font-size: 1rem;
+            outline: none;
+            background: #fff;
+            color: var(--text-main);
+        }
+        .input-lg:focus {
+            border-color: var(--theme-primary);
+            box-shadow: 0 0 0 3px rgba(82, 88, 47, 0.14);
+        }
+        .station-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .station-btn {
+            padding: 10px 8px;
+            border-radius: 12px;
+            border: 1.5px solid var(--theme-border);
+            background: #fff;
+            color: var(--text-main);
+            font-family: 'Lora', serif;
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .station-btn.active {
+            background: var(--theme-primary);
+            color: #fff;
+            border-color: var(--theme-primary);
+        }
+        .btn-primary {
+            width: 100%;
+            margin-top: 18px;
+            padding: 14px 18px;
+            border: none;
+            border-radius: 9999px;
+            background: var(--theme-primary);
+            color: #fff;
+            font-family: 'Lora', serif;
+            font-size: 0.92rem;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            cursor: pointer;
+            transition: transform 0.15s ease, opacity 0.15s ease;
+        }
+        .btn-primary:active { transform: scale(0.97); }
+        .login-error {
+            color: var(--danger);
+            font-size: 0.84rem;
+            margin-top: 10px;
+            font-weight: 600;
+        }
+
+        /* Header */
+        .app-header {
+            background: linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-primary-dark) 100%);
+            color: #fff;
+            padding: 14px 16px 12px;
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
+        }
+        .header-inner {
+            max-width: 760px;
+            margin: 0 auto;
+        }
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .brand-title {
+            font-family: 'Bodoni Moda', Georgia, serif;
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin: 0;
+            line-height: 1.15;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .brand-sub {
+            font-size: 0.72rem;
+            opacity: 0.86;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #9ca3af;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+        .status-dot.online { background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25); }
+        .status-dot.offline { background: #f87171; }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .chip-btn {
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            border-radius: 9999px;
+            padding: 6px 11px;
+            font-family: 'Lora', serif;
+            font-size: 0.74rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .chip-btn:active { transform: scale(0.95); }
+        .chip-btn.sandbox-on {
+            background: #7c3aed;
+            border-color: #c4b5fd;
+        }
+
+        /* Nav tabs */
+        .nav-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .nav-tab {
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            background: rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.88);
+            padding: 9px 10px;
+            border-radius: 12px;
+            font-family: 'Lora', serif;
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .nav-tab.active {
+            background: #fff;
+            color: var(--theme-primary);
+            border-color: #fff;
+        }
+
+        .sandbox-banner {
+            background: #f3e8ff;
+            border-bottom: 2px solid #9333ea;
+            color: #581c87;
+            padding: 9px 16px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .sandbox-banner-inner {
+            max-width: 760px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-clear-sandbox {
+            border: 1px solid #9333ea;
+            background: #fff;
+            color: #6b21a8;
+            border-radius: 9999px;
+            padding: 5px 12px;
+            font-family: 'Lora', serif;
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .container {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        /* Clean search toolbar */
+        .search-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .search-box {
+            position: relative;
+            flex: 1;
+        }
+        .search-input {
+            width: 100%;
+            padding: 14px 42px 14px 16px;
+            border-radius: 16px;
+            border: 1.5px solid var(--theme-border);
+            background: #fff;
+            font-family: 'Lora', serif;
+            font-size: 1rem;
+            color: var(--text-main);
+            outline: none;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+        }
+        .search-input:focus {
+            border-color: var(--theme-primary);
+            box-shadow: 0 0 0 3px rgba(82, 88, 47, 0.14);
+        }
+        .search-clear {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 30px;
+            height: 30px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.06);
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+        .qr-scan-btn {
+            border: none;
+            border-radius: 16px;
+            background: var(--theme-primary);
+            color: #fff;
+            padding: 0 16px;
+            font-family: 'Lora', serif;
+            font-size: 0.86rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(82, 88, 47, 0.28);
+        }
+        .qr-scan-btn:active { transform: scale(0.96); }
+
+        .filter-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .filter-pill {
+            border: 1.5px solid var(--theme-border);
+            background: #fff;
+            color: var(--text-muted);
+            padding: 7px 14px;
+            border-radius: 9999px;
+            font-family: 'Lora', serif;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .filter-pill.active {
+            background: var(--theme-primary);
+            color: #fff;
+            border-color: var(--theme-primary);
+        }
+
+        /* Clean party cards (guest-safe) */
+        .party-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .party-card {
+            background: var(--card-bg);
+            border: 1.5px solid var(--theme-border);
+            border-radius: 18px;
+            padding: 15px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+            transition: transform 0.12s ease, border-color 0.15s ease;
+        }
+        .party-card:active { transform: scale(0.985); }
+        .party-card.complete {
+            border-color: rgba(31, 122, 76, 0.45);
+            background: #f5fbf7;
+        }
+        .party-card-title {
+            font-family: 'Bodoni Moda', Georgia, serif;
+            font-size: 1.18rem;
+            font-weight: 600;
+            color: var(--theme-primary);
+            margin: 0 0 3px;
+        }
+        .party-card-members {
+            font-size: 0.86rem;
+            color: var(--text-muted);
+            margin: 0;
+            line-height: 1.35;
+        }
+        .party-card-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+        .mesa-mini {
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 10px;
+            background: var(--theme-soft);
+            color: var(--theme-primary);
+            border: 1px solid var(--theme-border);
+        }
+        .arrival-badge {
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            background: #f1f3f5;
+            color: var(--text-muted);
+        }
+        .arrival-badge.partial {
+            background: var(--warn-soft);
+            color: var(--warn);
+        }
+        .arrival-badge.done {
+            background: var(--success-soft);
+            color: var(--success);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            background: #fff;
+            border-radius: 18px;
+            border: 1.5px dashed var(--theme-border);
+        }
+
+        /* Party Check-in Modal (CLEAN, guest-facing) */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(20, 24, 15, 0.6);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 100;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 0;
+        }
+        @media (min-width: 640px) {
+            .modal-backdrop { align-items: center; padding: 20px; }
+        }
+        .modal-sheet {
+            width: 100%;
+            max-width: 500px;
+            max-height: 92dvh;
+            overflow-y: auto;
+            background: #fff;
+            border-radius: 26px 26px 0 0;
+            padding: 20px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
+        }
+        @media (min-width: 640px) {
+            .modal-sheet { border-radius: 26px; padding: 24px; }
+        }
+        .modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .modal-party-name {
+            font-family: 'Bodoni Moda', Georgia, serif;
+            font-size: 1.6rem;
+            font-weight: 600;
+            color: var(--theme-primary);
+            margin: 0;
+            line-height: 1.15;
+        }
+        .modal-close {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid var(--theme-border);
+            background: var(--bg-page);
+            color: var(--text-main);
+            font-size: 1.35rem;
+            line-height: 1;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .mesa-hero {
+            background: var(--theme-soft);
+            border: 2px solid var(--theme-border);
+            border-radius: 18px;
+            padding: 14px 16px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+        .mesa-hero-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+        .mesa-hero-value {
+            font-family: 'Bodoni Moda', Georgia, serif;
+            font-size: 2.3rem;
+            font-weight: 600;
+            color: var(--theme-primary);
+            line-height: 1.1;
+            margin-top: 2px;
+        }
+        .member-instruction {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin: 0 0 10px;
+        }
+        .member-checkin-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .member-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px;
+            border-radius: 16px;
+            border: 2px solid var(--theme-border);
+            background: #fff;
+            color: var(--text-main);
+            font-family: 'Lora', serif;
+            font-size: 1.05rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+        .member-btn:active { transform: scale(0.985); }
+        .member-btn.checked {
+            background: var(--success-soft);
+            border-color: var(--success);
+            color: #124d2f;
+        }
+        .check-circle {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid #cbd5e1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 1rem;
+            font-weight: 700;
+            background: #fff;
+        }
+        .member-btn.checked .check-circle {
+            background: var(--success);
+            border-color: var(--success);
+            color: #fff;
+        }
+        .member-meta {
+            font-size: 0.72rem;
+            font-weight: 500;
+            color: var(--success);
+            margin-top: 2px;
+        }
+        .modal-footer-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        .btn-mark-all {
+            flex: 1;
+            padding: 11px 14px;
+            border-radius: 9999px;
+            border: 1.5px solid var(--theme-border);
+            background: #fff;
+            color: var(--theme-primary);
+            font-family: 'Lora', serif;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-done-modal {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 9999px;
+            border: none;
+            background: var(--theme-primary);
+            color: #fff;
+            font-family: 'Lora', serif;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* QR modal */
+        #qrReader {
+            width: 100%;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #000;
+        }
+
+        /* Status tab */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        @media (min-width: 560px) {
+            .stats-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+        .stat-card {
+            background: #fff;
+            border: 1.5px solid var(--theme-border);
+            border-radius: 16px;
+            padding: 14px;
+        }
+        .stat-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+        .stat-value {
+            font-family: 'Bodoni Moda', Georgia, serif;
+            font-size: 1.9rem;
+            color: var(--theme-primary);
+            font-weight: 600;
+            line-height: 1.15;
+            margin-top: 3px;
+        }
+        .stat-sub {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .progress-bar-wrap {
+            width: 100%;
+            height: 10px;
+            border-radius: 9999px;
+            background: #e5e7eb;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--success);
+            transition: width 0.3s ease;
+        }
+        .subtab-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .subtabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .export-btn {
+            padding: 8px 14px;
+            border-radius: 9999px;
+            border: 1.5px solid var(--theme-primary);
+            background: #fff;
+            color: var(--theme-primary);
+            font-family: 'Lora', serif;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .note-card {
+            background: #fff;
+            border: 1.5px solid var(--theme-border);
+            border-radius: 16px;
+            padding: 13px 15px;
+            margin-bottom: 9px;
+        }
+        .note-tag {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 9999px;
+            margin-right: 6px;
+            margin-bottom: 4px;
+        }
+        .tag-declined { background: var(--danger-soft); color: var(--danger); }
+        .tag-pending { background: var(--warn-soft); color: var(--warn); }
+        .tag-arrived { background: var(--success-soft); color: var(--success); }
+        .tag-allergy { background: #eef2ff; color: #3730a3; }
+        .tag-celebration { background: #fdf2f8; color: #9d174d; }
+
+        .toast {
+            position: fixed;
+            bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a1e15;
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 9999px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            z-index: 200;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <!-- Pantalla de acceso -->
+    <div id="loginScreen" class="login-wrap">
+        <div class="login-card">
+            <span class="day-pill">💒 Sábado 13 de Febrero</span>
+            <h1>Boda y Fiesta</h1>
+            <p>Panel de Hostess · Mariana &amp; Memo</p>
+
+            <label class="field-label" for="pinInput">PIN de acceso</label>
+            <input type="password" id="pinInput" class="input-lg" placeholder="Ingresa el PIN" autocomplete="off">
+
+            <span class="field-label" style="margin-top: 16px;">Tu estación</span>
+            <div class="station-grid" id="stationGrid">
+                <button type="button" class="station-btn active" data-station="Entrada 1">Entrada 1</button>
+                <button type="button" class="station-btn" data-station="Entrada 2">Entrada 2</button>
+                <button type="button" class="station-btn" data-station="Planner">Planner</button>
+                <button type="button" class="station-btn" data-station="Novios">Novios</button>
+            </div>
+
+            <button type="button" id="loginBtn" class="btn-primary">Entrar a Check-in Sábado</button>
+            <div id="loginError" class="login-error hidden"></div>
+        </div>
+    </div>
+
+    <!-- App principal -->
+    <div id="appShell" class="hidden">
+        <header class="app-header">
+            <div class="header-inner">
+                <div class="header-top">
+                    <div>
+                        <h1 class="brand-title">💒 Sábado · Boda y Fiesta</h1>
+                        <div class="brand-sub">
+                            <span id="connDot" class="status-dot"></span>
+                            <span id="connText">Conectando...</span>
+                            · <span id="stationLabel">Entrada 1</span>
+                            · <span id="lastSyncLabel">Sin sincronizar</span>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <button type="button" id="syncTrixBtn" class="chip-btn">🔄 Trix</button>
+                        <button type="button" id="sandboxToggleBtn" class="chip-btn">🧪 Pruebas</button>
+                        <button type="button" id="logoutBtn" class="chip-btn" title="Salir">Salir</button>
+                    </div>
+                </div>
+                <div class="nav-tabs" role="tablist">
+                    <button type="button" class="nav-tab active" data-tab="checkin">🔍 Check-in</button>
+                    <button type="button" class="nav-tab" data-tab="status">📋 Estatus y Notas</button>
+                </div>
+            </div>
+        </header>
+
+        <div id="sandboxBanner" class="sandbox-banner hidden">
+            <div class="sandbox-banner-inner">
+                <span>🧪 MODO PRUEBAS ACTIVO — Los registros no afectan el evento real.</span>
+                <button type="button" id="clearSandboxBtn" class="btn-clear-sandbox">🗑️ Limpiar pruebas</button>
+            </div>
+        </div>
+
+        <main class="container">
+            <!-- VISTA PRINCIPAL: 100% LIMPIA PARA MOSTRAR AL INVITADO -->
+            <section id="tabCheckin">
+                <div class="search-row">
+                    <div class="search-box">
+                        <input type="search" id="searchInput" class="search-input" placeholder="Buscar por nombre, invitación o mesa..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+                        <button type="button" id="searchClearBtn" class="search-clear hidden" aria-label="Limpiar búsqueda">&times;</button>
+                    </div>
+                    <button type="button" id="openQrBtn" class="qr-scan-btn">📷 QR</button>
+                </div>
+
+                <div class="filter-row">
+                    <button type="button" class="filter-pill active" data-filter="all">Todos</button>
+                    <button type="button" class="filter-pill" data-filter="pending">Por llegar</button>
+                    <button type="button" class="filter-pill" data-filter="arrived">Ya llegaron</button>
+                </div>
+
+                <div id="partyList" class="party-list"></div>
+            </section>
+
+            <!-- SECCIÓN APARTE: ESTATUS, NOTAS Y REPORTES -->
+            <section id="tabStatus" class="hidden">
+                <div id="statusContent"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal Party Check-in (limpio, sin estatus sensible) -->
+    <div id="partyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-sheet" id="partyModalContent"></div>
+    </div>
+
+    <!-- Modal Escáner QR -->
+    <div id="qrModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-sheet">
+            <div class="modal-header">
+                <h2 class="modal-party-name" style="font-size: 1.35rem;">Escanear QR del Pase</h2>
+                <button type="button" id="closeQrBtn" class="modal-close" aria-label="Cerrar">&times;</button>
+            </div>
+            <div id="qrReader"></div>
+            <p id="qrStatusText" style="text-align: center; font-size: 0.84rem; color: var(--text-muted); margin: 12px 0 0;">
+                Apunta la cámara al código QR del invitado.
+            </p>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script>
+        window.HOSTESS_CONFIG = {
+            day: "sabado",
+            label: "Sábado · Boda y Fiesta",
+            showTables: true,
+            onlyCivil: false
+        };
+    </script>
+    <script src="js/hostess.js?v=1.0"></script>
+</body>
+</html>

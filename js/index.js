@@ -668,6 +668,7 @@ if (!document.getElementById('cg-dynamic-styles')) {
 
                 if (data.status === "success") {
                     currentRSVPData = data;
+                    updateHeroQrButton(data);
                     const hasAnswered = (data.estadoSabado && data.estadoSabado.toString().trim() !== "");
                     if (hasAnswered) {
                         renderRSVPSummaryView(data);
@@ -675,6 +676,7 @@ if (!document.getElementById('cg-dynamic-styles')) {
                         renderRSVPForm(data);
                     }
                 } else {
+                    updateHeroQrButton(null);
                     document.getElementById("rsvpLoadingContainer").style.display = "none";
                     document.getElementById("rsvpSearchContainer").style.display = "block";
                     const isEn = document.documentElement.lang === "en";
@@ -784,8 +786,39 @@ if (!document.getElementById('cg-dynamic-styles')) {
             return integrantes.filter(member => !answeredExact.has(member.toString().trim().toLowerCase()));
         }
 
+        function hasAnyConfirmedAttendance(data) {
+            if (!data) return false;
+            const sab = (data.estadoSabado || "").toString().toUpperCase();
+            const civ = (data.estadoCivil || "").toString().toUpperCase();
+            const isYes = (str) => str === "SI" || /(?:^|\|\s*)[^:|]+:\s*SI\b/.test(str) || /:\s*SI\b/.test(str);
+            return isYes(sab) || isYes(civ);
+        }
+
+        function buildQrPassUrl(data) {
+            const isEn = document.documentElement.lang === "en";
+            const partyId = (data && data.id) || localStorage.getItem("bodachicos_party_id") || "";
+            const base = isEn ? "../pase.html" : "pase.html";
+            const params = new URLSearchParams();
+            if (partyId) params.set("p", partyId);
+            if (isEn) params.set("lang", "en");
+            const qs = params.toString();
+            return qs ? `${base}?${qs}` : base;
+        }
+
+        function updateHeroQrButton(data) {
+            const heroQrBtn = document.getElementById("heroQrBtn");
+            if (!heroQrBtn) return;
+            if (hasAnyConfirmedAttendance(data)) {
+                heroQrBtn.href = buildQrPassUrl(data);
+                heroQrBtn.style.display = "inline-flex";
+            } else {
+                heroQrBtn.style.display = "none";
+            }
+        }
+
         function renderRSVPSummaryView(data) {
             const isEn = document.documentElement.lang === "en";
+            updateHeroQrButton(data);
             document.getElementById("rsvpLoadingContainer").style.display = "none";
             document.getElementById("rsvpFormContainer").style.display = "none";
             
@@ -927,6 +960,21 @@ if (!document.getElementById('cg-dynamic-styles')) {
             }
 
             summaryHTML += `</div>`;
+
+            if (hasAnyConfirmedAttendance(data)) {
+                const qrUrl = buildQrPassUrl(data);
+                summaryHTML += `
+                    <a href="${qrUrl}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 22px; font-size: 0.86rem; font-weight: 600; letter-spacing: 0.6px; border-radius: 14px; border: 1.5px solid var(--olivo-base); background: #ffffff; color: var(--olivo-base); text-decoration: none; width: 100%; box-sizing: border-box; margin-bottom: 10px; transition: background-color 0.2s ease, transform 0.15s ease;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                            <path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h.01"></path>
+                        </svg>
+                        <span>${isEn ? "View QR" : "Ver QR"}</span>
+                    </a>
+                `;
+            }
 
             summaryHTML += `
                 <button onclick="renderRSVPForm(currentRSVPData)" class="btn btn-rsvp" style="padding: 12px 24px; font-size: 0.9rem; border-radius: 14px; margin-top: 5px; width: 100%; box-sizing: border-box;">${hasPendingMembers ? (isEn ? "Complete pending RSVP ✏️" : "Completar confirmación pendiente ✏️") : (isEn ? "Edit or update response ✏️" : "Modificar o actualizar respuesta ✏️")}</button>

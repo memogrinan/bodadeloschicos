@@ -17,7 +17,7 @@ Este documento contiene la arquitectura completa, estado actual, historial de de
 - **Base de Datos Firebase Realtime Database:**
   `https://boda-los-chicos-default-rtdb.firebaseio.com/`
   *Maneja puntajes de los minijuegos, ChiCoins, tiempos de juego y el Leaderboard en tiempo real.*
-- **Versión de Cache-Buster Actual:** `js/index.js?v=38.7`, `js/juegos.js?v=61.0`, `js/admin.js?v=24.0`, `sw.js` (`boda-cache-v2`), favicons e imágenes clave en `v=29.0`.
+- **Versión de Cache-Buster Actual:** `js/index.js?v=39.0`, `js/hostess.js?v=1.0`, `js/juegos.js?v=61.0`, `js/admin.js?v=24.0`, `sw.js` (`boda-cache-v2`), favicons e imágenes clave en `v=29.0`.
 
 ---
 
@@ -29,6 +29,8 @@ Este documento contiene la arquitectura completa, estado actual, historial de de
 | `juegos.html` & `js/juegos.js` | Plataforma de 4 minijuegos web (Chicosaurio, Atrapa el Amor, Atrapa a Maddie, Camino a Puebla), sistema de ChiCoins y Leaderboard sincronizado con Firebase. |
 | `regalos.html` & `js/regalos.js` | Tienda interactiva histórica de regalos de luna de miel (se mantiene como página de respaldo; el botón principal de regalos en `index.html` lleva a la mesa oficial de Uniko). |
 | `admin.html` & `js/admin.js` | Panel administrativo protegido por contraseña para monitoreo de jugadores, ajuste manual de monedas, canjes de premios físicos y gestión de base de datos. |
+| `pase.html` | Pase digital independiente con código QR (`qrcodejs`), nombre de la invitación e integrantes (bilingüe ES/EN, sin mostrar número de mesa ni datos sensibles). |
+| `hostess-viernes.html`, `hostess-sabado.html` & `js/hostess.js` | Herramienta de check-in en tiempo real para hostess (PIN `trapiche`), dos enlaces separados por día, escáner QR (`html5-qrcode`), buscador instantáneo, vista principal limpia y pestaña aparte de Estatus/Notas. |
 | `worker/` & `TODO_STRIPE.md` | Código y especificación técnica archivada del Cloudflare Worker para Stripe. |
 
 ---
@@ -315,10 +317,34 @@ Al ingresar con enlace personalizado, Google Sheets tarda 1.5 - 2 segundos en re
 
 ---
 
-## 16. Temas Pendientes para Futuras Sesiones
+## 16. Herramienta de Hostess, Pase Digital QR y Apps Script v3.0 (Diciembre 2026)
 
-1. **Herramienta de Check-in / Hostess (Día de la Boda):**
-   - Interfaz sencilla protegida para hostess con escaneo de QR + buscador de nombres, consulta de mesas y registro de asistencia por party conectado a la Trix.
+1. **Columnas Actualizadas en la Trix (`Hoja 1`):**
+   - `Col J`: se limpió `Link_WhatsApp` y se renombró a **`Mesa`** (sin desplazar `K:P`, evitando impacto en el Arcade).
+   - `Col Q` (nueva, después de `Enlace`): **`codigo_QR`** con fórmula `="https://bodadeloschicos.com/pase.html?p=" & LOWER(TRIM(A2))` (filas `2..238`).
+   - `Analíticos` (`B13:B14` en `K:K`, `A20` en `A2:I`) verificado sin `#REF!`.
+2. **Apps Script v3.0 (`scripts/google-apps-script/AppsScript_Nuevo.txt`):**
+   - **Blindaje por encabezados dinámicos (`getColMap`):** todas las columnas (`ID_Party`, `Mesa`, `Lado_Invitado`, `GamerTag`, `ChiCoins`, `Tiempo Jugado`, `ID Arcade`, perrihijos) se resuelven por nombre de encabezado en la Fila 1 con fallback seguro a sus posiciones actuales.
+   - `updateGameStats` acepta match directo tanto con `"001"` como con `"GID_001"` (manteniendo fallback por nombre).
+   - `restaurarYCorregirTablero()` genera fórmulas con letras de columna dinámicas (`columnToLetter`).
+   - Nuevo endpoint solo-lectura **`action=hostessList&key=trapiche`** para sincronizar el padrón completo y mesas hacia las hostess.
+   - *(Recordatorio: copiar y publicar v3.0 vía **Implementar → Administrar implementaciones → Editar → Nueva versión** conservando la misma URL `/exec`.)*
+3. **Pase Digital con QR (`pase.html`) y Botón Discreto `"Ver QR"` (`v39.0`):**
+   - `pase.html` genera al vuelo el QR (`qrcodejs`) codificando `https://bodadeloschicos.com/?p={id}`, con estilo editorial de la boda, lista de integrantes debajo del QR, soporte bilingüe ES/EN y sin número de mesa.
+   - En `index.html`, `en/index.html` y `js/index.js?v=39.0`: botón discreto `"Ver QR"` / `"View QR"` en la portada (`#heroQrBtn`) y en el resumen RSVP (`renderRSVPSummaryView`), visible solo para invitados con al menos un `"SI"` confirmado.
+4. **Check-in de Hostess (`hostess-viernes.html`, `hostess-sabado.html`, `js/hostess.js`):**
+   - Dos URLs separadas con temas distintos: **Viernes · Boda Civil** (`onlyCivil: true`, sin mesas) y **Sábado · Boda y Fiesta** (`showTables: true`, mesa gigante).
+   - PIN **`trapiche`** + selector de estación + **Modo Pruebas (`🧪 Sandbox`)** aislado en `/checkin_sandbox/`.
+   - Rutas Firebase aisladas: `/checkin/viernes/`, `/checkin/sabado/` y caché compartido `/checkin_roster/latest` (0 impacto en `/players/` e `/inventory/`).
+   - Vista principal **`🔍 Check-in`** 100% limpia (apta para mostrar el celular al invitado), buscador instantáneo sin acentos por `Nombre_Invitacion`, `Nombres_Integrantes`, `ID_Party` y `Mesa`, escáner QR (`html5-qrcode`), y palomeo individual sin preselección.
+   - Sección aparte **`📋 Estatus y Notas`** con avance en vivo, alertas de pendientes/declinados, alergias/celebraciones, vista por mesas (sábado) y exportación CSV.
+
+---
+
+## 17. Temas Pendientes para Futuras Sesiones
+
+1. **Publicar Apps Script v3.0 y Validar en Vivo:**
+   - Una vez publicada la v3.0, validar `?id=chicos`, `?id=oso`, `?action=hostessList&key=trapiche` y un check-in de prueba en `/checkin_sandbox/`.
 2. **Calibración de la Tienda y Premios (ChiCoins):**
    - Revisar la distribución real de ChiCoins actuales en Firebase y alinear catálogo, inventario y precios de premios en `admin.html` / `js/admin.js`.
 3. **Galería Final:**

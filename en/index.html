@@ -526,6 +526,42 @@
         
         /* CONTADOR */
         .countdown-container { display: flex; gap: 15px; margin-top: 25px; justify-content: center; }
+
+        /* Botón discreto "View QR" en portada (solo visible para invitados confirmados) */
+        .hero-qr-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 22px;
+            padding: 9px 18px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+            transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .hero-qr-btn:hover {
+            background: rgba(255, 255, 255, 0.26);
+            border-color: rgba(255, 255, 255, 0.75);
+        }
+        .hero-qr-btn:active {
+            transform: scale(0.96);
+        }
+        .hero-qr-btn svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
         .cd-item { display: flex; flex-direction: column; align-items: center; min-width: 60px; }
         .cd-val { font-size: clamp(1.2rem, 5vw, 2rem); font-weight: 600; text-shadow: 1px 1px 5px rgba(0,0,0,0.5); }
         .cd-label { font-size: 0.6rem; letter-spacing: 2px; text-transform: uppercase; margin-top: 5px; opacity: 0.9; }
@@ -1530,6 +1566,15 @@
             <div class="cd-item"><span class="cd-val" id="minutes">00</span><span class="cd-label">Minutes</span></div>
             <div class="cd-item"><span class="cd-val" id="seconds">00</span><span class="cd-label">Seconds</span></div>
         </div>
+        <a id="heroQrBtn" class="hero-qr-btn" href="../pase.html?lang=en">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                <path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h.01"></path>
+            </svg>
+            <span>View QR</span>
+        </a>
     </header>
 
     <section id="historia" class="fade-in-section">
@@ -2366,6 +2411,6 @@
             card.classList.toggle('flipped');
         }
     </script>
-<script src="../js/index.js?v=38.7" defer></script>
+<script src="../js/index.js?v=39.0" defer></script>
 </body>
 </html>

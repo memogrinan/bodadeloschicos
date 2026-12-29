@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Pase de Entrada — Mariana & Memo</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="description" content="Tu pase digital con código QR para la boda de Mariana & Memo — 13 de febrero de 2027 en Cholula, Puebla.">
+
+    <!-- Favicon oficial -->
+    <link rel="icon" href="ImagenesWeb/Optimizadas/favicon.webp?v=29.0" type="image/webp">
+    <link rel="apple-touch-icon" href="ImagenesWeb/logo_solid.png">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Pase de Entrada — Boda Mariana & Memo">
+    <meta property="og:description" content="Abre tu pase digital con código QR y guárdalo en captura de pantalla para agilizar tu entrada.">
+    <meta property="og:image" content="https://bodadeloschicos.com/ImagenesWeb/Optimizadas/portada_preview.webp">
+
+    <!-- Tipografías oficiales de la boda -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;1,6..96,400&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+    <!-- Generador QR local en el navegador (cero servicios externos) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+
+    <style>
+        :root {
+            --olivo-base: #52582f;
+            --olivo-oscuro: #3d4222;
+            --olivo-acento: #a3ad73;
+            --olivo-suave: #f2f4ec;
+            --crema-fondo: #fcfaf7;
+            --texto: #3a3a3a;
+            --texto-suave: #6c6c65;
+            --shadow-card: 0 18px 46px -14px rgba(82, 88, 47, 0.18), 0 6px 16px -4px rgba(0, 0, 0, 0.04);
+            --shadow-subtle: 0 2px 10px -2px rgba(82, 88, 47, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            background:
+                radial-gradient(circle at top center, rgba(163, 173, 115, 0.12), transparent 55%),
+                var(--crema-fondo);
+            color: var(--texto);
+            font-family: 'Lora', serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100dvh;
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        .top-bar {
+            width: 100%;
+            max-width: 520px;
+            margin: 0 auto;
+            padding: 18px 20px 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--olivo-base);
+            text-decoration: none;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            padding: 8px 12px;
+            border-radius: 9999px;
+            transition: background-color 0.2s ease, transform 0.15s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .back-link:hover {
+            background: rgba(82, 88, 47, 0.08);
+        }
+        .back-link:active {
+            transform: scale(0.96);
+        }
+
+        .lang-pill {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(82, 88, 47, 0.08);
+            border: 1px solid rgba(82, 88, 47, 0.16);
+            border-radius: 9999px;
+            padding: 3px;
+            gap: 2px;
+        }
+        .lang-pill button {
+            border: none;
+            background: transparent;
+            color: var(--olivo-base);
+            font-family: 'Lora', serif;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.6px;
+            padding: 5px 10px;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .lang-pill button.active {
+            background: var(--olivo-base);
+            color: #fff;
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px 20px 36px;
+        }
+
+        .pass-card {
+            width: 100%;
+            max-width: 440px;
+            background: #ffffff;
+            border-radius: 26px;
+            border: 1px solid rgba(82, 88, 47, 0.14);
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .pass-header {
+            background: linear-gradient(155deg, var(--olivo-base) 0%, var(--olivo-oscuro) 100%);
+            color: #ffffff;
+            padding: 28px 24px 24px;
+            text-align: center;
+            position: relative;
+        }
+
+        .pass-eyebrow {
+            font-size: 0.68rem;
+            letter-spacing: 2.8px;
+            text-transform: uppercase;
+            opacity: 0.85;
+            margin: 0 0 8px;
+            font-weight: 500;
+        }
+
+        .pass-couple {
+            font-family: 'Bodoni Moda', Georgia, serif;
+            font-size: clamp(1.75rem, 6vw, 2.2rem);
+            font-weight: 400;
+            letter-spacing: 0.5px;
+            margin: 0;
+            line-height: 1.15;
+        }
+
+        .pass-date {
+            font-size: 0.78rem;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+            opacity: 0.88;
+            margin: 10px 0 0;
+        }
+
+        .pass-body {
+            padding: 26px 24px 28px;
+            text-align: center;
+        }
+
+        .party-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 2.2px;
+            color: var(--texto-suave);
+            margin: 0 0 4px;
+        }
+
+        .party-name {
+            font-family: 'Bodoni Moda', Georgia, serif;
+            font-size: clamp(1.45rem, 5vw, 1.8rem);
+            color: var(--olivo-base);
+            font-weight: 600;
+            margin: 0 0 20px;
+            line-height: 1.2;
+        }
+
+        .qr-frame {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: #ffffff;
+            border: 1.5px solid rgba(82, 88, 47, 0.16);
+            border-radius: 20px;
+            box-shadow: var(--shadow-subtle);
+            margin-bottom: 18px;
+        }
+
+        #qrCodeContainer {
+            width: 220px;
+            height: 220px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #qrCodeContainer img,
+        #qrCodeContainer canvas {
+            width: 220px !important;
+            height: 220px !important;
+            display: block;
+            image-rendering: pixelated;
+        }
+
+        .perforation {
+            border-top: 1.5px dashed rgba(82, 88, 47, 0.2);
+            margin: 20px -24px;
+            position: relative;
+        }
+        .perforation::before,
+        .perforation::after {
+            content: '';
+            position: absolute;
+            top: -11px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--crema-fondo);
+            border: 1px solid rgba(82, 88, 47, 0.12);
+        }
+        .perforation::before { left: -12px; }
+        .perforation::after { right: -12px; }
+
+        .members-box {
+            text-align: left;
+            background: var(--olivo-suave);
+            border: 1px solid rgba(82, 88, 47, 0.12);
+            border-radius: 16px;
+            padding: 16px 18px;
+            margin-bottom: 18px;
+        }
+
+        .members-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.8px;
+            color: var(--olivo-base);
+            font-weight: 600;
+            margin: 0 0 10px;
+        }
+
+        .members-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .members-list li {
+            font-size: 0.98rem;
+            color: #2b2b28;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            line-height: 1.3;
+        }
+
+        .member-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--olivo-base);
+            flex-shrink: 0;
+            opacity: 0.75;
+        }
+
+        .pass-hint {
+            font-size: 0.82rem;
+            color: var(--texto-suave);
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        .pass-code-chip {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            background: rgba(82, 88, 47, 0.07);
+            color: var(--olivo-base);
+            font-size: 0.72rem;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .spinner {
+            width: 34px;
+            height: 34px;
+            border: 3px solid rgba(82, 88, 47, 0.16);
+            border-top-color: var(--olivo-base);
+            border-radius: 50%;
+            margin: 18px auto 14px;
+            animation: spin 0.85s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .search-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 13px 16px;
+            border-radius: 14px;
+            border: 1.5px solid rgba(82, 88, 47, 0.25);
+            font-family: 'Lora', serif;
+            font-size: 0.95rem;
+            color: var(--texto);
+            text-align: center;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .search-input:focus {
+            border-color: var(--olivo-base);
+            box-shadow: 0 0 0 3px rgba(82, 88, 47, 0.12);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 13px 20px;
+            border: none;
+            border-radius: 9999px;
+            background: var(--olivo-base);
+            color: #ffffff;
+            font-family: 'Lora', serif;
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.15s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-primary:hover {
+            background: var(--olivo-oscuro);
+        }
+        .btn-primary:active {
+            transform: scale(0.97);
+        }
+
+        .error-text {
+            color: #9b2c2c;
+            font-size: 0.84rem;
+            margin-top: 10px;
+            line-height: 1.45;
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 16px;
+            padding: 10px 20px;
+            border-radius: 9999px;
+            border: 1px solid rgba(82, 88, 47, 0.28);
+            background: transparent;
+            color: var(--olivo-base);
+            text-decoration: none;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: background-color 0.2s ease, transform 0.15s ease;
+        }
+        .btn-secondary:hover {
+            background: rgba(82, 88, 47, 0.06);
+        }
+        .btn-secondary:active {
+            transform: scale(0.97);
+        }
+
+        .footer-note {
+            text-align: center;
+            padding: 0 20px 24px;
+            font-size: 0.68rem;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            color: var(--texto-suave);
+            opacity: 0.8;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media print {
+            .top-bar, .footer-note, .btn-secondary { display: none !important; }
+            body { background: #fff; }
+            .pass-card { box-shadow: none; border: 1px solid #ddd; }
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <a id="backToInviteLink" href="/" class="back-link">
+            <span aria-hidden="true">←</span>
+            <span id="backToInviteText">Invitación</span>
+        </a>
+        <div class="lang-pill" role="group" aria-label="Idioma / Language">
+            <button type="button" id="langEsBtn" onclick="setLang('es')">ES</button>
+            <button type="button" id="langEnBtn" onclick="setLang('en')">EN</button>
+        </div>
+    </div>
+
+    <main>
+        <div class="pass-card">
+            <div class="pass-header">
+                <p class="pass-eyebrow" id="passEyebrow">Pase Digital de Entrada</p>
+                <h1 class="pass-couple">Mariana &amp; Memo</h1>
+                <p class="pass-date" id="passDate">13 de Febrero • 2027 · Cholula, Puebla</p>
+            </div>
+
+            <!-- Estado de carga -->
+            <div id="loadingState" class="pass-body">
+                <div class="spinner" aria-hidden="true"></div>
+                <p id="loadingText" style="color: var(--texto-suave); font-size: 0.9rem; margin: 0;">Preparando tu pase...</p>
+            </div>
+
+            <!-- Estado de búsqueda (si no viene ?p=) -->
+            <div id="searchState" class="pass-body hidden">
+                <h2 class="party-name" id="searchTitle" style="font-size: 1.35rem; margin-bottom: 8px;">Encuentra tu Pase</h2>
+                <p id="searchSubtitle" style="color: var(--texto-suave); font-size: 0.88rem; margin: 0;">Ingresa la clave de tu invitación para generar tu código QR.</p>
+                <form class="search-form" onsubmit="handlePassSearch(event)">
+                    <input type="text" id="partyKeyInput" class="search-input" placeholder="Ej. chicos" autocomplete="off" autocapitalize="none" required>
+                    <button type="submit" id="searchBtn" class="btn-primary">Ver mi Pase QR</button>
+                </form>
+                <p id="searchError" class="error-text hidden"></p>
+            </div>
+
+            <!-- Estado principal: Pase con QR -->
+            <div id="passState" class="pass-body hidden">
+                <p class="party-label" id="partyLabel">Invitación</p>
+                <h2 class="party-name" id="partyName">—</h2>
+
+                <div class="qr-frame" aria-label="Código QR de entrada">
+                    <div id="qrCodeContainer"></div>
+                </div>
+
+                <p class="pass-hint" id="passHint">
+                    📸 Toma una captura de pantalla de este pase para agilizar tu entrada el día de la boda.
+                </p>
+
+                <div class="perforation" aria-hidden="true"></div>
+
+                <div class="members-box">
+                    <p class="members-title" id="membersTitle">Integrantes</p>
+                    <ul id="membersList" class="members-list"></ul>
+                </div>
+
+                <span id="partyCodeChip" class="pass-code-chip"></span>
+
+                <div>
+                    <a id="openInviteBtn" href="/" class="btn-secondary">Ver invitación completa</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="footer-note" id="footerNote">
+        Hacienda San José Actipan · Cholula, Puebla
+    </div>
+
+    <script>
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwzF6-fMJJeXgOj3djFSm_vo1ZEteYRIj0PFXXhq_4q7eLcoCVmuTNRcKto2GSR-G8XSQ/exec";
+
+        const I18N = {
+            es: {
+                pageTitle: "Pase de Entrada — Mariana & Memo",
+                back: "Invitación",
+                eyebrow: "Pase Digital de Entrada",
+                date: "13 de Febrero • 2027 · Cholula, Puebla",
+                loading: "Preparando tu pase...",
+                searchTitle: "Encuentra tu Pase",
+                searchSubtitle: "Ingresa la clave de tu invitación para generar tu código QR.",
+                searchPlaceholder: "Ej. chicos",
+                searchBtn: "Ver mi Pase QR",
+                notFound: (id) => `No encontramos una invitación con la clave "${id}". Verifica tu enlace e intenta de nuevo.`,
+                networkError: "No pudimos cargar tu pase en este momento. Intenta de nuevo en unos segundos.",
+                partyLabel: "Invitación",
+                hint: "📸 Toma una captura de pantalla de este pase para agilizar tu entrada el día de la boda.",
+                membersTitle: "Integrantes",
+                membersTitleSingle: "Invitado",
+                openInvite: "Ver invitación completa",
+                codeLabel: (id) => `Clave: ${id}`
+            },
+            en: {
+                pageTitle: "Entry Pass — Mariana & Memo",
+                back: "Invitation",
+                eyebrow: "Digital Entry Pass",
+                date: "February 13 • 2027 · Cholula, Puebla",
+                loading: "Preparing your pass...",
+                searchTitle: "Find Your Pass",
+                searchSubtitle: "Enter your invitation key to display your QR code.",
+                searchPlaceholder: "E.g., chicos",
+                searchBtn: "View My QR Pass",
+                notFound: (id) => `We couldn't find an invitation matching "${id}". Please check your link and try again.`,
+                networkError: "We couldn't load your pass right now. Please try again in a few seconds.",
+                partyLabel: "Invitation",
+                hint: "📸 Take a screenshot of this pass to speed up your check-in on the wedding day.",
+                membersTitle: "Guests in this party",
+                membersTitleSingle: "Guest",
+                openInvite: "View full invitation",
+                codeLabel: (id) => `Key: ${id}`
+            }
+        };
+
+        let currentLang = detectLang();
+        let currentPartyData = null;
+
+        function detectLang() {
+            const params = new URLSearchParams(window.location.search);
+            const urlLang = (params.get("lang") || "").toLowerCase();
+            if (urlLang === "en" || urlLang === "es") {
+                localStorage.setItem("bodachicos_lang", urlLang);
+                return urlLang;
+            }
+            return localStorage.getItem("bodachicos_lang") === "en" ? "en" : "es";
+        }
+
+        function setLang(lang) {
+            currentLang = lang === "en" ? "en" : "es";
+            localStorage.setItem("bodachicos_lang", currentLang);
+            document.documentElement.lang = currentLang;
+            applyTranslations();
+            if (currentPartyData) renderPass(currentPartyData);
+        }
+
+        function getInviteUrl(partyId) {
+            const base = currentLang === "en" ? "/en/" : "/";
+            return partyId ? `${base}?p=${encodeURIComponent(partyId)}` : base;
+        }
+
+        function applyTranslations() {
+            const t = I18N[currentLang];
+            document.title = t.pageTitle;
+            document.getElementById("langEsBtn").classList.toggle("active", currentLang === "es");
+            document.getElementById("langEnBtn").classList.toggle("active", currentLang === "en");
+            document.getElementById("backToInviteText").textContent = t.back;
+            document.getElementById("passEyebrow").textContent = t.eyebrow;
+            document.getElementById("passDate").textContent = t.date;
+            document.getElementById("loadingText").textContent = t.loading;
+            document.getElementById("searchTitle").textContent = t.searchTitle;
+            document.getElementById("searchSubtitle").textContent = t.searchSubtitle;
+            document.getElementById("partyKeyInput").placeholder = t.searchPlaceholder;
+            document.getElementById("searchBtn").textContent = t.searchBtn;
+            document.getElementById("partyLabel").textContent = t.partyLabel;
+            document.getElementById("passHint").textContent = t.hint;
+            document.getElementById("openInviteBtn").textContent = t.openInvite;
+
+            const activeId = (currentPartyData && currentPartyData.id) || getInitialPartyId();
+            const inviteUrl = getInviteUrl(activeId);
+            document.getElementById("backToInviteLink").href = inviteUrl;
+            document.getElementById("openInviteBtn").href = inviteUrl;
+        }
+
+        function getInitialPartyId() {
+            const params = new URLSearchParams(window.location.search);
+            return (params.get("p") || params.get("id") || params.get("invitado") || localStorage.getItem("bodachicos_party_id") || "").trim();
+        }
+
+        function showSection(id) {
+            ["loadingState", "searchState", "passState"].forEach(sec => {
+                document.getElementById(sec).classList.toggle("hidden", sec !== id);
+            });
+        }
+
+        function renderQRCode(partyId) {
+            const container = document.getElementById("qrCodeContainer");
+            container.innerHTML = "";
+            const qrPayload = `https://bodadeloschicos.com/?p=${encodeURIComponent(partyId.toLowerCase())}`;
+
+            const tryRender = () => {
+                if (typeof QRCode === "undefined") {
+                    setTimeout(tryRender, 60);
+                    return;
+                }
+                new QRCode(container, {
+                    text: qrPayload,
+                    width: 220,
+                    height: 220,
+                    colorDark: "#2d3119",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            };
+            tryRender();
+        }
+
+        function renderPass(data) {
+            const t = I18N[currentLang];
+            const cleanId = (data.id || "").toString().trim();
+            document.getElementById("partyName").textContent = data.nombre || cleanId;
+
+            const members = Array.isArray(data.integrantesData) && data.integrantesData.length > 0
+                ? data.integrantesData.map(m => (m.name || "").trim()).filter(Boolean)
+                : (data.integrantes ? data.integrantes.toString().split(",").map(s => s.trim()).filter(Boolean) : [data.nombre]);
+
+            document.getElementById("membersTitle").textContent = members.length === 1 ? t.membersTitleSingle : t.membersTitle;
+            const listEl = document.getElementById("membersList");
+            listEl.innerHTML = "";
+            members.forEach(name => {
+                const li = document.createElement("li");
+                const dot = document.createElement("span");
+                dot.className = "member-dot";
+                dot.setAttribute("aria-hidden", "true");
+                const span = document.createElement("span");
+                span.textContent = name;
+                li.appendChild(dot);
+                li.appendChild(span);
+                listEl.appendChild(li);
+            });
+
+            document.getElementById("partyCodeChip").textContent = t.codeLabel(cleanId);
+            const inviteUrl = getInviteUrl(cleanId);
+            document.getElementById("backToInviteLink").href = inviteUrl;
+            document.getElementById("openInviteBtn").href = inviteUrl;
+
+            renderQRCode(cleanId);
+            showSection("passState");
+        }
+
+        async function loadPass(partyId) {
+            const t = I18N[currentLang];
+            const cleanId = (partyId || "").trim().toLowerCase();
+            if (!cleanId) {
+                showSection("searchState");
+                return;
+            }
+
+            showSection("loadingState");
+            document.getElementById("searchError").classList.add("hidden");
+
+            try {
+                const res = await fetch(`${APPS_SCRIPT_URL}?id=${encodeURIComponent(cleanId)}`);
+                const data = await res.json();
+
+                if (data.status === "success") {
+                    currentPartyData = data;
+                    localStorage.setItem("bodachicos_party_id", data.id || cleanId);
+                    renderPass(data);
+                } else {
+                    showSection("searchState");
+                    const errEl = document.getElementById("searchError");
+                    errEl.textContent = t.notFound(cleanId);
+                    errEl.classList.remove("hidden");
+                }
+            } catch (err) {
+                showSection("searchState");
+                const errEl = document.getElementById("searchError");
+                errEl.textContent = t.networkError;
+                errEl.classList.remove("hidden");
+            }
+        }
+
+        function handlePassSearch(event) {
+            event.preventDefault();
+            const val = document.getElementById("partyKeyInput").value.trim().toLowerCase().replace(/\s+/g, "_");
+            if (!val) return;
+            const nextUrl = new URL(window.location.href);
+            nextUrl.searchParams.set("p", val);
+            window.history.replaceState({}, "", nextUrl.toString());
+            loadPass(val);
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            document.documentElement.lang = currentLang;
+            applyTranslations();
+            const initialId = getInitialPartyId();
+            if (initialId) {
+                loadPass(initialId);
+            } else {
+                showSection("searchState");
+            }
+        });
+    </script>
+</body>
+</html>
