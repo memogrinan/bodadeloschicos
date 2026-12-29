@@ -21,18 +21,21 @@ const METAS = {
     puebla: 700
 };
 
-// CATÁLOGO OFICIAL DE LA TIENDA (18 VARIANTES = 220 ARTÍCULOS TOTALES, SIN PANTUFLAS)
-// Economía diseñada para 200 invitados (Valor Total Tienda: 735,000 ChiCoins):
-// - Nivel 1 (Exclusivo: 5,200 - 5,500 🪙): Sudadera y Set de Vino
-// - Nivel 2 (Premium: 3,800 - 4,200 🪙): Barber Neceser, Cosmetiquera Grande, Taza Matte, Chalina
-// - Nivel 3 (Intermedio: 2,800 - 3,200 🪙): Bolsa de Yute, Vaso Cervecero, Cosmetiquera Blanca, Juego Flop
-// - Nivel 4 (Entrada Anti-Acaparamiento: 1,800 - 2,400 🪙): Tote Bag, Porta Vasos, Libreta, Destapadores, Auch
+// CATÁLOGO OFICIAL CALIBRADO DE LA TIENDA (23 VARIANTES = 288 ARTÍCULOS TOTALES)
+// Valor Total Tienda: 826,300 ChiCoins
+// - Nivel 1 (Exclusivo: 3,600 - 5,800 🪙): Sudaderas (30), Playeras (40), Gorras (28) -> 98 uds / 454,800 🪙
+// - Nivel 2 (Premium:   2,600 - 3,000 🪙): Cosmetiquera Negra, Taza Chicoffee, Barber Neceser, Chalina, Set de Vino -> 60 uds / 166,000 🪙
+// - Nivel 3 (Intermedio:2,000 - 2,200 🪙): Juego Flop, Bolsa de Yute, Vaso Cervecero, Cosmetiquera Blanca -> 45 uds / 92,000 🪙
+// - Nivel 4 (Entrada:   1,000 - 1,500 🪙): Tote Bag, Porta Vasos, Destapador Opener, Libreta, Snap, Auch -> 85 uds / 113,500 🪙
+const SHOP_IMG_VERSION = "25.0";
 const DEFAULT_INVENTORY = {
     item_01_sudadera_m: {
         id: "item_01_sudadera_m",
         emoji: "🧥",
-        name: "Sudadera (Talla M)",
-        cost: 5500,
+        image: "ImagenesWeb/Optimizadas/tienda/sudadera.png",
+        tier: 1,
+        name: "Sudadera Bordada (Talla M)",
+        cost: 5800,
         stock: 10,
         initialStock: 10,
         order: 1
@@ -40,8 +43,10 @@ const DEFAULT_INVENTORY = {
     item_02_sudadera_l: {
         id: "item_02_sudadera_l",
         emoji: "🧥",
-        name: "Sudadera (Talla L)",
-        cost: 5500,
+        image: "ImagenesWeb/Optimizadas/tienda/sudadera.png",
+        tier: 1,
+        name: "Sudadera Bordada (Talla L)",
+        cost: 5800,
         stock: 10,
         initialStock: 10,
         order: 2
@@ -49,152 +54,285 @@ const DEFAULT_INVENTORY = {
     item_03_sudadera_xl: {
         id: "item_03_sudadera_xl",
         emoji: "🧥",
-        name: "Sudadera (Talla XL)",
-        cost: 5500,
+        image: "ImagenesWeb/Optimizadas/tienda/sudadera.png",
+        tier: 1,
+        name: "Sudadera Bordada (Talla XL)",
+        cost: 5800,
         stock: 10,
         initialStock: 10,
         order: 3
     },
-    item_04_set_vino: {
-        id: "item_04_set_vino",
-        emoji: "🍷",
-        name: "Set de Vino Caja de Madera",
-        cost: 5200,
+    item_04_playera_s: {
+        id: "item_04_playera_s",
+        emoji: "👕",
+        image: "ImagenesWeb/Optimizadas/tienda/playera.png",
+        tier: 1,
+        name: "Playera Bordada (Talla S)",
+        cost: 4500,
         stock: 10,
         initialStock: 10,
         order: 4
     },
-    item_05_barber_neceser: {
-        id: "item_05_barber_neceser",
-        emoji: "💈",
-        name: "Barber Neceser",
-        cost: 4200,
-        stock: 15,
-        initialStock: 15,
+    item_05_playera_m: {
+        id: "item_05_playera_m",
+        emoji: "👕",
+        image: "ImagenesWeb/Optimizadas/tienda/playera.png",
+        tier: 1,
+        name: "Playera Bordada (Talla M)",
+        cost: 4500,
+        stock: 10,
+        initialStock: 10,
         order: 5
     },
-    item_06_cosmetiquera_negra: {
-        id: "item_06_cosmetiquera_negra",
-        emoji: "🖤",
-        name: "Cosmetiquera Grande Negra",
-        cost: 4000,
+    item_06_playera_l: {
+        id: "item_06_playera_l",
+        emoji: "👕",
+        image: "ImagenesWeb/Optimizadas/tienda/playera.png",
+        tier: 1,
+        name: "Playera Bordada (Talla L)",
+        cost: 4500,
         stock: 10,
         initialStock: 10,
         order: 6
     },
-    item_07_taza_negro_matte: {
-        id: "item_07_taza_negro_matte",
-        emoji: "☕",
-        name: "Taza Negro Matte Grabada",
-        cost: 3800,
-        stock: 15,
-        initialStock: 15,
-        order: 7
-    },
-    item_08_chalina: {
-        id: "item_08_chalina",
-        emoji: "🧣",
-        name: "Chalina",
-        cost: 3800,
+    item_07_playera_xl: {
+        id: "item_07_playera_xl",
+        emoji: "👕",
+        image: "ImagenesWeb/Optimizadas/tienda/playera.png",
+        tier: 1,
+        name: "Playera Bordada (Talla XL)",
+        cost: 4500,
         stock: 10,
         initialStock: 10,
+        order: 7
+    },
+    item_08_gorra: {
+        id: "item_08_gorra",
+        emoji: "🧢",
+        image: "ImagenesWeb/Optimizadas/tienda/gorra.png",
+        tier: 1,
+        name: "Gorra Bordada (Unitalla)",
+        cost: 3600,
+        stock: 28,
+        initialStock: 28,
         order: 8
     },
-    item_09_bolsa_yute: {
-        id: "item_09_bolsa_yute",
-        emoji: "👜",
-        name: "Bolsa de Yute Mayan",
-        cost: 3200,
+    item_09_cosmetiquera_negra: {
+        id: "item_09_cosmetiquera_negra",
+        emoji: "🖤",
+        image: "ImagenesWeb/Optimizadas/tienda/cosmetiquera_negra.png",
+        tier: 2,
+        name: "Cosmetiquera Grande Negra",
+        cost: 3000,
         stock: 10,
         initialStock: 10,
         order: 9
     },
-    item_10_vaso_cervecero: {
-        id: "item_10_vaso_cervecero",
-        emoji: "🍺",
-        name: "Vaso Cervecero",
-        cost: 3000,
+    item_10_taza_negro_matte: {
+        id: "item_10_taza_negro_matte",
+        emoji: "☕",
+        image: "ImagenesWeb/Optimizadas/tienda/taza_matte.png",
+        tier: 2,
+        name: "Taza Negro Matte (Chicoffee)",
+        cost: 2800,
         stock: 15,
         initialStock: 15,
         order: 10
     },
-    item_11_cosmetiquera_blanca: {
-        id: "item_11_cosmetiquera_blanca",
-        emoji: "🤍",
-        name: "Cosmetiquera Rect. Blanca",
-        cost: 3000,
-        stock: 10,
-        initialStock: 10,
+    item_11_barber_neceser: {
+        id: "item_11_barber_neceser",
+        emoji: "💈",
+        image: "ImagenesWeb/Optimizadas/tienda/barber_neceser.png",
+        tier: 2,
+        name: "Barber Neceser",
+        cost: 2800,
+        stock: 15,
+        initialStock: 15,
         order: 11
     },
-    item_12_juego_flop: {
-        id: "item_12_juego_flop",
-        emoji: "🎯",
-        name: "Juego Flop",
-        cost: 2800,
+    item_12_chalina: {
+        id: "item_12_chalina",
+        emoji: "🧣",
+        image: "",
+        tier: 2,
+        name: "Chalina",
+        cost: 2600,
         stock: 10,
         initialStock: 10,
         order: 12
     },
-    item_13_tote_bag: {
-        id: "item_13_tote_bag",
-        emoji: "🛍️",
-        name: "Tote Bag",
-        cost: 2400,
-        stock: 30,
-        initialStock: 30,
+    item_13_set_vino: {
+        id: "item_13_set_vino",
+        emoji: "🍷",
+        image: "ImagenesWeb/Optimizadas/tienda/set_vino.png",
+        tier: 2,
+        name: "Set de Vino Caja de Madera",
+        cost: 2600,
+        stock: 10,
+        initialStock: 10,
         order: 13
     },
-    item_14_porta_vasos: {
-        id: "item_14_porta_vasos",
-        emoji: "🥃",
-        name: "Porta Vasos Porso",
-        cost: 2400,
+    item_14_juego_flop: {
+        id: "item_14_juego_flop",
+        emoji: "🃏",
+        image: "ImagenesWeb/Optimizadas/tienda/juego_flop.png",
+        tier: 3,
+        name: "Juego Flop (Chicos Game Club)",
+        cost: 2200,
         stock: 10,
         initialStock: 10,
         order: 14
     },
-    item_15_libreta_lamba: {
-        id: "item_15_libreta_lamba",
-        emoji: "📓",
-        name: "Libreta Lamba",
-        cost: 2200,
+    item_15_bolsa_yute: {
+        id: "item_15_bolsa_yute",
+        emoji: "👜",
+        image: "ImagenesWeb/Optimizadas/tienda/bolsa_yute.png",
+        tier: 3,
+        name: "Bolsa de Yute Mayan",
+        cost: 2000,
         stock: 10,
         initialStock: 10,
         order: 15
     },
-    item_16_destapador_snap: {
-        id: "item_16_destapador_snap",
-        emoji: "🍾",
-        name: "Destapador Snap",
-        cost: 2200,
-        stock: 10,
-        initialStock: 10,
-        order: 16
-    },
-    item_17_destapador_opener: {
-        id: "item_17_destapador_opener",
+    item_16_vaso_cervecero: {
+        id: "item_16_vaso_cervecero",
         emoji: "🍺",
-        name: "Destapador Opener",
-        cost: 1800,
+        image: "ImagenesWeb/Optimizadas/tienda/vaso_cervecero.png",
+        tier: 3,
+        name: "Vaso Cervecero (Social Club)",
+        cost: 2000,
         stock: 15,
         initialStock: 15,
-        order: 17
+        order: 16
     },
-    item_18_auch: {
-        id: "item_18_auch",
-        emoji: "🩹",
-        name: "Auch",
-        cost: 1800,
+    item_17_cosmetiquera_blanca: {
+        id: "item_17_cosmetiquera_blanca",
+        emoji: "🤍",
+        image: "ImagenesWeb/Optimizadas/tienda/cosmetiquera_blanca.png",
+        tier: 3,
+        name: "Cosmetiquera Chica Blanca",
+        cost: 2000,
         stock: 10,
         initialStock: 10,
+        order: 17
+    },
+    item_18_tote_bag: {
+        id: "item_18_tote_bag",
+        emoji: "🛍️",
+        image: "ImagenesWeb/Optimizadas/tienda/tote_bag.png",
+        tier: 4,
+        name: "Tote Bag (Chicos Club)",
+        cost: 1500,
+        stock: 30,
+        initialStock: 30,
         order: 18
+    },
+    item_19_porta_vasos: {
+        id: "item_19_porta_vasos",
+        emoji: "🥃",
+        image: "ImagenesWeb/Optimizadas/tienda/porta_vasos.png",
+        tier: 4,
+        name: "Porta Vasos Porso",
+        cost: 1500,
+        stock: 10,
+        initialStock: 10,
+        order: 19
+    },
+    item_20_destapador_opener: {
+        id: "item_20_destapador_opener",
+        emoji: "🍺",
+        image: "ImagenesWeb/Optimizadas/tienda/destapador_opener.png",
+        tier: 4,
+        name: "Destapador Opener (Metálico)",
+        cost: 1300,
+        stock: 15,
+        initialStock: 15,
+        order: 20
+    },
+    item_21_libreta_lamba: {
+        id: "item_21_libreta_lamba",
+        emoji: "📓",
+        image: "ImagenesWeb/Optimizadas/tienda/libreta_lamba.png",
+        tier: 4,
+        name: "Libreta Lamba (Maddie)",
+        cost: 1300,
+        stock: 10,
+        initialStock: 10,
+        order: 21
+    },
+    item_22_destapador_snap: {
+        id: "item_22_destapador_snap",
+        emoji: "🍾",
+        image: "ImagenesWeb/Optimizadas/tienda/destapador_snap.png",
+        tier: 4,
+        name: "Destapador Snap (Madera)",
+        cost: 1100,
+        stock: 10,
+        initialStock: 10,
+        order: 22
+    },
+    item_23_auch: {
+        id: "item_23_auch",
+        emoji: "🩹",
+        image: "ImagenesWeb/Optimizadas/tienda/auch.png",
+        tier: 4,
+        name: "Auch (Recovery Club)",
+        cost: 1000,
+        stock: 10,
+        initialStock: 10,
+        order: 23
     }
 };
+
+// CONFIGURACIÓN DE PREMIOS DEL RANKING (Corte Sábado 13 Feb 2027 12:00 PM CDMX — comunicado como 11:59 AM)
+const RANKING_CUTOFF_ISO = "2027-02-13T12:00:00-06:00";
+const RANKING_CUTOFF_TS = Date.parse(RANKING_CUTOFF_ISO);
+const EXCLUDED_AWARD_GIDS = new Set(["GID_001", "GID_002"]);
+const GLOBAL_AWARD_BONUSES = { 1: 5000, 2: 4000, 3: 3000, 4: 2500, 5: 2000 };
+const GAME_AWARD_BONUSES = { 1: 1000, 2: 700, 3: 500 };
+const AWARD_LOG_KEY = "award_ranking_2027";
+const AWARDS_LOCK_KEY = "__awards_lock__";
+
+function getDefaultInventoryStats() {
+    const list = Object.values(DEFAULT_INVENTORY);
+    let totalUnits = 0;
+    let totalValue = 0;
+    list.forEach(it => {
+        totalUnits += (parseInt(it.initialStock) || 0);
+        totalValue += (parseInt(it.initialStock) || 0) * (parseInt(it.cost) || 0);
+    });
+    return { totalUnits, totalVariants: list.length, totalValue };
+}
+
+function inferItemTier(item) {
+    if (item && Number(item.tier) >= 1 && Number(item.tier) <= 4) return Number(item.tier);
+    const c = parseInt(item?.cost) || 0;
+    if (c >= 3500) return 1;
+    if (c >= 2500) return 2;
+    if (c >= 1900) return 3;
+    return 4;
+}
+
+function renderItemThumbHtml(item, sizeClass = "w-11 h-11") {
+    const fallbackEmoji = item?.emoji || "🎁";
+    const imgPath = item?.image ? `${item.image}?v=${SHOP_IMG_VERSION}` : "";
+    if (!imgPath) {
+        return `<div class="${sizeClass} rounded-xl bg-[#f5f2ea] border border-[#52582f]/10 flex items-center justify-center text-xl shrink-0">${fallbackEmoji}</div>`;
+    }
+    return `
+        <div class="${sizeClass} rounded-xl bg-[#f5f2ea] border border-[#52582f]/10 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+            <img src="${imgPath}" alt="${String(item.name || '').replace(/"/g, '&quot;')}" loading="lazy" class="w-full h-full object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.12)]" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');">
+            <span class="hidden text-lg leading-none">${fallbackEmoji}</span>
+        </div>
+    `;
+}
 
 let allPlayers = {};
 let allInventory = JSON.parse(JSON.stringify(DEFAULT_INVENTORY));
 let selectedPlayerKey = null;
+let activeTierFilter = 0;
+let awardsLockState = null;
+let isDistributingAwards = false;
 let isRedeeming = false;
 let isSandboxMode = sessionStorage.getItem("bodachicos_admin_sandbox") === "true";
 let currentInventoryRef = null;
@@ -203,8 +341,9 @@ let hasAttemptedInventoryInit = false;
 let lastPlayersSerialized = "";
 
 const LS_SANDBOX_PLAYERS = "bodachicos_sandbox_players_v1";
-const LS_SANDBOX_INVENTORY = "bodachicos_sandbox_inventory_v1";
-const LS_PROD_INVENTORY_CACHE = "bodachicos_prod_inventory_v1";
+const LS_SANDBOX_INVENTORY = "bodachicos_sandbox_inventory_v2";
+const LS_PROD_INVENTORY_CACHE = "bodachicos_prod_inventory_v2";
+const LS_SANDBOX_AWARDS_LOCK = "bodachicos_sandbox_awards_lock_v1";
 
 function cloneDeep(obj) {
     return JSON.parse(JSON.stringify(obj || {}));
@@ -472,8 +611,9 @@ async function toggleSandboxMode() {
 }
 
 async function cloneProdToSandbox(askConfirmation) {
+    const defStats = getDefaultInventoryStats();
     if (askConfirmation) {
-        if (!confirm("🔄 ¿Copiar los jugadores actuales de Producción y restablecer los 220 artículos del inventario en tu copia de Pruebas (Sandbox)?\n\n(Los datos reales de Producción NO se tocarán).")) {
+        if (!confirm(`🔄 ¿Copiar los jugadores actuales de Producción y restablecer los ${defStats.totalUnits} artículos del inventario en tu copia de Pruebas (Sandbox)?\n\n(Los datos reales de Producción NO se tocarán).`)) {
             return;
         }
     }
@@ -489,19 +629,22 @@ async function cloneProdToSandbox(askConfirmation) {
         const freshInv = cloneDeep(DEFAULT_INVENTORY);
         saveLocalSandboxPlayers(prodPlayers);
         saveLocalInventoryCache(true, freshInv);
+        try { localStorage.removeItem(LS_SANDBOX_AWARDS_LOCK); } catch (e) {}
 
         if (isSandboxMode) {
             allPlayers = prodPlayers;
             allInventory = freshInv;
+            awardsLockState = null;
             lastPlayersSerialized = "";
             updateLiveInventoryBanner();
             renderPlayersTable();
             renderRedeemableItems();
             renderInventoryManagerTable();
+            renderAwardsPreview();
         }
 
         if (askConfirmation) {
-            alert("✅ Copia de Pruebas (Sandbox) lista con los jugadores actuales de Producción y los 220 artículos.");
+            alert(`✅ Copia de Pruebas (Sandbox) lista con los jugadores actuales de Producción y los ${defStats.totalUnits} artículos.`);
         }
     } catch (err) {
         console.warn("Aviso en cloneProdToSandbox:", err);
@@ -694,23 +837,28 @@ function updateLiveInventoryBanner() {
     const items = getSortedInventoryList();
     let totalRemaining = 0;
     let totalInitial = 0;
+    let totalValueRemaining = 0;
     let outOfStockCount = 0;
 
     items.forEach(item => {
         const s = Math.max(0, parseInt(item.stock) || 0);
         const init = Math.max(s, parseInt(item.initialStock) || s);
+        const cost = Math.max(0, parseInt(item.cost) || 0);
         totalRemaining += s;
         totalInitial += init;
+        totalValueRemaining += s * cost;
         if (s === 0) outOfStockCount++;
     });
 
     const remEl = document.getElementById("liveTotalItemsRemaining");
     const initEl = document.getElementById("liveTotalItemsInitial");
+    const valEl = document.getElementById("liveTotalInventoryValue");
     const badgeEl = document.getElementById("lowStockAlertBadge");
     const countEl = document.getElementById("lowStockCount");
 
     if (remEl) remEl.innerText = totalRemaining.toLocaleString();
     if (initEl) initEl.innerText = `/ ${totalInitial.toLocaleString()} uds`;
+    if (valEl) valEl.innerText = `${totalValueRemaining.toLocaleString()} 🪙`;
 
     if (badgeEl && countEl) {
         if (outOfStockCount > 0) {
@@ -775,10 +923,13 @@ function renderInventoryManagerTable() {
 
         html += `
             <tr class="hover:bg-gray-50 transition ${isOut ? 'opacity-50' : ''}">
-                <td class="py-2 px-2 max-w-[130px] sm:max-w-none">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                        <span class="text-sm shrink-0">${item.emoji || '🎁'}</span>
-                        <span class="font-bold text-gray-800 text-[11px] sm:text-xs truncate">${item.name}</span>
+                <td class="py-2 px-2 max-w-[155px] sm:max-w-none">
+                    <div class="flex items-center gap-2 min-w-0">
+                        ${renderItemThumbHtml(item, "w-9 h-9")}
+                        <div class="min-w-0">
+                            <span class="font-bold text-gray-800 text-[11px] sm:text-xs block truncate">${item.name}</span>
+                            <span class="text-[9px] font-bold text-gray-400">N${inferItemTier(item)}</span>
+                        </div>
                     </div>
                 </td>
                 <td class="py-2 px-1 text-center shrink-0">
@@ -894,11 +1045,12 @@ function deleteInventoryItem(itemId) {
 }
 
 function resetInventoryToDefault() {
+    const defStats = getDefaultInventoryStats();
     const envName = isSandboxMode ? "MODO PRUEBAS (Sandbox)" : "PRODUCCIÓN";
-    if (confirm(`🔄 [${envName}] ¿Restaurar el inventario completo a las 220 unidades originales de los 18 artículos con los precios recomendados?`)) {
+    if (confirm(`🔄 [${envName}] ¿Restaurar el inventario completo a las ${defStats.totalUnits} unidades originales de los ${defStats.totalVariants} artículos (${defStats.totalValue.toLocaleString()} 🪙)?`)) {
         allInventory = cloneDeep(DEFAULT_INVENTORY);
         persistInventoryState();
-        alert("✅ Inventario restaurado a 220 unidades exitosamente.");
+        alert(`✅ Inventario restaurado a ${defStats.totalUnits} unidades exitosamente.`);
     }
 }
 
@@ -912,10 +1064,15 @@ function listenToPlayers() {
     }
 
     if (isSandboxMode) {
+        try {
+            const rawLock = localStorage.getItem(LS_SANDBOX_AWARDS_LOCK);
+            awardsLockState = rawLock ? JSON.parse(rawLock) : null;
+        } catch (e) { awardsLockState = null; }
         const localPlayers = getLocalSandboxPlayers();
         if (localPlayers && Object.keys(localPlayers).length > 0) {
             allPlayers = extractCleanPlayers(localPlayers);
             renderPlayersTable();
+            renderAwardsPreview();
             if (selectedPlayerKey && allPlayers[selectedPlayerKey]) {
                 selectPlayer(selectedPlayerKey, true);
             }
@@ -932,6 +1089,10 @@ function listenToPlayers() {
         if (warnEl) warnEl.classList.add("hidden");
 
         const rawVal = snapshot.val() || {};
+        awardsLockState = rawVal[AWARDS_LOCK_KEY] && typeof rawVal[AWARDS_LOCK_KEY] === "object"
+            ? rawVal[AWARDS_LOCK_KEY]
+            : null;
+
         // Si existe __inventory__ en el snapshot de players, sincronizar también el inventario
         if (rawVal.__inventory__) {
             const unwrappedInv = unwrapInventoryNode(rawVal.__inventory__);
@@ -945,16 +1106,22 @@ function listenToPlayers() {
         }
 
         const cleaned = extractCleanPlayers(rawVal);
-        const serialized = JSON.stringify(cleaned);
+        const serialized = JSON.stringify(cleaned) + "|" + JSON.stringify(awardsLockState || {});
 
         // Evitar re-renderizados innecesarios que interrumpan los clics del usuario en la tabla
         if (serialized !== lastPlayersSerialized) {
             lastPlayersSerialized = serialized;
             allPlayers = cleaned;
             renderPlayersTable();
+            renderAwardsPreview();
             if (selectedPlayerKey && allPlayers[selectedPlayerKey]) {
                 selectPlayer(selectedPlayerKey, true);
             }
+        }
+
+        // Disparar acreditación automática idempotente si ya pasó el corte (13 Feb 2027 12:00 PM CDMX)
+        if (!isSandboxMode && Date.now() >= RANKING_CUTOFF_TS && !(awardsLockState && awardsLockState.awarded)) {
+            checkAndAutoDistributeRankingAwards(rawVal);
         }
     }, (error) => {
         console.error("Error leyendo jugadores en Firebase:", error);
@@ -1091,6 +1258,20 @@ window.toggleNewItemForm = toggleNewItemForm;
 // ==========================================
 // RENDERIZADO DE OPCIONES DE CANJE EN VIVO
 // ==========================================
+function setRedeemTierFilter(tier) {
+    activeTierFilter = parseInt(tier) || 0;
+    document.querySelectorAll(".tier-pill").forEach(btn => {
+        const btnTier = parseInt(btn.dataset.tierBtn || "0");
+        if (btnTier === activeTierFilter) {
+            btn.className = "tier-pill px-2.5 py-1 rounded-full text-[10px] font-bold transition bg-[#52582f] text-white shadow-2xs cursor-pointer";
+        } else {
+            btn.className = "tier-pill px-2.5 py-1 rounded-full text-[10px] font-bold transition bg-white border border-gray-200 text-gray-600 hover:border-[#52582f]/40 cursor-pointer";
+        }
+    });
+    renderRedeemableItems();
+}
+window.setRedeemTierFilter = setRedeemTierFilter;
+
 function renderRedeemableItems() {
     const container = document.getElementById("redeemableItemsContainer");
     if (!container) return;
@@ -1102,6 +1283,7 @@ function renderRedeemableItems() {
     const availableItems = getSortedInventoryList().filter(item => {
         const stock = parseInt(item.stock) || 0;
         if (stock <= 0) return false;
+        if (activeTierFilter > 0 && inferItemTier(item) !== activeTierFilter) return false;
         if (searchVal && !normalizeSearchText(item.name).includes(searchVal)) return false;
         return true;
     });
@@ -1123,25 +1305,25 @@ function renderRedeemableItems() {
         const missing = cost - playerNetCoins;
 
         const btnClass = canAfford
-            ? "bg-white hover:bg-[#52582f]/5 active:scale-[0.99] border-gray-200 text-gray-800 cursor-pointer shadow-2xs"
+            ? "bg-white hover:bg-[#52582f]/5 hover:border-[#52582f]/35 active:scale-[0.99] border-gray-200 text-gray-800 cursor-pointer shadow-2xs"
             : "bg-gray-50/70 border-gray-200/60 text-gray-400 opacity-65 cursor-not-allowed";
 
         html += `
-            <button type="button" ${canAfford ? `onclick="redeemInventoryItem('${item.id}')"` : "disabled"} class="w-full px-3 py-2 rounded-xl border text-left transition flex justify-between items-center gap-2 ${btnClass}">
-                <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-sm shrink-0">${item.emoji || '🎁'}</span>
-                        <span class="font-bold text-xs truncate">${item.name}</span>
-                    </div>
-                    <div class="flex items-center gap-2 mt-0.5">
-                        <span class="text-[10px] text-gray-400 font-semibold">Disp: ${stock}</span>
-                        <span class="font-monogram text-sm font-extrabold ${canAfford ? 'text-[#52582f]' : 'text-gray-400'}">-${cost.toLocaleString()} 🪙</span>
+            <button type="button" ${canAfford ? `onclick="redeemInventoryItem('${item.id}')"` : "disabled"} class="w-full p-2 rounded-2xl border text-left transition flex justify-between items-center gap-2.5 ${btnClass}">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    ${renderItemThumbHtml(item, "w-11 h-11")}
+                    <div class="min-w-0 flex-1">
+                        <div class="font-bold text-xs leading-tight truncate">${item.name}</div>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <span class="text-[10px] text-gray-400 font-semibold">Disp: ${stock}</span>
+                            <span class="font-monogram text-sm font-extrabold ${canAfford ? 'text-[#52582f]' : 'text-gray-400'}">-${cost.toLocaleString()} 🪙</span>
+                        </div>
                     </div>
                 </div>
                 <div class="shrink-0 text-right">
                     ${canAfford
-                        ? `<span class="bg-[#52582f] text-white font-bold px-2.5 py-1 rounded-lg text-[11px]">Canjear</span>`
-                        : `<span class="text-[10px] font-semibold text-gray-400 block">Faltan ${missing.toLocaleString()}</span>`
+                        ? `<span class="bg-[#52582f] text-white font-bold px-2.5 py-1.5 rounded-xl text-[11px] shadow-2xs">Canjear</span>`
+                        : `<span class="text-[10px] font-semibold text-gray-400 block">Faltan<br>${missing.toLocaleString()}</span>`
                     }
                 </div>
             </button>
@@ -1193,7 +1375,7 @@ function renderPlayerAuditLogs(p, ledger) {
             activitiesListEl.innerHTML = `<p class="text-gray-400 italic py-1 text-[11px]">Sin registros en actividades.</p>`;
         } else {
             activitiesListEl.innerHTML = ledger.activityLogsList.map(entry => {
-                const icon = entry.type === "plinko" ? "🎯" : (entry.type === "yahtzee" ? "🎲" : "✨");
+                const icon = entry.type === "award" ? "🏆" : (entry.type === "plinko" ? "🎯" : (entry.type === "yahtzee" ? "🎲" : "✨"));
                 const timeStr = formatTimeShort(entry.timestamp);
                 return `
                     <div class="flex justify-between items-center py-1.5 gap-2">
@@ -1451,14 +1633,21 @@ function revertRedemptionLog(logKey) {
 // ZONA DE PELIGRO, LIMPIEZA SEGURA & BACKUPS
 // ==========================================
 async function cleanOnlyActivitiesAndRedemptions() {
+    const defStats = getDefaultInventoryStats();
     const envName = isSandboxMode ? "MODO PRUEBAS (Sandbox)" : "PRODUCCIÓN";
-    if (!confirm(`🧼 [${envName}] ¿Deseas limpiar ÚNICAMENTE las pruebas de Canjes y Actividades (Plinko/Yahtzee) y regresar el inventario a 220 unidades?\n\n✅ Todos los récords y ChiCoins de Arcade ganados por los invitados se mantendrán 100% intactos.`)) {
+    if (!confirm(`🧼 [${envName}] ¿Deseas limpiar ÚNICAMENTE las pruebas de Canjes y Actividades (Plinko/Yahtzee/Premios) y regresar el inventario a ${defStats.totalUnits} unidades?\n\n✅ Todos los récords y ChiCoins de Arcade ganados por los invitados se mantendrán 100% intactos.`)) {
         return;
     }
 
     try {
         allInventory = cloneDeep(DEFAULT_INVENTORY);
         persistInventoryState();
+        awardsLockState = null;
+        if (isSandboxMode) {
+            try { localStorage.removeItem(LS_SANDBOX_AWARDS_LOCK); } catch (e) {}
+        } else {
+            await db.ref(`players/${AWARDS_LOCK_KEY}`).remove().catch(() => {});
+        }
 
         const keys = Object.keys(allPlayers || {});
         for (const key of keys) {
@@ -1494,11 +1683,12 @@ async function cleanOnlyActivitiesAndRedemptions() {
         }
 
         renderPlayersTable();
+        renderAwardsPreview();
         if (selectedPlayerKey && allPlayers[selectedPlayerKey]) {
             selectPlayer(selectedPlayerKey, true);
         }
 
-        alert(`✅ Listo (${envName}): Inventario restaurado a 220 unidades y pruebas de actividades/canjes limpiadas. Todos los récords de Arcade siguen intactos.`);
+        alert(`✅ Listo (${envName}): Inventario restaurado a ${defStats.totalUnits} unidades y pruebas de actividades/canjes limpiadas. Todos los récords de Arcade siguen intactos.`);
     } catch (err) {
         alert("Error al limpiar actividades y canjes: " + err.message);
     }
@@ -1733,3 +1923,391 @@ function restoreBackupJSON(event) {
     };
     reader.readAsText(file);
 }
+
+// ==========================================
+// PREMIOS AUTOMÁTICOS DEL RANKING (REGLA 1-2-2-4)
+// ==========================================
+function assignCompetitionRanks(list, scoreFn, maxRank) {
+    const valid = list
+        .filter(item => scoreFn(item) > 0)
+        .sort((a, b) => scoreFn(b) - scoreFn(a));
+    const result = [];
+    let prevScore = null;
+    let currentRank = 0;
+    for (let i = 0; i < valid.length; i++) {
+        const s = scoreFn(valid[i]);
+        if (prevScore === null || s !== prevScore) {
+            currentRank = i + 1;
+            prevScore = s;
+        }
+        if (currentRank > maxRank) break;
+        result.push({ rank: currentRank, score: s, item: valid[i] });
+    }
+    return result;
+}
+
+function computeRankingAwards(playersMap) {
+    const cleanMap = extractCleanPlayers(playersMap || {});
+    const eligible = [];
+    Object.keys(cleanMap).forEach(key => {
+        const p = cleanMap[key];
+        if (!p) return;
+        const gid = String(p.guestId || key).trim();
+        if (EXCLUDED_AWARD_GIDS.has(key) || EXCLUDED_AWARD_GIDS.has(gid)) return;
+        const scores = p.scores || {};
+        const sChico = parseInt(scores.chico) || 0;
+        const sChica = parseInt(scores.chica) || 0;
+        const sMaddie = parseInt(scores.maddie) || 0;
+        const sPuebla = parseInt(scores.puebla) || 0;
+        const totalScore = sChico + sChica + sMaddie + sPuebla;
+        eligible.push({
+            playerKey: key,
+            gid,
+            gamerTag: String(p.gamerTag || key),
+            realName: String(p.realName || ""),
+            scores: { chico: sChico, chica: sChica, maddie: sMaddie, puebla: sPuebla },
+            totalScore
+        });
+    });
+
+    const winnersByKey = {};
+    const globalRanked = assignCompetitionRanks(eligible, p => p.totalScore, 5);
+    const globalKeys = new Set();
+    const listOrdered = [];
+
+    globalRanked.forEach(({ rank, score, item }) => {
+        const amount = GLOBAL_AWARD_BONUSES[rank] || 0;
+        if (amount <= 0) return;
+        globalKeys.add(item.playerKey);
+        const entry = {
+            playerKey: item.playerKey,
+            gid: item.gid,
+            gamerTag: item.gamerTag,
+            realName: item.realName,
+            category: "global",
+            categoryLabel: "Ranking Global",
+            rank,
+            score,
+            amount,
+            label: `🏆 ${rank}° Lugar Ranking Global`,
+            labelEn: `🏆 #${rank} Overall Leaderboard`
+        };
+        winnersByKey[item.playerKey] = entry;
+        listOrdered.push(entry);
+    });
+
+    const nonGlobal = eligible.filter(p => !globalKeys.has(p.playerKey));
+    const gameMeta = [
+        { key: "chico", es: "Chicosaurio", en: "Chicosaurus", icon: "🦖" },
+        { key: "chica", es: "Atrapa el Amor", en: "Love in the Air", icon: "👰🏻‍♀️" },
+        { key: "maddie", es: "Atrapa a Maddie", en: "Whack-a-Maddie!", icon: "🐶" },
+        { key: "puebla", es: "Camino a Puebla", en: "Road to Puebla", icon: "🚗" }
+    ];
+
+    gameMeta.forEach(gm => {
+        const ranked = assignCompetitionRanks(nonGlobal, p => p.scores[gm.key], 3);
+        ranked.forEach(({ rank, score, item }) => {
+            const amount = GAME_AWARD_BONUSES[rank] || 0;
+            if (amount <= 0) return;
+            const prev = winnersByKey[item.playerKey];
+            // Máximo 1 premio especial por persona (se conserva el más alto)
+            if (prev && prev.amount >= amount) return;
+            const entry = {
+                playerKey: item.playerKey,
+                gid: item.gid,
+                gamerTag: item.gamerTag,
+                realName: item.realName,
+                category: gm.key,
+                categoryLabel: `${gm.icon} ${gm.es}`,
+                rank,
+                score,
+                amount,
+                label: `🏆 ${rank}° Lugar ${gm.es}`,
+                labelEn: `🏆 #${rank} ${gm.en}`
+            };
+            winnersByKey[item.playerKey] = entry;
+        });
+    });
+
+    const finalList = Object.values(winnersByKey);
+    const catOrder = { global: 0, chico: 1, chica: 2, maddie: 3, puebla: 4 };
+    finalList.sort((a, b) => {
+        const cA = catOrder[a.category] ?? 99;
+        const cB = catOrder[b.category] ?? 99;
+        if (cA !== cB) return cA - cB;
+        if (a.rank !== b.rank) return a.rank - b.rank;
+        return a.gamerTag.localeCompare(b.gamerTag);
+    });
+
+    const totalBonus = finalList.reduce((acc, w) => acc + (parseInt(w.amount) || 0), 0);
+    return { winnersByKey, list: finalList, totalBonus };
+}
+
+function renderAwardsPreview() {
+    const tbody = document.getElementById("awardsPreviewTableBody");
+    const badge = document.getElementById("awardsStatusBadge");
+    const totalEl = document.getElementById("awardsTotalPreview");
+    const countEl = document.getElementById("awardsWinnersCount");
+    const lockInfo = document.getElementById("awardsLockInfoText");
+    const distBtn = document.getElementById("distributeAwardsBtn");
+    const revBtn = document.getElementById("revertAwardsBtn");
+    if (!tbody) return;
+
+    const isAwarded = Boolean(awardsLockState && awardsLockState.awarded);
+    let displayList = [];
+    let totalBonus = 0;
+
+    if (isAwarded && awardsLockState.winners && typeof awardsLockState.winners === "object") {
+        displayList = Object.values(awardsLockState.winners);
+        const catOrder = { global: 0, chico: 1, chica: 2, maddie: 3, puebla: 4 };
+        displayList.sort((a, b) => {
+            const cA = catOrder[a.category] ?? 99;
+            const cB = catOrder[b.category] ?? 99;
+            if (cA !== cB) return cA - cB;
+            if ((a.rank || 0) !== (b.rank || 0)) return (a.rank || 0) - (b.rank || 0);
+            return String(a.gamerTag || "").localeCompare(String(b.gamerTag || ""));
+        });
+        totalBonus = displayList.reduce((acc, w) => acc + (parseInt(w.amount) || 0), 0);
+    } else {
+        const computed = computeRankingAwards(allPlayers);
+        displayList = computed.list;
+        totalBonus = computed.totalBonus;
+    }
+
+    if (totalEl) totalEl.innerText = totalBonus.toLocaleString();
+    if (countEl) countEl.innerText = displayList.length;
+
+    if (badge) {
+        if (isAwarded) {
+            badge.className = "text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full";
+            badge.innerText = "✅ Acreditados";
+        } else {
+            badge.className = "text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full";
+            badge.innerText = "⏳ Pendiente de corte";
+        }
+    }
+
+    if (lockInfo) {
+        if (isAwarded) {
+            const dt = awardsLockState.awardedAt ? new Date(awardsLockState.awardedAt).toLocaleString("es-MX") : "—";
+            lockInfo.innerText = `✅ Premios congelados y acreditados el ${dt}. Los invitados pueden seguir jugando para sumar ChiCoins normales.`;
+        } else {
+            lockInfo.innerText = "Se acredita automáticamente al abrir el Arcade o Admin después del sábado 13 de febrero a las 12:00 PM (CDMX).";
+        }
+    }
+
+    if (distBtn) distBtn.classList.toggle("hidden", isAwarded);
+    if (revBtn) revBtn.classList.toggle("hidden", !isAwarded);
+
+    if (displayList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-gray-400 italic">Sin ganadores calculados aún.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = displayList.map(w => {
+        const medal = w.rank === 1 ? "🥇" : (w.rank === 2 ? "🥈" : (w.rank === 3 ? "🥉" : `#${w.rank}`));
+        const catText = w.categoryLabel || (w.category === "global" ? "Ranking Global" : w.category);
+        return `
+            <tr class="hover:bg-white transition">
+                <td class="py-1.5 px-2.5 font-semibold text-gray-700 whitespace-nowrap">${catText}</td>
+                <td class="py-1.5 px-2 whitespace-nowrap font-bold">${medal}</td>
+                <td class="py-1.5 px-2">
+                    <span class="font-bold text-gray-800">${w.gamerTag || w.playerKey}</span>
+                    ${w.realName ? `<span class="text-[10px] text-gray-400 ml-1">(${w.realName})</span>` : ""}
+                </td>
+                <td class="py-1.5 px-2 text-right font-monogram text-gray-600">${(parseInt(w.score) || 0).toLocaleString()}</td>
+                <td class="py-1.5 px-2.5 text-right font-monogram font-extrabold text-[#52582f] text-sm">+${(parseInt(w.amount) || 0).toLocaleString()}</td>
+            </tr>
+        `;
+    }).join("");
+}
+
+async function applyAwardsToPlayers(winnersByKey, awardedAtTs, forceSandbox) {
+    const keys = Object.keys(winnersByKey || {});
+    for (const key of keys) {
+        const w = winnersByKey[key];
+        const p = allPlayers[key];
+        if (!w || !p) continue;
+        if (!p.activityLogs || typeof p.activityLogs !== "object") p.activityLogs = {};
+        if (p.activityLogs[AWARD_LOG_KEY]) continue; // Idempotente: jamás duplicar
+
+        const logEntry = {
+            id: AWARD_LOG_KEY,
+            type: "award",
+            category: w.category,
+            rank: w.rank,
+            label: w.label,
+            labelEn: w.labelEn,
+            amount: w.amount,
+            timestamp: awardedAtTs
+        };
+        p.activityLogs[AWARD_LOG_KEY] = logEntry;
+        const ledger = computePlayerLedger(p);
+        p.arcadeCoins = ledger.arcadeCoins;
+        p.activityCoins = ledger.activityCoins;
+        p.spentCoins = ledger.spentCoins;
+        p.adminBonus = ledger.activityCoins - ledger.spentCoins;
+        p.bonusCoins = ledger.activityCoins - ledger.spentCoins;
+        p.totalChiCoins = ledger.netCoins;
+        p.lastUpdated = awardedAtTs;
+
+        if (!forceSandbox) {
+            await db.ref(`players/${key}`).update({
+                [`activityLogs/${AWARD_LOG_KEY}`]: logEntry,
+                arcadeCoins: p.arcadeCoins,
+                activityCoins: p.activityCoins,
+                spentCoins: p.spentCoins,
+                adminBonus: p.adminBonus,
+                bonusCoins: p.bonusCoins,
+                totalChiCoins: p.totalChiCoins,
+                lastUpdated: firebase.database.ServerValue.TIMESTAMP
+            }).catch(err => console.warn("Error acreditando bono a", key, err));
+        }
+    }
+    if (forceSandbox) {
+        saveLocalSandboxPlayers(allPlayers);
+    }
+}
+
+async function checkAndAutoDistributeRankingAwards(rawPlayersMap) {
+    if (isSandboxMode || isDistributingAwards) return;
+    isDistributingAwards = true;
+    try {
+        const computed = computeRankingAwards(rawPlayersMap || allPlayers);
+        if (computed.list.length === 0) return;
+        const awardedAtTs = Date.now();
+        const lockPayload = {
+            gamerTag: "__awards_lock__",
+            guestId: "__awards_lock__",
+            realName: "__system__",
+            partyId: "system",
+            awarded: true,
+            awardedAt: awardedAtTs,
+            cutoffIso: RANKING_CUTOFF_ISO,
+            totalBonus: computed.totalBonus,
+            winnersCount: computed.list.length,
+            winners: computed.winnersByKey
+        };
+        const txRes = await db.ref(`players/${AWARDS_LOCK_KEY}`).transaction((current) => {
+            if (current && current.awarded) return; // Otro cliente ya los acreditó
+            return lockPayload;
+        });
+        if (txRes && txRes.committed) {
+            awardsLockState = lockPayload;
+            await applyAwardsToPlayers(computed.winnersByKey, awardedAtTs, false);
+            renderPlayersTable();
+            renderAwardsPreview();
+            if (selectedPlayerKey && allPlayers[selectedPlayerKey]) selectPlayer(selectedPlayerKey, true);
+        }
+    } catch (e) {
+        console.warn("Aviso en auto-acreditación de ranking:", e);
+    } finally {
+        isDistributingAwards = false;
+    }
+}
+
+async function triggerManualRankingAwards() {
+    const envName = isSandboxMode ? "MODO PRUEBAS (Sandbox)" : "PRODUCCIÓN";
+    const computed = computeRankingAwards(allPlayers);
+    if (computed.list.length === 0) {
+        alert("No hay jugadores elegibles para premiar.");
+        return;
+    }
+    if (!confirm(`🏆 [${envName}] ¿Acreditar ahora los bonos del Ranking a ${computed.list.length} ganadores (total: ${computed.totalBonus.toLocaleString()} 🪙)?\n\nEsto congelará la premiación y sumará el bono como movimiento en cada perfil.`)) {
+        return;
+    }
+    const awardedAtTs = Date.now();
+    const lockPayload = {
+        gamerTag: "__awards_lock__",
+        guestId: "__awards_lock__",
+        realName: "__system__",
+        partyId: "system",
+        awarded: true,
+        awardedAt: awardedAtTs,
+        cutoffIso: RANKING_CUTOFF_ISO,
+        totalBonus: computed.totalBonus,
+        winnersCount: computed.list.length,
+        winners: computed.winnersByKey
+    };
+
+    if (isSandboxMode) {
+        awardsLockState = lockPayload;
+        try { localStorage.setItem(LS_SANDBOX_AWARDS_LOCK, JSON.stringify(lockPayload)); } catch (e) {}
+        await applyAwardsToPlayers(computed.winnersByKey, awardedAtTs, true);
+        renderPlayersTable();
+        renderAwardsPreview();
+        if (selectedPlayerKey && allPlayers[selectedPlayerKey]) selectPlayer(selectedPlayerKey, true);
+        alert(`✅ [${envName}] ${computed.list.length} bonos acreditados (${computed.totalBonus.toLocaleString()} 🪙).`);
+        return;
+    }
+
+    isDistributingAwards = true;
+    try {
+        const txRes = await db.ref(`players/${AWARDS_LOCK_KEY}`).transaction((current) => {
+            if (current && current.awarded) return;
+            return lockPayload;
+        });
+        if (!txRes || !txRes.committed) {
+            alert("ℹ️ Los premios del ranking ya habían sido acreditados previamente.");
+            return;
+        }
+        awardsLockState = lockPayload;
+        await applyAwardsToPlayers(computed.winnersByKey, awardedAtTs, false);
+        renderPlayersTable();
+        renderAwardsPreview();
+        if (selectedPlayerKey && allPlayers[selectedPlayerKey]) selectPlayer(selectedPlayerKey, true);
+        alert(`✅ [${envName}] ${computed.list.length} bonos acreditados (${computed.totalBonus.toLocaleString()} 🪙).`);
+    } catch (err) {
+        alert("❌ Error al acreditar premios: " + err.message);
+    } finally {
+        isDistributingAwards = false;
+    }
+}
+window.triggerManualRankingAwards = triggerManualRankingAwards;
+
+async function revertRankingAwards() {
+    const envName = isSandboxMode ? "MODO PRUEBAS (Sandbox)" : "PRODUCCIÓN";
+    if (!confirm(`↩️ [${envName}] ¿Revertir los premios del Ranking acreditados (quita ${AWARD_LOG_KEY} de cada ganador y abre el candado)?`)) {
+        return;
+    }
+    try {
+        const keys = Object.keys(allPlayers || {});
+        for (const key of keys) {
+            const p = allPlayers[key];
+            if (!p || !p.activityLogs || !p.activityLogs[AWARD_LOG_KEY]) continue;
+            delete p.activityLogs[AWARD_LOG_KEY];
+            const ledger = computePlayerLedger(p);
+            p.arcadeCoins = ledger.arcadeCoins;
+            p.activityCoins = ledger.activityCoins;
+            p.spentCoins = ledger.spentCoins;
+            p.adminBonus = ledger.activityCoins - ledger.spentCoins;
+            p.bonusCoins = ledger.activityCoins - ledger.spentCoins;
+            p.totalChiCoins = ledger.netCoins;
+            if (!isSandboxMode) {
+                await db.ref(`players/${key}`).update({
+                    [`activityLogs/${AWARD_LOG_KEY}`]: null,
+                    arcadeCoins: p.arcadeCoins,
+                    activityCoins: p.activityCoins,
+                    spentCoins: p.spentCoins,
+                    adminBonus: p.adminBonus,
+                    bonusCoins: p.bonusCoins,
+                    totalChiCoins: p.totalChiCoins
+                }).catch(() => {});
+            }
+        }
+        awardsLockState = null;
+        if (isSandboxMode) {
+            saveLocalSandboxPlayers(allPlayers);
+            try { localStorage.removeItem(LS_SANDBOX_AWARDS_LOCK); } catch (e) {}
+        } else {
+            await db.ref(`players/${AWARDS_LOCK_KEY}`).remove().catch(() => {});
+        }
+        renderPlayersTable();
+        renderAwardsPreview();
+        if (selectedPlayerKey && allPlayers[selectedPlayerKey]) selectPlayer(selectedPlayerKey, true);
+        alert(`✅ [${envName}] Premios del Ranking revertidos.`);
+    } catch (err) {
+        alert("❌ Error al revertir premios: " + err.message);
+    }
+}
+window.revertRankingAwards = revertRankingAwards;

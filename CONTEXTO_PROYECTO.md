@@ -17,7 +17,7 @@ Este documento contiene la arquitectura completa, estado actual, historial de de
 - **Base de Datos Firebase Realtime Database:**
   `https://boda-los-chicos-default-rtdb.firebaseio.com/`
   *Maneja puntajes de los minijuegos, ChiCoins, tiempos de juego y el Leaderboard en tiempo real.*
-- **Versión de Cache-Buster Actual:** `js/index.js?v=39.0`, `js/hostess.js?v=1.0`, `js/juegos.js?v=61.0`, `js/admin.js?v=24.0`, `sw.js` (`boda-cache-v2`), favicons e imágenes clave en `v=29.0`.
+- **Versión de Cache-Buster Actual:** `js/index.js?v=39.0`, `js/hostess.js?v=1.0`, `js/juegos.js?v=62.0`, `js/admin.js?v=25.0`, `sw.js` (`boda-cache-v2`), favicons e imágenes clave en `v=29.0`, miniaturas de tienda en `v=25.0`.
 
 ---
 
@@ -291,6 +291,11 @@ Al ingresar con enlace personalizado, Google Sheets tarda 1.5 - 2 segundos en re
    - Overlay de pausa con SVG de dos barras blancas puras en el centro y conteo regresivo **`3 → 2 → 1`** sobre velo translúcido sin blur (`bg-black/30`) para ver obstáculos antes de reanudar.
    - Auto-pausa al cambiar de pestaña/app (`visibilitychange`), atajos `P`/`Esc`, `.blur()` en botones para evitar disparos accidentales con `Espacio`, y protección anti-trampa en *Atrapa a Maddie*.
    - Todos los timers, `AudioContext` y SFX (`bgMusic`, `sfxSpaceEngine`, `sfxCarHonk`, `sfxMaddieBark`) se congelan y reanudan en el punto exacto **después** del conteo; el easter egg del OVNI en *Chicosaurio* y el vuelo del marciano ahora avanzan 100% por frames (`maddieUfoPending`, `elapsedMs`).
+6. **Calibración de Tiendita y Premios Automáticos del Ranking (`admin.html`, `js/admin.js?v=25.0`, `juegos.html`, `en/juegos.html`, `js/juegos.js?v=62.0`):**
+   - Catálogo recalibrado en `DEFAULT_INVENTORY` y sincronizado en Firebase (`players/__inventory__`): **23 variantes · 288 uds · `826,300 🪙`** (N1 Exclusivo: Sudadera `5,800`, Playera `4,500`, Gorra `3,600`; N2 Premium: Cosmetiquera Grande Negra `3,000`, Taza Negro Matte `2,800`, Barber Neceser `2,800`, Chalina `2,600`, Set de Vino `2,600`; N3 Intermedio: Juego Flop `2,200`, Bolsa de Yute `2,000`, Vaso Cervecero `2,000`, Cosmetiquera Chica Blanca `2,000`; N4 Entrada: Tote Bag `1,500`, Porta Vasos `1,500`, Destapador Opener `1,300`, Libreta Lamba `1,300`, Destapador Snap `1,100`, Auch `1,000`).
+   - Miniaturas **PNG transparentes recortadas al contorno (256×256)** en `ImagenesWeb/Optimizadas/tienda/*.png` (17 artículos con foto; Chalina conserva fallback `🧣`), filtros rápidos por nivel (`Todos / N1 / N2 / N3 / N4`) y chip de valor restante en ChiCoins en `admin.html`.
+   - **Premios Automáticos del Ranking (`award_ranking_2027`):** corte el **sábado 13 de febrero de 2027 a las 12:00 PM CDMX** (comunicado en el Arcade como **11:59 AM**). Top 5 Global (`+5,000 / +4,000 / +3,000 / +2,500 / +2,000`, premio único) y Top 3 por juego excluyendo al Top 5 Global (`+1,000 / +700 / +500`), excluyendo novios (`GID_001` y `GID_002`), con regla de empates estándar **1-2-2-4**. Candado atómico idempotente en `players/__awards_lock__` para acreditación automática sin duplicados (también operable desde el panel plegable **Premios del Ranking** en `admin.html`, compatible con Sandbox).
+   - En `juegos.html` y `en/juegos.html` (sin mencionar la tiendita): banner de fecha límite, nota de cierre en la Tabla de Líderes y modal celebratorio bilingüe (`#rankingAwardModal`) con confeti al abrir el Arcade después del corte. Los invitados pueden seguir jugando después del corte para sumar ChiCoins normales y el bono de 4 metas.
 
 ---
 
@@ -345,8 +350,8 @@ Al ingresar con enlace personalizado, Google Sheets tarda 1.5 - 2 segundos en re
 
 1. **Publicar Apps Script v3.0 y Validar en Vivo:**
    - Una vez publicada la v3.0, validar `?id=chicos`, `?id=oso`, `?action=hostessList&key=trapiche` y un check-in de prueba en `/checkin_sandbox/`.
-2. **Calibración de la Tienda y Premios (ChiCoins):**
-   - Revisar la distribución real de ChiCoins actuales en Firebase y alinear catálogo, inventario y precios de premios en `admin.html` / `js/admin.js`.
+2. **Calibración de la Tienda y Premios (ChiCoins) — Completado (`v=25.0` / `v=62.0`):**
+   - Catálogo recalibrado (288 uds · `826,300 🪙`), miniaturas PNG transparentes, filtros por nivel y premios automáticos del Ranking desplegados en producción. *(Pendiente menor: agregar nombre de color por talla en Playeras cuando lo confirme el proveedor y foto de Chalina si se desea).*
 3. **Galería Final:**
    - Carga y compresión de las fotografías oficiales en alta resolución hacia la carpeta `ImagenesWeb/Optimizadas/`.
 4. **Consulta a Google Sheets en Vivo:**

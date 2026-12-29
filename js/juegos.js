@@ -627,6 +627,253 @@ document.addEventListener("DOMContentLoaded", () => {
         const PLAYERS_DB_PATH = "players";
         const SANDBOX_PLAYERS_STORAGE_KEY = "bodachicos_sandbox_players_v1";
 
+        // PREMIOS AUTOMÁTICOS DEL RANKING (Corte: Sábado 13 Feb 2027 12:00 PM CDMX — comunicado como 11:59 AM)
+        const RANKING_CUTOFF_ISO = "2027-02-13T12:00:00-06:00";
+        const RANKING_CUTOFF_TS = Date.parse(RANKING_CUTOFF_ISO);
+        const EXCLUDED_AWARD_GIDS = new Set(["GID_001", "GID_002"]);
+        const GLOBAL_AWARD_BONUSES = { 1: 5000, 2: 4000, 3: 3000, 4: 2500, 5: 2000 };
+        const GAME_AWARD_BONUSES = { 1: 1000, 2: 700, 3: 500 };
+        const AWARD_LOG_KEY = "award_ranking_2027";
+        const AWARDS_LOCK_KEY = "__awards_lock__";
+        let isDistributingRankingAwards = false;
+        let currentAwardsLockState = null;
+
+        function calcArcadeCoinsFromPlayerRecord(p) {
+            if (!p || typeof p !== "object") return 0;
+            const scores = p.scores || {};
+            const sChico = parseInt(scores.chico) || 0;
+            const sChica = parseInt(scores.chica) || 0;
+            const sMaddie = parseInt(scores.maddie) || 0;
+            const sPuebla = parseInt(scores.puebla) || 0;
+            const pueblaDist = parseFloat(p.maxDistPuebla || 0);
+            const pueblaPassed = Boolean(p.pueblaWon || sPuebla >= METAS.puebla || pueblaDist >= 120);
+            const allMetas = Boolean(sChico >= METAS.chico && sChica >= METAS.chica && sMaddie >= METAS.maddie && pueblaPassed);
+            return calculateGameChiCoins("chico", sChico) +
+                calculateGameChiCoins("chica", sChica) +
+                calculateGameChiCoins("maddie", sMaddie) +
+                calculateGameChiCoins("puebla", sPuebla) +
+                (allMetas ? 500 : 0);
+        }
+
+        function assignCompetitionRanksClient(list, scoreFn, maxRank) {
+            const valid = list.filter(x => scoreFn(x) > 0).sort((a, b) => scoreFn(b) - scoreFn(a));
+            const out = [];
+            let prev = null;
+            let rank = 0;
+            for (let i = 0; i < valid.length; i++) {
+                const s = scoreFn(valid[i]);
+                if (prev === null || s !== prev) { rank = i + 1; prev = s; }
+                if (rank > maxRank) break;
+                out.push({ rank, score: s, item: valid[i] });
+            }
+            return out;
+        }
+
+        function computeRankingAwardsClient(rawMap) {
+            const eligible = [];
+            Object.keys(rawMap || {}).forEach(k => {
+                if (k.startsWith("__") || k.startsWith("item_")) return;
+                const p = rawMap[k];
+                if (!p || typeof p !== "object") return;
+                if (p.gamerTag === "__inventory__" || p.realName === "__system__") return;
+                normalizePlayerRecordScale(p);
+                const gid = String(p.guestId || k).trim();
+                if (EXCLUDED_AWARD_GIDS.has(k) || EXCLUDED_AWARD_GIDS.has(gid)) return;
+                const sc = p.scores || {};
+                const sChico = parseInt(sc.chico) || 0;
+                const sChica = parseInt(sc.chica) || 0;
+                const sMaddie = parseInt(sc.maddie) || 0;
+                const sPuebla = parseInt(sc.puebla) || 0;
+                eligible.push({
+                    playerKey: k, gid,
+                    gamerTag: String(p.gamerTag || k),
+                    realName: String(p.realName || ""),
+                    scores: { chico: sChico, chica: sChica, maddie: sMaddie, puebla: sPuebla },
+                    totalScore: sChico + sChica + sMaddie + sPuebla
+                });
+            });
+
+            const winnersByKey = {};
+            const globalKeys = new Set();
+            assignCompetitionRanksClient(eligible, p => p.totalScore, 5).forEach(({ rank, score, item }) => {
+                const amount = GLOBAL_AWARD_BONUSES[rank] || 0;
+                if (amount <= 0) return;
+                globalKeys.add(item.playerKey);
+                winnersByKey[item.playerKey] = {
+                    playerKey: item.playerKey, gid: item.gid, gamerTag: item.gamerTag, realName: item.realName,
+                    category: "global", categoryLabel: "Ranking Global", rank, score, amount,
+                    label: `🏆 ${rank}° Lugar Ranking Global`,
+                    labelEn: `🏆 #${rank} Overall Leaderboard`
+                };
+            });
+
+            const nonGlobal = eligible.filter(p => !globalKeys.has(p.playerKey));
+            [
+                { key: "chico", es: "Chicosaurio", en: "Chicosaurus", icon: "🦖" },
+                { key: "chica", es: "Atrapa el Amor", en: "Love in the Air", icon: "👰🏻‍♀️" },
+                { key: "maddie", es: "Atrapa a Maddie", en: "Whack-a-Maddie!", icon: "🐶" },
+                { key: "puebla", es: "Camino a Puebla", en: "Road to Puebla", icon: "🚗" }
+            ].forEach(gm => {
+                assignCompetitionRanksClient(nonGlobal, p => p.scores[gm.key], 3).forEach(({ rank, score, item }) => {
+                    const amount = GAME_AWARD_BONUSES[rank] || 0;
+                    if (amount <= 0) return;
+                    const prev = winnersByKey[item.playerKey];
+                    if (prev && prev.amount >= amount) return;
+                    winnersByKey[item.playerKey] = {
+                        playerKey: item.playerKey, gid: item.gid, gamerTag: item.gamerTag, realName: item.realName,
+                        category: gm.key, categoryLabel: `${gm.icon} ${gm.es}`, rank, score, amount,
+                        label: `🏆 ${rank}° Lugar ${gm.es}`,
+                        labelEn: `🏆 #${rank} ${gm.en}`
+                    };
+                });
+            });
+
+            const list = Object.values(winnersByKey);
+            const totalBonus = list.reduce((acc, w) => acc + (parseInt(w.amount) || 0), 0);
+            return { winnersByKey, list, totalBonus };
+        }
+
+        function updateRankingCutoffUI(lockState) {
+            const isClosed = Boolean((lockState && lockState.awarded) || Date.now() >= RANKING_CUTOFF_TS);
+            const bannerText = document.getElementById("rankingCutoffBannerText");
+            const modalNote = document.getElementById("leaderboardCutoffNote");
+            if (isClosed) {
+                if (bannerText) {
+                    bannerText.innerHTML = isEnLang
+                        ? `<strong>Leaderboard prizes closed:</strong> Special ranking bonuses have been awarded. You can keep playing anytime to raise your regular ChiCoins and unlock the 4-targets bonus!`
+                        : `<strong>Premios del Ranking cerrados:</strong> Los bonos especiales del ranking ya fueron asignados. ¡Puedes seguir jugando para subir tus ChiCoins normales y desbloquear el bono de 4 metas!`;
+                }
+                if (modalNote) {
+                    modalNote.innerText = isEnLang
+                        ? "🔒 Leaderboard bonus closed · Prizes awarded (you can still earn regular ChiCoins)"
+                        : "🔒 Ranking con bono cerrado · Premios acreditados (puedes seguir sumando tus ChiCoins normales)";
+                }
+            }
+        }
+
+        async function checkAndAutoDistributeAwardsFromArcade(rawPlayersMap) {
+            if (isSandboxGuestMode || !db || isDistributingRankingAwards) return;
+            if (Date.now() < RANKING_CUTOFF_TS) return;
+            const existingLock = rawPlayersMap && rawPlayersMap[AWARDS_LOCK_KEY];
+            if (existingLock && existingLock.awarded) {
+                currentAwardsLockState = existingLock;
+                updateRankingCutoffUI(existingLock);
+                return;
+            }
+            isDistributingRankingAwards = true;
+            try {
+                const computed = computeRankingAwardsClient(rawPlayersMap || {});
+                if (computed.list.length === 0) return;
+                const awardedAtTs = Date.now();
+                const lockPayload = {
+                    gamerTag: "__awards_lock__",
+                    guestId: "__awards_lock__",
+                    realName: "__system__",
+                    partyId: "system",
+                    awarded: true,
+                    awardedAt: awardedAtTs,
+                    cutoffIso: RANKING_CUTOFF_ISO,
+                    totalBonus: computed.totalBonus,
+                    winnersCount: computed.list.length,
+                    winners: computed.winnersByKey
+                };
+                const txRes = await db.ref(`${PLAYERS_DB_PATH}/${AWARDS_LOCK_KEY}`).transaction((cur) => {
+                    if (cur && cur.awarded) return;
+                    return lockPayload;
+                });
+                if (txRes && txRes.committed) {
+                    currentAwardsLockState = lockPayload;
+                    updateRankingCutoffUI(lockPayload);
+                    for (const key of Object.keys(computed.winnersByKey)) {
+                        const w = computed.winnersByKey[key];
+                        const p = rawPlayersMap[key];
+                        if (!w || !p) continue;
+                        if (p.activityLogs && p.activityLogs[AWARD_LOG_KEY]) continue;
+                        const logEntry = {
+                            id: AWARD_LOG_KEY,
+                            type: "award",
+                            category: w.category,
+                            rank: w.rank,
+                            label: w.label,
+                            labelEn: w.labelEn,
+                            amount: w.amount,
+                            timestamp: awardedAtTs
+                        };
+                        const actObj = Object.assign({}, p.activityLogs || {}, { [AWARD_LOG_KEY]: logEntry });
+                        const redObj = p.redemptionLogs || {};
+                        const arcadeCoins = calcArcadeCoinsFromPlayerRecord(p);
+                        const activityCoins = Object.values(actObj).reduce((acc, it) => acc + (parseInt(it?.amount) || 0), 0);
+                        const spentCoins = Object.values(redObj).reduce((acc, it) => acc + (parseInt(it?.cost) || 0), 0);
+                        const netCoins = Math.max(0, arcadeCoins + activityCoins - spentCoins);
+                        await db.ref(`${PLAYERS_DB_PATH}/${key}`).update({
+                            [`activityLogs/${AWARD_LOG_KEY}`]: logEntry,
+                            arcadeCoins,
+                            activityCoins,
+                            spentCoins,
+                            adminBonus: activityCoins - spentCoins,
+                            bonusCoins: activityCoins - spentCoins,
+                            totalChiCoins: netCoins,
+                            lastUpdated: firebase.database.ServerValue.TIMESTAMP
+                        }).catch(() => {});
+                    }
+                }
+            } catch (e) {
+                console.warn("Aviso al verificar corte de ranking:", e);
+            } finally {
+                isDistributingRankingAwards = false;
+            }
+        }
+
+        function maybeShowRankingAwardModal(playerData) {
+            if (!playerData || !playerData.activityLogs || typeof playerData.activityLogs !== "object") return;
+            const awardEntry = playerData.activityLogs[AWARD_LOG_KEY];
+            if (!awardEntry || typeof awardEntry !== "object" || !(parseInt(awardEntry.amount) > 0)) return;
+            const modal = document.getElementById("rankingAwardModal");
+            if (!modal) return;
+
+            const seenId = `bodachicos_seen_award_${activePlayerListenerKey || playerGuestId || playerGamertag}_${awardEntry.timestamp || awardEntry.amount}`;
+            try {
+                if (localStorage.getItem(seenId) === "1") return;
+                localStorage.setItem(seenId, "1");
+            } catch (e) {}
+
+            const titleEl = document.getElementById("rankingAwardTitle");
+            const subEl = document.getElementById("rankingAwardSubtitle");
+            const amtEl = document.getElementById("rankingAwardAmount");
+            const displayTag = playerData.gamerTag || playerGamertag || (isEnLang ? "Champion" : "Campeón");
+            const labelTxt = isEnLang ? (awardEntry.labelEn || awardEntry.label) : (awardEntry.label || awardEntry.labelEn);
+
+            if (titleEl) {
+                titleEl.innerText = isEnLang ? `Congratulations, ${displayTag}!` : `¡Felicidades, ${displayTag}!`;
+            }
+            if (subEl) {
+                subEl.innerText = isEnLang
+                    ? `You earned ${labelTxt || "a Leaderboard Prize"}!`
+                    : `¡Obtuviste ${labelTxt || "un Premio del Ranking"}!`;
+            }
+            if (amtEl) {
+                amtEl.innerText = `+${(parseInt(awardEntry.amount) || 0).toLocaleString()} 🪙`;
+            }
+
+            modal.classList.remove("hidden");
+            if (typeof confetti === "function") {
+                try {
+                    confetti({
+                        particleCount: 110,
+                        spread: 75,
+                        origin: { y: 0.55 },
+                        colors: ["#d4af37", "#52582f", "#f3e8c8", "#a3ad73"]
+                    });
+                } catch (e) {}
+            }
+        }
+
+        function closeRankingAwardModal() {
+            const modal = document.getElementById("rankingAwardModal");
+            if (modal) modal.classList.add("hidden");
+        }
+        window.closeRankingAwardModal = closeRankingAwardModal;
+
         function getSandboxLocalPlayers() {
             try {
                 const raw = localStorage.getItem(SANDBOX_PLAYERS_STORAGE_KEY);
@@ -720,6 +967,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (detailModal && !detailModal.classList.contains("hidden")) {
                 renderChiCoinsDetailModal();
             }
+            maybeShowRankingAwardModal(val);
         }
 
         function attachActivePlayerListener(keyTag) {
@@ -847,11 +1095,14 @@ document.addEventListener("DOMContentLoaded", () => {
             let actRowsHtml = "";
             if (actList.length > 0) {
                 actList.forEach(entry => {
-                    const icon = entry.type === "plinko" ? "🎯" : (entry.type === "yahtzee" ? "🎲" : "⭐");
+                    const icon = entry.type === "award" ? "🏆" : (entry.type === "plinko" ? "🎯" : (entry.type === "yahtzee" ? "🎲" : "⭐"));
                     const amt = parseInt(entry.amount) || 0;
+                    const entryLabel = isEnLang
+                        ? (entry.labelEn || entry.label || "Activity")
+                        : (entry.label || entry.labelEn || "Actividad");
                     actRowsHtml += `
                         <div class="flex justify-between items-center py-1.5">
-                            <span class="font-semibold text-gray-700 truncate pr-2">${icon} ${entry.label || (isEnLang ? "Activity" : "Actividad")}</span>
+                            <span class="font-semibold text-gray-700 truncate pr-2">${entryLabel.startsWith("🏆") ? entryLabel : `${icon} ${entryLabel}`}</span>
                             <span class="font-monogram font-bold text-sm text-[#52582f] shrink-0">+${amt.toLocaleString()}</span>
                         </div>
                     `;
@@ -1215,6 +1466,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 isLeaderboardListening = true;
                 db.ref(PLAYERS_DB_PATH).on("value", (snapshot) => {
                     rawPlayersData = (isSandboxGuestMode && getSandboxLocalPlayers()) ? getSandboxLocalPlayers() : (snapshot.val() || {});
+                    if (rawPlayersData && rawPlayersData[AWARDS_LOCK_KEY]) {
+                        currentAwardsLockState = rawPlayersData[AWARDS_LOCK_KEY];
+                    }
+                    updateRankingCutoffUI(currentAwardsLockState);
+                    if (!isSandboxGuestMode && Date.now() >= RANKING_CUTOFF_TS && !(currentAwardsLockState && currentAwardsLockState.awarded)) {
+                        checkAndAutoDistributeAwardsFromArcade(rawPlayersData);
+                    }
                     renderLeaderboardTable();
                 });
             } else {
@@ -1374,6 +1632,10 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             checkGamertag();
             updateScoresDashboard();
+            updateRankingCutoffUI(currentAwardsLockState);
+            if (!isSandboxGuestMode && db) {
+                listenToLeaderboard();
+            }
         });
 
         function closeGamertagModal() {

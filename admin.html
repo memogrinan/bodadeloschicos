@@ -95,19 +95,20 @@
         </div>
 
         <!-- BARRA HORIZONTAL DE INVENTARIO EN VIVO (CABE EN 1 FILA EN CELULAR) -->
-        <div class="bg-white border border-gray-200/90 rounded-2xl px-3.5 py-2.5 flex justify-between items-center gap-2 shadow-2xs">
-            <div class="flex items-center gap-2 min-w-0">
-                <span class="text-lg shrink-0">📦</span>
+        <div class="bg-white border border-[#52582f]/15 rounded-2xl px-3.5 py-2.5 flex justify-between items-center gap-2 shadow-sm">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-[#f5f2ea] border border-[#52582f]/10 flex items-center justify-center text-lg shrink-0">📦</div>
                 <div class="flex items-baseline gap-1.5 flex-wrap">
                     <span class="text-xs font-bold text-gray-600">Disponibles:</span>
-                    <span id="liveTotalItemsRemaining" class="font-monogram text-xl sm:text-2xl font-extrabold text-olivo-base leading-none">220</span>
-                    <span id="liveTotalItemsInitial" class="text-[11px] text-gray-400 font-medium">/ 220 uds</span>
+                    <span id="liveTotalItemsRemaining" class="font-monogram text-xl sm:text-2xl font-extrabold text-olivo-base leading-none">288</span>
+                    <span id="liveTotalItemsInitial" class="text-[11px] text-gray-400 font-medium">/ 288 uds</span>
+                    <span id="liveTotalInventoryValue" class="text-[10px] font-bold bg-[#52582f]/10 text-olivo-base px-2 py-0.5 rounded-full whitespace-nowrap">826,300 🪙</span>
                     <span id="lowStockAlertBadge" class="hidden text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 px-2 py-0.5 rounded-full">
                         ⚠️ <span id="lowStockCount">0</span> agotados
                     </span>
                 </div>
             </div>
-            <button onclick="toggleInventoryModal()" class="shrink-0 bg-[#52582f] hover:bg-opacity-90 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition shadow-2xs flex items-center gap-1">
+            <button onclick="toggleInventoryModal()" class="shrink-0 bg-[#52582f] hover:bg-opacity-90 active:scale-95 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs transition shadow-sm flex items-center gap-1.5">
                 <span>📋</span> <span>Inventario</span>
             </button>
         </div>
@@ -214,17 +215,17 @@
                         </label>
                         <!-- 4 botones en una sola fila horizontal en celular -->
                         <div class="grid grid-cols-4 gap-1.5 mb-2">
-                            <button onclick="addActivityPoints('plinko', 'Plinko', 300)" class="bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
+                            <button onclick="addActivityPoints('plinko', 'Plinko', 300)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
                                 🎯 Plinko<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+300</span>
                             </button>
-                            <button onclick="addActivityPoints('plinko', 'Plinko', 500)" class="bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
-                                🎯 Plinko<br><span class="font-monogram text-sm text-olivo-base">+500</span>
+                            <button onclick="addActivityPoints('plinko', 'Plinko', 500)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
+                                🎯 Plinko<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+500</span>
                             </button>
-                            <button onclick="addActivityPoints('yahtzee', 'Yahtzee', 800)" class="bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
-                                🎲 Yahtzee<br><span class="font-monogram text-sm text-olivo-base">+800</span>
+                            <button onclick="addActivityPoints('yahtzee', 'Yahtzee', 800)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
+                                🎲 Yahtzee<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+800</span>
                             </button>
-                            <button onclick="addActivityPoints('yahtzee', 'Yahtzee', 1000)" class="bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
-                                🎲 Yahtzee<br><span class="font-monogram text-sm text-olivo-base">+1000</span>
+                            <button onclick="addActivityPoints('yahtzee', 'Yahtzee', 1000)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
+                                🎲 Yahtzee<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+1000</span>
                             </button>
                         </div>
 
@@ -245,14 +246,23 @@
 
                     <!-- 2. CANJEAR ARTÍCULO EN TIENDA -->
                     <div class="bg-[#fcfaf7] p-3 rounded-2xl border border-gray-200/80">
-                        <div class="flex justify-between items-center gap-2 mb-2">
+                        <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
                             <label class="text-[11px] font-extrabold text-olivo-base uppercase tracking-wider shrink-0">
                                 🛍️ 2. Canjear Artículo
                             </label>
                             <input type="text" id="redeemSearchInput" oninput="renderRedeemableItems()" placeholder="🔍 Filtrar premio..." class="w-36 sm:w-48 bg-white border border-gray-200 rounded-lg px-2.5 py-1 text-[11px] text-gray-800 outline-none focus:border-[#52582f]">
                         </div>
 
-                        <div id="redeemableItemsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-60 overflow-y-auto custom-scroll pr-0.5">
+                        <!-- Píldoras de filtro rápido por nivel -->
+                        <div class="flex flex-wrap items-center gap-1 mb-2">
+                            <button type="button" onclick="setRedeemTierFilter(0)" data-tier-btn="0" class="tier-pill px-2.5 py-1 rounded-full text-[10px] font-bold transition bg-[#52582f] text-white shadow-2xs cursor-pointer">Todos</button>
+                            <button type="button" onclick="setRedeemTierFilter(1)" data-tier-btn="1" class="tier-pill px-2.5 py-1 rounded-full text-[10px] font-bold transition bg-white border border-gray-200 text-gray-600 hover:border-[#52582f]/40 cursor-pointer">N1 Exclusivo</button>
+                            <button type="button" onclick="setRedeemTierFilter(2)" data-tier-btn="2" class="tier-pill px-2.5 py-1 rounded-full text-[10px] font-bold transition bg-white border border-gray-200 text-gray-600 hover:border-[#52582f]/40 cursor-pointer">N2 Premium</button>
+                            <button type="button" onclick="setRedeemTierFilter(3)" data-tier-btn="3" class="tier-pill px-2.5 py-1 rounded-full text-[10px] font-bold transition bg-white border border-gray-200 text-gray-600 hover:border-[#52582f]/40 cursor-pointer">N3 Intermedio</button>
+                            <button type="button" onclick="setRedeemTierFilter(4)" data-tier-btn="4" class="tier-pill px-2.5 py-1 rounded-full text-[10px] font-bold transition bg-white border border-gray-200 text-gray-600 hover:border-[#52582f]/40 cursor-pointer">N4 Entrada</button>
+                        </div>
+
+                        <div id="redeemableItemsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-72 overflow-y-auto custom-scroll pr-0.5">
                             <!-- Artículos dinámicos con stock > 0 -->
                         </div>
                     </div>
@@ -295,6 +305,62 @@
             </section>
         </main>
 
+        <!-- SECCIÓN PLEGABLE DE PREMIOS DEL RANKING (CORTE SÁB 13 FEB · 11:59 AM) -->
+        <details id="rankingAwardsDetails" class="bg-white border border-amber-200/80 rounded-2xl px-4 py-3 shadow-sm text-xs">
+            <summary class="font-bold text-gray-700 cursor-pointer select-none flex flex-wrap justify-between items-center gap-2">
+                <span class="flex items-center gap-2">
+                    <span class="text-base">🏆</span>
+                    <span class="text-olivo-base font-extrabold">Premios del Ranking</span>
+                    <span class="text-[11px] text-gray-400 font-medium hidden sm:inline">Corte automático: Sáb 13 Feb · 11:59 AM</span>
+                </span>
+                <span id="awardsStatusBadge" class="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                    ⏳ Pendiente de corte
+                </span>
+            </summary>
+            <div class="mt-3 pt-3 border-t border-amber-100 space-y-3">
+                <div class="flex flex-wrap justify-between items-center gap-2 text-[11px] text-gray-600">
+                    <div>
+                        <p class="font-semibold text-gray-700">Top 5 Global (<span class="font-monogram text-sm text-olivo-base">+5,000 / +4,000 / +3,000 / +2,500 / +2,000</span>) · premio único</p>
+                        <p class="text-gray-500">Top 3 por juego excl. Top 5 (<span class="font-monogram text-sm text-olivo-base">+1,000 / +700 / +500</span>) · empates 1-2-2-4 · sin novios (<code class="text-[10px]">GID_001/002</code>)</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="bg-[#52582f]/10 text-olivo-base font-bold px-2.5 py-1 rounded-lg">
+                            Total: <span id="awardsTotalPreview" class="font-monogram text-sm">0</span> 🪙 (<span id="awardsWinnersCount">0</span> ganadores)
+                        </span>
+                    </div>
+                </div>
+
+                <div class="overflow-y-auto custom-scroll max-h-64 bg-[#fcfaf7] rounded-xl border border-gray-200/80">
+                    <table class="w-full text-left text-[11px]">
+                        <thead class="sticky top-0 bg-[#fcfaf7] border-b border-gray-200/80 text-[10px] uppercase text-gray-400">
+                            <tr>
+                                <th class="py-2 px-2.5">Categoría</th>
+                                <th class="py-2 px-2">Pos</th>
+                                <th class="py-2 px-2">Jugador</th>
+                                <th class="py-2 px-2 text-right">Puntaje</th>
+                                <th class="py-2 px-2.5 text-right">Bono 🪙</th>
+                            </tr>
+                        </thead>
+                        <tbody id="awardsPreviewTableBody" class="divide-y divide-gray-100">
+                            <tr><td colspan="5" class="py-4 text-center text-gray-400 italic">Calculando ranking...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="flex flex-wrap justify-between items-center gap-2 pt-1">
+                    <span id="awardsLockInfoText" class="text-[11px] text-gray-500">Se acredita automáticamente al abrir el Arcade o Admin después del 13 de febrero a las 12:00 PM (CDMX).</span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="distributeAwardsBtn" type="button" onclick="triggerManualRankingAwards()" class="bg-[#52582f] hover:bg-opacity-90 active:scale-95 text-white font-bold px-3 py-1.5 rounded-xl text-[11px] transition shadow-xs">
+                            🏆 Acreditar Premios Ahora
+                        </button>
+                        <button id="revertAwardsBtn" type="button" onclick="revertRankingAwards()" class="hidden bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold px-3 py-1.5 rounded-xl text-[11px] transition">
+                            ↩️ Revertir Premios
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </details>
+
         <!-- BARRA INFERIOR DE RESPALDO Y LIMPIEZA DE PRUEBAS (DESPLEGABLE PARA NO ESTORBAR AL STAFF) -->
         <details class="bg-white border border-gray-200/80 rounded-2xl px-4 py-3 shadow-2xs text-xs">
             <summary class="font-bold text-gray-600 cursor-pointer select-none flex justify-between items-center">
@@ -319,7 +385,7 @@
                         🧼 Limpiar Canjes/Actividades (Intacto Arcade)
                     </button>
                     <button onclick="resetInventoryToDefault()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-2 rounded-xl text-[11px] transition">
-                        🔄 Resetear Inventario (220 uds)
+                        🔄 Resetear Inventario (288 uds)
                     </button>
                     <button onclick="wipeEntireDatabase()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-2 rounded-xl text-[11px] transition">
                         🗑️ Borrar Todo
@@ -388,6 +454,6 @@
     </div>
 
     <!-- FIREBASE INTERFACE & LOGIC -->
-    <script src="js/admin.js?v=24.0" defer></script>
+    <script src="js/admin.js?v=25.0" defer></script>
 </body>
 </html>

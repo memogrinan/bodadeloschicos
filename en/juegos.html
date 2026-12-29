@@ -29,6 +29,7 @@
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
     
     <script>
         tailwind.config = {
@@ -201,6 +202,12 @@
             </div>
         </div>
 
+        <!-- LEADERBOARD PRIZE CUTOFF NOTICE -->
+        <div id="rankingCutoffBanner" class="mt-2.5 bg-[#52582f]/10 border border-[#52582f]/25 rounded-xl px-4 py-2.5 text-xs text-[#3b4021] flex items-start sm:items-center gap-2.5">
+            <span class="text-base shrink-0 mt-0.5 sm:mt-0">🏆</span>
+            <span id="rankingCutoffBannerText" class="leading-relaxed"><strong>Leaderboard Prizes:</strong> You have until <strong>Saturday, Feb 13 at 11:59 AM</strong> to place in the <strong>Overall Top 5</strong> or <strong>Top 3 of any game</strong> and earn extra ChiCoins for the wedding day. After that, you can still play to raise your regular ChiCoins and unlock the 4-targets bonus.</span>
+        </div>
+
         <!-- SECCIÓN DE JUEGOS (MENÚ PRINCIPAL) -->
         <main class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6" id="gamesMenu">
             
@@ -356,6 +363,10 @@
                 <button onclick="switchLeaderboardTab('puebla')" id="tab-puebla" class="lb-tab px-1.5 sm:px-3 py-2 rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-200 font-semibold transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 leading-tight text-[11px] sm:text-xs"><span>🚗</span><span>Road</span></button>
             </div>
 
+            <div id="leaderboardCutoffNote" class="mt-1.5 mb-1 px-3 py-1.5 rounded-xl bg-[#52582f]/10 border border-[#52582f]/20 text-[11px] font-semibold text-[#3b4021] text-center shrink-0">
+                ⏱️ Leaderboard prize cutoff: Saturday, Feb 13 at 11:59 AM
+            </div>
+
             <div class="overflow-y-auto my-2 flex-1 min-h-0 pr-1">
                 <table class="w-full text-left text-sm">
                     <thead>
@@ -407,6 +418,26 @@
 
             <div class="pt-3.5 mt-3 border-t border-gray-200/70">
                 <button onclick="closeChiCoinsDetailModal()" class="w-full bg-[#52582f] text-white py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-opacity-90 transition shadow-xs">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- LEADERBOARD AWARD CELEBRATION MODAL -->
+    <div id="rankingAwardModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex justify-center items-center p-4 hidden" onclick="if(event.target===this) closeRankingAwardModal()">
+        <div class="bg-[#fcfaf7] border-2 border-amber-300/90 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl relative">
+            <button onclick="closeRankingAwardModal()" type="button" class="absolute top-3.5 right-3.5 text-gray-400 hover:text-gray-700 text-xl font-bold px-1.5">✕</button>
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-100 border border-amber-300/80 flex items-center justify-center text-4xl shadow-xs">🏆</div>
+            <h2 id="rankingAwardTitle" class="text-xl font-extrabold text-olivo-base mt-3 leading-tight">Congratulations!</h2>
+            <p id="rankingAwardSubtitle" class="text-sm font-semibold text-gray-700 mt-1.5"></p>
+            <div class="mt-4 bg-[#52582f] text-white rounded-2xl px-4 py-3 shadow-sm">
+                <span class="text-[10px] uppercase tracking-widest text-amber-200 font-bold block">Special Bonus Awarded</span>
+                <p id="rankingAwardAmount" class="font-monogram text-4xl font-extrabold text-amber-300 leading-tight mt-0.5">+0 🪙</p>
+            </div>
+            <p class="text-xs text-gray-500 mt-3 leading-relaxed">They've been automatically added to your ChiCoins for the wedding day. Keep playing anytime to beat your high scores!</p>
+            <div class="flex gap-2 mt-4">
+                <button type="button" onclick="closeRankingAwardModal(); openChiCoinsDetailModal();" class="w-1/2 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-2.5 rounded-xl text-xs transition">View ChiCoins 🪙</button>
+                <button type="button" onclick="closeRankingAwardModal()" class="w-1/2 bg-[#52582f] hover:bg-opacity-90 text-white font-bold py-2.5 rounded-xl text-xs transition">Awesome!</button>
             </div>
         </div>
     </div>
@@ -557,6 +588,6 @@
     </div>
 
     <!-- JAVASCRIPT GLOBAL Y LÓGICA DE JUEGOS -->
-    <script src="../js/juegos.js?v=61.0" defer></script>
+    <script src="../js/juegos.js?v=62.0" defer></script>
 </body>
 </html>
