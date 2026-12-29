@@ -2151,8 +2151,8 @@ document.addEventListener("DOMContentLoaded", () => {
             ctx.restore();
         }
 
-        const PAUSE_ICON_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>';
-        const RESUME_ICON_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.6-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z"/></svg>';
+        const PAUSE_ICON_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.8" height="14" rx="1.4"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.4"/></svg>';
+        const RESUME_ICON_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.2v13.6a1 1 0 0 0 1.53.85l10.2-6.8a1 1 0 0 0 0-1.7l-10.2-6.8a1 1 0 0 0-1.53.85z"/></svg>';
 
         function setPauseButtonIcon(pauseBtn, showResumeIcon) {
             if (!pauseBtn) return;
@@ -2198,8 +2198,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 setPauseButtonIcon(pauseBtn, false);
                 if (showPauseBtn) {
                     pauseBtn.classList.remove("hidden");
+                    pauseBtn.classList.add("flex");
                 } else {
                     pauseBtn.classList.add("hidden");
+                    pauseBtn.classList.remove("flex");
                 }
             }
             const resumeBtnClear = document.getElementById("resumeGameBtn");
