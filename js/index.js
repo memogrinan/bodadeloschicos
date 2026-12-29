@@ -1730,281 +1730,300 @@ document.addEventListener("DOMContentLoaded", () => {
     
 
         // ==========================================
-        // LÓGICA DE CHICOSGRAM (FANCYBOX)
+        // LÓGICA DE CHICOSGRAM (CONECTADA A ChicosgramCore)
         // ==========================================
-        function toggleClearPhotosBtn() {
-            const input = document.getElementById("cgFileInput");
+        const CG_PAGE_SIZE = 24;
+        let cgSelectedFiles = []; // Cola activa (incluye fallidas si hay reintento)
+        let cgAllPhotos = [];
+        let cgRenderedCount = 0;
+        let cgObserver = null;
+
+        function getCGCore() {
+            return window.ChicosgramCore || null;
+        }
+
+        function updateCGSelectionUI() {
             const btn = document.getElementById("cgClearPhotosBtn");
             const labelText = document.getElementById("cgFileText");
+            const uploadBtn = document.getElementById("cgUploadBtn");
             const isEn = document.documentElement.lang === "en";
 
-            if (input.files && input.files.length > 0) {
-                if (input.files.length > 10) {
-                    showCGError(isEn ? "To keep uploads fast and avoid freezing your phone, please select up to 10 photos at a time 📸" : "Para que suban rápido y no sature tu celular, selecciona máximo 10 fotos por turno 📸");
-                    input.value = "";
-                    btn.style.display = "none";
-                    labelText.innerText = isEn ? "Choose photos..." : "Elegir fotos...";
-                    return;
+            if (cgSelectedFiles.length > 0) {
+                if (btn) btn.style.display = "flex";
+                if (labelText) {
+                    labelText.innerText = isEn
+                        ? `${cgSelectedFiles.length} photo(s) ready`
+                        : `${cgSelectedFiles.length} foto(s) lista(s)`;
                 }
-                btn.style.display = "flex";
-                labelText.innerText = isEn 
-                    ? `${input.files.length} photo(s) selected` 
-                    : `${input.files.length} foto(s) seleccionada(s)`;
             } else {
-                btn.style.display = "none";
-                labelText.innerText = isEn ? "Choose photos..." : "Elegir fotos...";
+                if (btn) btn.style.display = "none";
+                if (labelText) labelText.innerText = isEn ? "Choose photos..." : "Elegir fotos...";
+                if (uploadBtn) {
+                    uploadBtn.innerText = isEn ? "Post to Chicosgram 🚀" : "Publicar en Chicosgram 🚀";
+                }
             }
+        }
+
+        function toggleClearPhotosBtn() {
+            const input = document.getElementById("cgFileInput");
+            const isEn = document.documentElement.lang === "en";
+            if (!input || !input.files || input.files.length === 0) {
+                cgSelectedFiles = [];
+                updateCGSelectionUI();
+                return;
+            }
+            const files = Array.from(input.files);
+            if (files.length > 10) {
+                showCGError(isEn
+                    ? "To keep uploads fast and avoid freezing your phone, please select up to 10 photos at a time 📸"
+                    : "Para que suban rápido y no sature tu celular, selecciona máximo 10 fotos por turno 📸");
+                input.value = "";
+                cgSelectedFiles = [];
+                updateCGSelectionUI();
+                return;
+            }
+            cgSelectedFiles = files;
+            updateCGSelectionUI();
         }
 
         function clearSelectedPhotos() {
             const input = document.getElementById("cgFileInput");
-            input.value = ""; // Limpia el selector
-            toggleClearPhotosBtn(); // Oculta el tache
+            if (input) input.value = "";
+            cgSelectedFiles = [];
+            updateCGSelectionUI();
         }
-        
+
         function showCGError(msg) {
             const err = document.getElementById("cgErrorAlert");
+            if (!err) return;
             err.innerText = msg;
             err.style.display = "block";
-            setTimeout(() => { err.style.display = "none"; }, 5000);
+            setTimeout(() => { err.style.display = "none"; }, 6000);
         }
 
         async function uploadFotosCG() {
-            const guestNameInput = document.getElementById("cgGuestName").value.trim();
+            const core = getCGCore();
+            const nameEl = document.getElementById("cgGuestName");
             const fileInput = document.getElementById("cgFileInput");
             const statusEl = document.getElementById("cgUploadStatus");
             const btn = document.getElementById("cgUploadBtn");
             const isEn = document.documentElement.lang === "en";
 
-            if (!guestNameInput) { showCGError(isEn ? "Please enter your Paparazzi name!" : "¡Falta tu nombre de Paparazzi!"); return; }
-            if (fileInput.files.length === 0) { showCGError(isEn ? "Select at least one photo to share!" : "¡Selecciona al menos una foto para publicar!"); return; }
-            if (fileInput.files.length > 10) { 
-                showCGError(isEn ? "To keep uploads fast and avoid freezing your phone, upload up to 10 photos at a time 📸" : "Para que suban rápido y no sature tu celular, sube hasta 10 fotos por turno 📸"); 
-                return; 
+            const guestNameInput = nameEl ? nameEl.value.trim() : "";
+            if (!guestNameInput) {
+                showCGError(isEn ? "Please enter your Paparazzi name!" : "¡Falta tu nombre de Paparazzi!");
+                if (nameEl) nameEl.focus();
+                return;
             }
 
-            statusEl.style.display = "block";
-            btn.disabled = true;
-
-            const files = Array.from(fileInput.files);
-            let uploadedCount = 0;
-
-            const options = { maxSizeMB: 0.3, maxWidthOrHeight: 1080, useWebWorker: true, fileType: "image/webp" };
-
-            for (let i = 0; i < files.length; i++) {
-                const file = files[i];
-                statusEl.innerText = isEn 
-                    ? `Publishing photo ${i + 1} of ${files.length}...` 
-                    : `Publicando foto ${i + 1} de ${files.length}...`;
-
-                try {
-                    const compressedBlob = await imageCompression(file, options);
-                    const thumbFile = new File([compressedBlob], file.name.replace(/\.[^/.]+$/, "") + ".webp", { type: "image/webp" });
-
-                    const formData = new FormData();
-                    formData.append("guestName", guestNameInput);
-                    formData.append("original", file);
-                    formData.append("thumb", thumbFile);
-
-                    const response = await fetch(`${WORKER_URL}/api/upload`, { method: "POST", body: formData });
-                    if (response.ok) uploadedCount++;
-                } catch (error) { console.error("Error", error); }
+            if (cgSelectedFiles.length === 0 && fileInput && fileInput.files && fileInput.files.length > 0) {
+                cgSelectedFiles = Array.from(fileInput.files);
+            }
+            if (cgSelectedFiles.length === 0) {
+                showCGError(isEn ? "Select at least one photo to share!" : "¡Selecciona al menos una foto para publicar!");
+                return;
+            }
+            if (cgSelectedFiles.length > 10) {
+                showCGError(isEn
+                    ? "To keep uploads fast and avoid freezing your phone, upload up to 10 photos at a time 📸"
+                    : "Para que suban rápido y no sature tu celular, sube hasta 10 fotos por turno 📸");
+                return;
+            }
+            if (!core) {
+                showCGError(isEn ? "Uploader is still loading, please try again." : "El cargador aún está iniciando, intenta de nuevo.");
+                return;
             }
 
-            statusEl.innerText = isEn 
-                ? `Success! ${uploadedCount} photo(s) published to the feed.` 
-                : `¡Éxito! Se publicaron ${uploadedCount} fotos en el feed.`;
-            statusEl.style.color = "green";
-            fileInput.value = ""; 
-            btn.disabled = false;
-            
-            setTimeout(() => {
-                statusEl.style.display = "none";
+            if (statusEl) {
+                statusEl.style.display = "block";
                 statusEl.style.color = "#555";
-                loadCGGallery(); // Recarga Chicosgram
-                
-            }, 2000);
+            }
+            if (btn) btn.disabled = true;
+
+            const result = await core.uploadBatch(cgSelectedFiles, guestNameInput, {
+                onItemStart: (_f, idx, total) => {
+                    if (statusEl) {
+                        statusEl.innerText = isEn
+                            ? `Optimizing photo ${idx + 1} of ${total}...`
+                            : `Optimizando foto ${idx + 1} de ${total}...`;
+                    }
+                },
+                onItemStage: (_f, idx, total, stage, attempt) => {
+                    if (!statusEl) return;
+                    if (stage === "compressing") {
+                        statusEl.innerText = isEn
+                            ? `Optimizing photo ${idx + 1} of ${total}...`
+                            : `Optimizando foto ${idx + 1} de ${total}...`;
+                    } else if (stage === "uploading") {
+                        statusEl.innerText = isEn
+                            ? `Publishing photo ${idx + 1} of ${total}...`
+                            : `Publicando foto ${idx + 1} de ${total}...`;
+                    } else if (stage === "retrying") {
+                        statusEl.innerText = isEn
+                            ? `Weak signal — retrying photo ${idx + 1} of ${total} (${attempt}/3)...`
+                            : `Señal débil — reintentando foto ${idx + 1} de ${total} (${attempt}/3)...`;
+                    }
+                }
+            });
+
+            if (btn) btn.disabled = false;
+            if (fileInput) fileInput.value = "";
+
+            if (result.failedItems.length === 0) {
+                cgSelectedFiles = [];
+                updateCGSelectionUI();
+                if (statusEl) {
+                    statusEl.innerText = isEn
+                        ? `Success! ${result.uploadedCount} photo(s) published to the feed.`
+                        : `¡Éxito! Se publicaron ${result.uploadedCount} fotos en el feed.`;
+                    statusEl.style.color = "#2a6e3f";
+                }
+                setTimeout(() => {
+                    if (statusEl) {
+                        statusEl.style.display = "none";
+                        statusEl.style.color = "#555";
+                    }
+                    loadCGGallery();
+                }, 1500);
+            } else {
+                // Conservar únicamente las fotos que fallaron para reintentar sin perderlas
+                cgSelectedFiles = result.failedItems;
+                updateCGSelectionUI();
+                if (btn) {
+                    btn.innerText = isEn
+                        ? `Retry failed (${result.failedItems.length})`
+                        : `Reintentar fallidas (${result.failedItems.length})`;
+                }
+                const msg = result.uploadedCount > 0
+                    ? (isEn
+                        ? `${result.uploadedCount} published · ${result.failedItems.length} failed. Check your signal and tap Retry.`
+                        : `${result.uploadedCount} publicada(s) · ${result.failedItems.length} falló(aron). Revisa tu señal y pulsa Reintentar.`)
+                    : (isEn
+                        ? `Could not upload ${result.failedItems.length} photo(s). Check your signal and retry.`
+                        : `No se pudieron subir ${result.failedItems.length} foto(s). Revisa tu señal y reintenta.`);
+                if (statusEl) {
+                    statusEl.innerText = msg;
+                    statusEl.style.color = "#b42336";
+                }
+                showCGError(msg);
+                if (result.uploadedCount > 0) loadCGGallery();
+            }
+        }
+
+        function renderCGBatch(append) {
+            const container = document.getElementById("cgGalleryGrid");
+            const loadMoreWrap = document.getElementById("cgLoadMoreWrap");
+            const core = getCGCore();
+            if (!container || !core) return;
+            const isEn = document.documentElement.lang === "en";
+
+            if (!append) {
+                container.innerHTML = "";
+                cgRenderedCount = 0;
+            }
+
+            if (!cgAllPhotos.length) {
+                container.innerHTML = `<p style="grid-column: 1 / -1; color: #888; font-size: clamp(0.85rem, 1.5vw, 0.95rem); font-style: italic; text-align: center; padding: 24px 10px;">${isEn ? "No photos yet. Be the first to post!" : "Aún no hay fotos. ¡Sé el primero en publicar!"}</p>`;
+                if (loadMoreWrap) loadMoreWrap.style.display = "none";
+                return;
+            }
+
+            const slice = cgAllPhotos.slice(cgRenderedCount, cgRenderedCount + CG_PAGE_SIZE);
+            const offset = cgRenderedCount;
+            const frag = document.createDocumentFragment();
+
+            slice.forEach((photo, localIdx) => {
+                const globalIdx = offset + localIdx;
+                const itemEl = document.createElement("div");
+                itemEl.className = "gallery-item skeleton-loader-bg";
+                itemEl.style.aspectRatio = "1 / 1";
+                itemEl.style.overflow = "hidden";
+                itemEl.style.margin = "0";
+                itemEl.style.borderRadius = "0";
+                itemEl.style.cursor = "pointer";
+
+                const imgEl = document.createElement("img");
+                imgEl.src = photo.thumbUrl;
+                imgEl.alt = photo.author ? `${isEn ? "Photo by" : "Foto de"} ${photo.author}` : (isEn ? "Wedding photo" : "Foto de la boda");
+                imgEl.loading = "lazy";
+                imgEl.decoding = "async";
+                imgEl.style.width = "100%";
+                imgEl.style.height = "100%";
+                imgEl.style.objectFit = "cover";
+                imgEl.style.display = "block";
+                imgEl.style.borderRadius = "0";
+                imgEl.style.opacity = "0";
+                imgEl.style.transition = "opacity 0.35s ease-in";
+
+                imgEl.addEventListener("load", () => {
+                    itemEl.classList.remove("skeleton-loader-bg");
+                    imgEl.style.opacity = "1";
+                });
+                imgEl.addEventListener("error", () => {
+                    itemEl.classList.remove("skeleton-loader-bg");
+                    imgEl.style.opacity = "1";
+                });
+
+                itemEl.addEventListener("click", () => {
+                    core.openLightboxForPhotos(cgAllPhotos, globalIdx, {
+                        lang: isEn ? "en" : "es"
+                    });
+                });
+
+                itemEl.appendChild(imgEl);
+                frag.appendChild(itemEl);
+            });
+
+            container.appendChild(frag);
+            cgRenderedCount += slice.length;
+
+            if (loadMoreWrap) {
+                const remaining = cgAllPhotos.length - cgRenderedCount;
+                if (remaining > 0) {
+                    loadMoreWrap.style.display = "block";
+                    loadMoreWrap.innerHTML = `<button type="button" id="cgLoadMoreBtn" style="border: 1.5px solid var(--olivo-base); background: #fff; color: var(--olivo-base); padding: 10px 22px; border-radius: 9999px; font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;">${isEn ? `Load more photos (${remaining})` : `Cargar más fotos (${remaining})`}</button>`;
+                    const moreBtn = document.getElementById("cgLoadMoreBtn");
+                    if (moreBtn) moreBtn.addEventListener("click", () => renderCGBatch(true));
+                    if ("IntersectionObserver" in window) {
+                        if (cgObserver) cgObserver.disconnect();
+                        cgObserver = new IntersectionObserver(entries => {
+                            entries.forEach(entry => {
+                                if (entry.isIntersecting && cgRenderedCount < cgAllPhotos.length) {
+                                    renderCGBatch(true);
+                                }
+                            });
+                        }, { rootMargin: "320px 0px" });
+                        cgObserver.observe(loadMoreWrap);
+                    }
+                } else {
+                    loadMoreWrap.style.display = "none";
+                    loadMoreWrap.innerHTML = "";
+                    if (cgObserver) { cgObserver.disconnect(); cgObserver = null; }
+                }
+            }
         }
 
         async function loadCGGallery() {
             const container = document.getElementById("cgGalleryGrid");
+            const core = getCGCore();
+            if (!container || !core) return;
             try {
-                const response = await fetch(`${WORKER_URL}/api/fotos`);
-                const allKeys = await response.json();
-                
-                const mapByPrefix = {};
-                allKeys.forEach(key => {
-                    const match = key.match(/^(\d+)-(.*?)-(thumb|original)\.\w+$/);
-                    if (match) {
-                        const prefix = `${match[1]}-${match[2]}`;
-                        if (!mapByPrefix[prefix]) mapByPrefix[prefix] = { rawName: match[2], thumb: null, original: null };
-                        mapByPrefix[prefix][match[3]] = key;
-                    } else if (key.includes('-thumb.')) {
-                        const prefix = key.split('-thumb.')[0];
-                        const rawName = prefix.split('-').slice(1).join('-');
-                        if (!mapByPrefix[prefix]) mapByPrefix[prefix] = { rawName: rawName, thumb: key, original: key };
-                    }
-                });
-
-                let galleryData = Object.values(mapByPrefix).filter(item => item.thumb);
-                galleryData.sort((a, b) => parseInt(b.thumb.split('-')[0]) - parseInt(a.thumb.split('-')[0]));
-
-                container.innerHTML = "";
-                
-                galleryData.forEach(item => {
-                    const cleanName = item.rawName.replace(/_/g, " ").split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-                    
-                    const itemEl = document.createElement("div");
-                    itemEl.className = "gallery-item";
-
-                    // Estilos para forzar el grid cuadrado de IG
-                    itemEl.style.aspectRatio = "1 / 1";
-                    itemEl.style.overflow = "hidden";
-                    itemEl.style.margin = "0";
-                    itemEl.style.borderRadius = "0";
-
-                    // FANCYBOX WRAPPER (EL <a> TAG)
-                    const aEl = document.createElement("a");
-                    aEl.setAttribute("data-fancybox", "chicosgram-gallery");
-                    const thumbUrl = `${WORKER_URL}/api/fotos/${encodeURIComponent(item.thumb)}`;
-                    const originalUrl = `${WORKER_URL}/api/fotos/${encodeURIComponent(item.original || item.thumb)}`;
-                    
-                    // CLAVE PARA VELOCIDAD: Fancybox muestra la version webp 1080p
-                    aEl.href = thumbUrl; 
-                    // Guardamos el enlace del archivo gigante original en secreto para el boton de descarga
-                    aEl.setAttribute("data-original", originalUrl); 
-                    aEl.setAttribute("data-caption", cleanName && cleanName.toLowerCase() !== "anonimo" ? `📸 Subida por: ${cleanName}` : "");
-                    aEl.style.display = "block";
-                    aEl.style.width = "100%";
-                    aEl.style.height = "100%";
-                    
-                    // --- SKELETON LOADER UI ---
-                    // Generamos un fondo gris que pulsa suavemente mediante animacion CSS nativa
-                    itemEl.classList.add("skeleton-loader-bg");
-                    
-                    const imgEl = document.createElement("img");
-                    imgEl.src = thumbUrl;
-                    imgEl.style.width = "100%";
-                    imgEl.style.height = "100%";
-                    imgEl.style.objectFit = "cover"; 
-                    imgEl.style.display = "block";
-                    imgEl.style.borderRadius = "0";
-                    imgEl.style.opacity = "0"; // Escondida hasta que cargue
-                    imgEl.style.transition = "opacity 0.4s ease-in";
-                    
-                    imgEl.onload = function() {
-                        aEl.setAttribute("data-width", this.naturalWidth);
-                        aEl.setAttribute("data-height", this.naturalHeight);
-                        // Cuando la foto esta lista, apagamos el skeleton y mostramos la foto suavemente
-                        itemEl.classList.remove("skeleton-loader-bg");
-                        this.style.opacity = "1";
-                    };
-                    
-                    aEl.appendChild(imgEl);
-                    itemEl.appendChild(aEl);
-                    
-                    // Removido: No mostrar el caption debajo de la imagen miniatura en el grid
-
-                    container.appendChild(itemEl);
-                });
-                
-                // Inicializar Fancybox para esta galeria
-                if (typeof Fancybox !== "undefined") {
-                    Fancybox.bind('[data-fancybox="chicosgram-gallery"]', {
-                        Toolbar: {
-                            display: {
-                                left: ["infobar"],
-                                middle: [],
-                                right: ["slideshow", "downloadAction", "close"],
-                            },
-                            items: {
-                                downloadAction: {
-                                    tpl: `<button class="f-button" title="Descargar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></button>`,
-                                    click: async () => {
-                                        const fancybox = Fancybox.getInstance();
-                                        if (!fancybox) return;
-                                        const slide = fancybox.getSlide();
-                                        if (!slide) return;
-                                        
-                                        // Leemos el URL original secreto que guardamos en el tag <a>
-                                        const originalUrl = slide.triggerEl ? slide.triggerEl.getAttribute("data-original") : slide.src;
-                                        try {
-                                            const response = await fetch(originalUrl);
-                                            const blob = await response.blob();
-                                            const blobUrl = window.URL.createObjectURL(blob);
-                                            const tempLink = document.createElement("a");
-                                            tempLink.href = blobUrl;
-                                            tempLink.download = originalUrl.split('/').pop() || "foto-boda.jpg";
-                                            document.body.appendChild(tempLink);
-                                            tempLink.click();
-                                            document.body.removeChild(tempLink);
-                                            window.URL.revokeObjectURL(blobUrl);
-                                        } catch (e) {
-                                            window.open(originalUrl, '_blank');
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        Carousel: { preload: 3, Panzoom: { touch: false } },
-                        Images: { zoom: false }, // APAGADO el motor de zoom animado
-                        showClass: "f-fadeIn", // Animacion de entrada suave
-                        hideClass: "f-fadeOut", // Animacion de salida suave
-                        Hash: false
-                    });
-                }
-
+                cgAllPhotos = await core.fetchGalleryPhotos();
+                renderCGBatch(false);
             } catch (error) {
                 console.error("Error fetching Chicosgram", error);
             }
         }
 
         document.addEventListener("DOMContentLoaded", () => {
-            loadCGGallery();
-
-
-
-            // Popstate global para atrapar el boton BACK y cerrar Fancybox si esta abierto
-            window.addEventListener('popstate', function (event) {
-                if (typeof Fancybox !== 'undefined') {
-                    const fbInstance = Fancybox.getInstance();
-                    if (fbInstance) {
-                        fbInstance.close();
-                    }
-                }
-            });
-            
-
-            
-            // Detect non-dynamic swipe to change image (since touch drag is disabled)
-            let touchStartX = 0;
-            let touchEndX = 0;
-            
-            document.addEventListener('touchstart', e => {
-                if (typeof Fancybox !== 'undefined' && Fancybox.getInstance()) {
-                    touchStartX = e.changedTouches[0].screenX;
-                }
-            }, {passive: true});
-            
-            document.addEventListener('touchend', e => {
-                if (typeof Fancybox !== 'undefined' && Fancybox.getInstance()) {
-                    touchEndX = e.changedTouches[0].screenX;
-                    handleSwipe();
-                }
-            }, {passive: true});
-            
-            function handleSwipe() {
-                const threshold = 50; // minimum distance to register swipe
-                const fb = Fancybox.getInstance();
-                if (!fb) return;
-                
-                if (touchEndX < touchStartX - threshold) {
-                    fb.next(); // swipe left -> next
-                }
-                if (touchEndX > touchStartX + threshold) {
-                    fb.prev(); // swipe right -> prev
-                }
+            const core = getCGCore();
+            const nameEl = document.getElementById("cgGuestName");
+            if (core && nameEl && !nameEl.value.trim()) {
+                const savedName = core.getSavedPaparazziName();
+                if (savedName) nameEl.value = savedName;
             }
+            if (core) core.bindLightboxMobileGestures();
+            loadCGGallery();
         });
 
 // CONTROL DE VOLTEO 3D PARA TARJETAS DE HOSPEDAJE RECOMENDADO

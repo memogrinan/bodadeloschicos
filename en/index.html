@@ -1483,6 +1483,32 @@
         #cgGalleryGrid .gallery-item img {
             border-radius: 0 !important;
         }
+        .skeleton-loader-bg {
+            background: linear-gradient(90deg, #eceae2 25%, #f5f3ec 50%, #eceae2 75%);
+            background-size: 200% 100%;
+            animation: cgSkeletonPulse 1.4s ease-in-out infinite;
+        }
+        @keyframes cgSkeletonPulse {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .cg-fullscreen-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 6px auto 24px;
+            padding: 8px 16px;
+            border-radius: 9999px;
+            border: 1px solid rgba(82, 88, 47, 0.35);
+            background: rgba(255, 255, 255, 0.85);
+            color: var(--olivo-base);
+            font-size: 0.84rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background-color 0.2s ease, transform 0.15s ease;
+        }
+        .cg-fullscreen-link:hover { background: #f2f4ec; }
+        .cg-fullscreen-link:active { transform: scale(0.97); }
     </style>
 </head>
 <body>
@@ -2334,13 +2360,16 @@
                 <h3 style="color: var(--olivo-base); font-size: clamp(2rem, 5.5vw, 3rem); font-family: Georgia, 'Times New Roman', serif; font-weight: bold; margin: 0; letter-spacing: -0.01em;">Chicosgram</h3>
             </div>
             <p style="margin-top: 0; color: #555; font-size: clamp(0.95rem, 2vw, 1.15rem);">Our custom wedding feed. Upload your favorite shots and help us build the most epic photo album!</p>
+            <div style="text-align: center;">
+                <a href="../chicosgram.html?lang=en" class="cg-fullscreen-link">Open full-screen Chicosgram <span aria-hidden="true">↗</span></a>
+            </div>
             
             <div style="background: #ffffff; padding: 25px 20px; border-radius: 16px; margin-bottom: 30px; border: 1px solid rgba(82, 88, 47, 0.1); text-align: left; max-width: 420px; margin-left: auto; margin-right: auto; box-shadow: 0 8px 30px rgba(0,0,0,0.04);">
                 
                 <div style="position: relative; margin-bottom: 20px;">
                     <label style="display: block; margin-bottom: 4px; font-size: clamp(0.75rem, 1.3vw, 0.9rem); font-weight: 700; color: #777; text-transform: uppercase; letter-spacing: 1px;">Your Name</label>
                     <span style="display: block; margin-bottom: 8px; font-size: 0.78rem; color: #888; font-style: italic;">So we know who captured the moment</span>
-                    <input type="text" id="cgGuestName" placeholder="E.g., John & Jane" style="width: 100%; padding: 14px 16px; border: 1.5px solid #eaeaea; border-radius: 10px; box-sizing: border-box; font-family: inherit; font-size: clamp(0.9rem, 1.8vw, 1.1rem); color: #333; transition: border-color 0.3s ease; outline: none;" onfocus="this.style.borderColor='var(--olivo-base)'" onblur="this.style.borderColor='#eaeaea'">
+                    <input type="text" id="cgGuestName" placeholder="E.g., John & Jane" style="width: 100%; padding: 14px 16px; border: 1.5px solid #eaeaea; border-radius: 10px; box-sizing: border-box; font-family: inherit; font-size: max(16px, clamp(1rem, 1.8vw, 1.1rem)); color: #333; transition: border-color 0.3s ease; outline: none;" onfocus="this.style.borderColor='var(--olivo-base)'" onblur="this.style.borderColor='#eaeaea'">
                 </div>
                 
                 <div style="position: relative; margin-bottom: 25px;">
@@ -2370,6 +2399,7 @@
             <div class="gallery-grid" id="cgGalleryGrid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 0;">
                 <p style="grid-column: 1 / -1; color: #888; font-size: clamp(0.8rem, 1.5vw, 0.95rem); font-style: italic;">Loading feed...</p>
             </div>
+            <div id="cgLoadMoreWrap" style="margin-top: 20px; text-align: center; display: none;"></div>
         </div>
     </section>
 
@@ -2411,6 +2441,7 @@
             card.classList.toggle('flipped');
         }
     </script>
-<script src="../js/index.js?v=39.0" defer></script>
+<script src="../js/chicosgram-core.js?v=1.0" defer></script>
+<script src="../js/index.js?v=40.0" defer></script>
 </body>
 </html>

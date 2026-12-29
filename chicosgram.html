@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#fcfaf7">
+    <title>Chicosgram — Mariana &amp; Memo</title>
+    <meta name="description" content="Comparte tus mejores fotos y momentos de la boda de Mariana & Memo en Chicosgram. Sin apps, sin registro.">
+
+    <!-- Favicons oficiales -->
+    <link rel="icon" href="ImagenesWeb/Optimizadas/favicon.webp?v=29.0" type="image/webp">
+    <link rel="apple-touch-icon" href="ImagenesWeb/logo_solid.png">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Chicosgram — Boda Mariana &amp; Memo">
+    <meta property="og:description" content="Sube tus mejores fotos y vive el álbum en tiempo real de nuestra boda. Sin apps ni registro.">
+    <meta property="og:image" content="https://bodadeloschicos.com/ImagenesWeb/Optimizadas/portada_preview.webp">
+
+    <!-- Tipografías oficiales -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;1,6..96,400&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+    <!-- Fancybox v5 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.css" />
+
+    <!-- Firebase compat (misma versión que juegos.html y hostess-sabado.html) para likes en tiempo real -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js" defer></script>
+
+    <!-- Compresión, Lightbox, Confeti y Core compartido -->
+    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.umd.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
+    <script src="js/chicosgram-core.js?v=1.0" defer></script>
+
+    <style>
+        :root {
+            --olivo-base: #52582f;
+            --olivo-oscuro: #3d4222;
+            --olivo-acento: #a3ad73;
+            --olivo-suave: #f2f4ec;
+            --olivo-borde: rgba(82, 88, 47, 0.14);
+            --crema-fondo: #fcfaf7;
+            --superficie: #ffffff;
+            --texto: #2f302c;
+            --texto-suave: #6c6c65;
+            --heart: #d9485f;
+            --heart-suave: rgba(217, 72, 95, 0.1);
+            --danger: #b42336;
+            --danger-bg: #fdf1f2;
+            --success: #2a6e3f;
+            --success-bg: #edf7f0;
+            --shadow-subtle: 0 2px 10px -2px rgba(82, 88, 47, 0.08);
+            --shadow-card: 0 10px 28px -12px rgba(82, 88, 47, 0.14), 0 2px 8px -2px rgba(0, 0, 0, 0.04);
+            --shadow-fab: 0 12px 28px -6px rgba(61, 66, 34, 0.42), 0 4px 10px rgba(0, 0, 0, 0.12);
+            --header-h: 64px;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            background: var(--crema-fondo);
+            color: var(--texto);
+            font-family: 'Lora', Georgia, serif;
+            -webkit-font-smoothing: antialiased;
+            overscroll-behavior-y: contain;
+        }
+
+        body {
+            min-height: 100dvh;
+            padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+        }
+
+        button, a, select, input, label {
+            touch-action: manipulation;
+        }
+
+        /* Header Sticky */
+        .cg-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(252, 250, 247, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--olivo-borde);
+            padding-top: env(safe-area-inset-top, 0px);
+        }
+
+        .cg-header-inner {
+            max-width: 720px;
+            margin: 0 auto;
+            min-height: var(--header-h);
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .cg-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .cg-brand-icon {
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+            flex-shrink: 0;
+            filter: drop-shadow(0 2px 4px rgba(82, 88, 47, 0.16));
+        }
+
+        .cg-brand-text {
+            min-width: 0;
+        }
+
+        .cg-brand-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: nowrap;
+        }
+
+        .cg-title {
+            margin: 0;
+            font-family: 'Bodoni Moda', Georgia, serif;
+            font-size: 1.32rem;
+            font-weight: 600;
+            color: var(--olivo-base);
+            line-height: 1.05;
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+        }
+
+        .cg-count-pill {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--olivo-base);
+            background: var(--olivo-suave);
+            border: 1px solid var(--olivo-borde);
+            border-radius: 999px;
+            padding: 2px 8px;
+            white-space: nowrap;
+            line-height: 1.3;
+        }
+
+        .cg-subtitle {
+            margin: 2px 0 0;
+            font-size: 0.74rem;
+            color: var(--texto-suave);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .lang-pill {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(82, 88, 47, 0.08);
+            border: 1px solid var(--olivo-borde);
+            border-radius: 999px;
+            padding: 3px;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .lang-pill button {
+            border: none;
+            background: transparent;
+            color: var(--olivo-base);
+            font-family: 'Lora', serif;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            padding: 5px 9px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .lang-pill button.active {
+            background: var(--olivo-base);
+            color: #fff;
+        }
+
+        /* Píldora flotante de fotos nuevas */
+        .cg-new-pill-wrap {
+            position: fixed;
+            top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 10px);
+            left: 50%;
+            transform: translateX(-50%) translateY(-16px);
+            z-index: 45;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .cg-new-pill-wrap.visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+            pointer-events: auto;
+        }
+
+        .cg-new-pill {
+            border: none;
+            border-radius: 999px;
+            background: var(--olivo-oscuro);
+            color: #fff;
+            padding: 9px 16px;
+            font-family: 'Lora', serif;
+            font-size: 0.84rem;
+            font-weight: 600;
+            box-shadow: var(--shadow-fab);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .cg-new-pill:active {
+            transform: scale(0.96);
+        }
+
+        /* Contenedor principal */
+        .cg-main {
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        /* Barra de controles: vista + filtros */
+        .cg-controls {
+            padding: 12px 14px 10px;
+            background: var(--crema-fondo);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .cg-controls-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .cg-view-toggle {
+            display: inline-flex;
+            align-items: center;
+            background: #efede6;
+            border: 1px solid var(--olivo-borde);
+            border-radius: 12px;
+            padding: 3px;
+            flex: 1;
+            max-width: 260px;
+        }
+
+        .cg-view-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: var(--texto-suave);
+            font-family: 'Lora', serif;
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 7px 10px;
+            border-radius: 9px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .cg-view-btn.active {
+            background: var(--superficie);
+            color: var(--olivo-base);
+            box-shadow: var(--shadow-subtle);
+        }
+
+        .cg-refresh-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            border: 1px solid var(--olivo-borde);
+            background: var(--superficie);
+            color: var(--olivo-base);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--shadow-subtle);
+            transition: transform 0.15s ease, background-color 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .cg-refresh-btn:active {
+            transform: scale(0.94);
+        }
+
+        .cg-refresh-btn.spinning svg {
+            animation: cgSpin 0.8s linear infinite;
+        }
+
+        @keyframes cgSpin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Chips de filtro */
+        .cg-filters {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .cg-filters::-webkit-scrollbar {
+            display: none;
+        }
+
+        .cg-chip {
+            flex-shrink: 0;
+            border: 1px solid var(--olivo-borde);
+            background: var(--superficie);
+            color: var(--texto);
+            font-family: 'Lora', serif;
+            font-size: 0.8rem;
+            font-weight: 500;
+            padding: 7px 13px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .cg-chip.active {
+            background: var(--olivo-base);
+            border-color: var(--olivo-base);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .cg-chip:active {
+            transform: scale(0.96);
+        }
+
+        .cg-author-select-wrap {
+            position: relative;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .cg-author-select {
+            appearance: none;
+            -webkit-appearance: none;
+            border: 1px solid var(--olivo-borde);
+            background: var(--superficie);
+            color: var(--texto);
+            font-family: 'Lora', serif;
+            /* >= 16px para evitar auto-zoom de iOS Safari */
+            font-size: 16px;
+            font-weight: 500;
+            padding: 5px 28px 5px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            max-width: 195px;
+            text-overflow: ellipsis;
+            outline: none;
+            line-height: 1.3;
+        }
+
+        .cg-author-select.has-value {
+            background: var(--olivo-suave);
+            border-color: var(--olivo-base);
+            color: var(--olivo-oscuro);
+            font-weight: 600;
+        }
+
+        .cg-author-caret {
+            position: absolute;
+            right: 10px;
+            pointer-events: none;
+            color: var(--olivo-base);
+        }
+
+        /* Banner informativo si no se han activado likes (discreto, solo si no hay permiso? No mostramos warning técnico al invitado) */
+        .cg-empty-state {
+            text-align: center;
+            padding: 56px 24px;
+            color: var(--texto-suave);
+        }
+
+        .cg-empty-icon {
+            font-size: 2.6rem;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .cg-empty-title {
+            margin: 0 0 6px;
+            font-family: 'Bodoni Moda', Georgia, serif;
+            font-size: 1.35rem;
+            color: var(--olivo-base);
+        }
+
+        .cg-empty-text {
+            margin: 0 0 18px;
+            font-size: 0.92rem;
+            line-height: 1.5;
+        }
+
+        .cg-empty-btn {
+            border: none;
+            background: var(--olivo-base);
+            color: #fff;
+            font-family: 'Lora', serif;
+            font-size: 0.92rem;
+            font-weight: 600;
+            padding: 11px 22px;
+            border-radius: 999px;
+            cursor: pointer;
+            box-shadow: var(--shadow-card);
+        }
+
+        /* Skeleton Loader */
+        .skeleton-loader-bg {
+            background: linear-gradient(90deg, #eceae2 25%, #f5f3ec 50%, #eceae2 75%);
+            background-size: 200% 100%;
+            animation: cgSkeletonPulse 1.4s ease-in-out infinite;
+        }
+
+        @keyframes cgSkeletonPulse {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* Vista Grid 3x3 */
+        .cg-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+            padding: 0;
+        }
+
+        .cg-grid-item {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+            cursor: pointer;
+            background: #eceae2;
+        }
+
+        .cg-grid-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+        }
+
+        .cg-grid-item img.loaded {
+            opacity: 1;
+        }
+
+        .cg-grid-like-badge {
+            position: absolute;
+            right: 6px;
+            bottom: 6px;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(25, 25, 22, 0.62);
+            color: #fff;
+            font-size: 0.7rem;
+            font-weight: 600;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            pointer-events: none;
+        }
+
+        .cg-grid-like-badge.liked svg {
+            fill: #ff5a76;
+            stroke: #ff5a76;
+        }
+
+        /* Vista Feed Vertical */
+        .cg-feed {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding: 6px 12px 16px;
+            max-width: 560px;
+            margin: 0 auto;
+        }
+
+        .cg-post {
+            background: var(--superficie);
+            border: 1px solid var(--olivo-borde);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: var(--shadow-card);
+        }
+
+        .cg-post-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 14px;
+            gap: 10px;
+        }
+
+        .cg-post-author {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .cg-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, var(--olivo-base), var(--olivo-oscuro));
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Bodoni Moda', Georgia, serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            flex-shrink: 0;
+        }
+
+        .cg-author-meta {
+            min-width: 0;
+        }
+
+        .cg-author-name {
+            margin: 0;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--texto);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cg-post-time {
+            margin: 1px 0 0;
+            font-size: 0.72rem;
+            color: var(--texto-suave);
+        }
+
+        .cg-post-media {
+            position: relative;
+            width: 100%;
+            min-height: 240px;
+            background: #efede6;
+            overflow: hidden;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .cg-post-media img {
+            width: 100%;
+            max-height: 72dvh;
+            object-fit: cover;
+            display: block;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+        }
+
+        .cg-post-media img.loaded {
+            opacity: 1;
+        }
+
+        .cg-heart-burst {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 92px;
+            height: 92px;
+            transform: translate(-50%, -50%) scale(0.4);
+            opacity: 0;
+            pointer-events: none;
+            filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.32));
+        }
+
+        .cg-heart-burst.pop {
+            animation: cgHeartPop 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes cgHeartPop {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.35); }
+            25% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+            55% { opacity: 1; transform: translate(-50%, -50%) scale(0.95); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); }
+        }
+
+        .cg-post-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px 10px;
+            gap: 8px;
+        }
+
+        .cg-action-btn {
+            border: none;
+            background: transparent;
+            color: var(--texto);
+            font-family: 'Lora', serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 8px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background-color 0.2s ease, transform 0.15s ease, color 0.2s ease;
+        }
+
+        .cg-action-btn:hover {
+            background: var(--olivo-suave);
+        }
+
+        .cg-action-btn:active {
+            transform: scale(0.94);
+        }
+
+        .cg-action-btn.liked {
+            color: var(--heart);
+            background: var(--heart-suave);
+        }
+
+        .cg-action-btn.save-btn {
+            color: var(--olivo-base);
+            border: 1px solid var(--olivo-borde);
+            background: var(--crema-fondo);
+            margin-left: auto;
+        }
+
+        /* Carga progresiva */
+        .cg-load-more {
+            padding: 20px 14px 8px;
+            text-align: center;
+        }
+
+        .cg-load-more-btn {
+            border: 1.5px solid var(--olivo-base);
+            background: var(--superficie);
+            color: var(--olivo-base);
+            font-family: 'Lora', serif;
+            font-size: 0.88rem;
+            font-weight: 600;
+            padding: 10px 22px;
+            border-radius: 999px;
+            cursor: pointer;
+            box-shadow: var(--shadow-subtle);
+        }
+
+        .cg-load-more-btn:active {
+            transform: scale(0.97);
+        }
+
+        .cg-sentinel {
+            width: 100%;
+            height: 1px;
+        }
+
+        /* FAB + Subir fotos */
+        .cg-fab {
+            position: fixed;
+            right: 16px;
+            bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+            z-index: 50;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(145deg, var(--olivo-base) 0%, var(--olivo-oscuro) 100%);
+            color: #fff;
+            font-family: 'Lora', serif;
+            font-size: 0.94rem;
+            font-weight: 600;
+            padding: 14px 20px;
+            box-shadow: var(--shadow-fab);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+        }
+
+        .cg-fab:active {
+            transform: scale(0.95);
+        }
+
+        @media (min-width: 780px) {
+            .cg-fab {
+                right: max(20px, calc(50% - 340px));
+            }
+        }
+
+        /* Bottom Sheet / Dialog de Subida */
+        dialog.cg-sheet {
+            width: 100%;
+            max-width: 520px;
+            margin: auto auto 0 auto;
+            padding: 0;
+            border: none;
+            border-radius: 24px 24px 0 0;
+            background: var(--superficie);
+            color: var(--texto);
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.2);
+            max-height: 92dvh;
+            overflow: hidden;
+        }
+
+        dialog.cg-sheet::backdrop {
+            background: rgba(31, 33, 24, 0.56);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        dialog.cg-sheet[open] {
+            display: flex;
+            flex-direction: column;
+            animation: cgSheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes cgSheetUp {
+            from { transform: translateY(32px); opacity: 0.4; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @media (min-width: 600px) {
+            dialog.cg-sheet {
+                margin: auto;
+                border-radius: 24px;
+            }
+        }
+
+        .cg-sheet-handle {
+            width: 40px;
+            height: 4px;
+            border-radius: 999px;
+            background: #d8d5cc;
+            margin: 10px auto 0;
+            flex-shrink: 0;
+        }
+
+        @media (min-width: 600px) {
+            .cg-sheet-handle { display: none; }
+        }
+
+        .cg-sheet-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 18px 10px;
+            border-bottom: 1px solid var(--olivo-borde);
+            flex-shrink: 0;
+        }
+
+        .cg-sheet-title {
+            margin: 0;
+            font-family: 'Bodoni Moda', Georgia, serif;
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--olivo-base);
+        }
+
+        .cg-sheet-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: var(--olivo-suave);
+            color: var(--olivo-oscuro);
+            font-size: 1.4rem;
+            line-height: 1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cg-sheet-close:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .cg-sheet-body {
+            padding: 16px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .cg-field-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 6px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            color: var(--texto-suave);
+        }
+
+        .cg-field-hint {
+            font-weight: 400;
+            font-style: italic;
+            text-transform: none;
+            letter-spacing: 0;
+            font-size: 0.76rem;
+        }
+
+        .cg-input {
+            width: 100%;
+            /* >= 16px para evitar auto-zoom de iOS Safari */
+            font-size: 16px;
+            font-family: 'Lora', Georgia, serif;
+            color: var(--texto);
+            background: var(--crema-fondo);
+            border: 1.5px solid #dfdCD3;
+            border-radius: 12px;
+            padding: 12px 14px;
+            outline: none;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+
+        .cg-input:focus {
+            border-color: var(--olivo-base);
+            background: #fff;
+        }
+
+        .cg-picker-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 14px 16px;
+            border: 1.8px dashed var(--olivo-acento);
+            border-radius: 14px;
+            background: var(--olivo-suave);
+            color: var(--olivo-oscuro);
+            font-family: 'Lora', serif;
+            font-size: 0.94rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .cg-picker-btn:active {
+            background: #e7ebdc;
+        }
+
+        .cg-picker-btn.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        /* Previews grid */
+        .cg-previews {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .cg-preview-item {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #eceae2;
+            border: 1px solid var(--olivo-borde);
+        }
+
+        .cg-preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .cg-preview-remove {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(20, 20, 18, 0.72);
+            color: #fff;
+            font-size: 1rem;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+        }
+
+        .cg-preview-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 1;
+        }
+
+        .cg-preview-overlay.done {
+            background: rgba(42, 110, 63, 0.62);
+        }
+
+        .cg-preview-overlay.error {
+            background: rgba(180, 35, 54, 0.68);
+        }
+
+        .cg-alert {
+            padding: 10px 13px;
+            border-radius: 11px;
+            font-size: 0.84rem;
+            line-height: 1.4;
+            display: none;
+        }
+
+        .cg-alert.error {
+            display: block;
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 1px solid rgba(180, 35, 54, 0.22);
+        }
+
+        .cg-alert.success {
+            display: block;
+            background: var(--success-bg);
+            color: var(--success);
+            border: 1px solid rgba(42, 110, 63, 0.22);
+        }
+
+        .cg-progress-wrap {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .cg-progress-wrap.active {
+            display: flex;
+        }
+
+        .cg-progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e9e6dc;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .cg-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--olivo-base), var(--olivo-acento));
+            border-radius: 999px;
+            transition: width 0.25s ease;
+        }
+
+        .cg-progress-text {
+            margin: 0;
+            font-size: 0.82rem;
+            color: var(--texto-suave);
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .cg-submit-btn {
+            width: 100%;
+            border: none;
+            border-radius: 14px;
+            padding: 15px;
+            background: linear-gradient(145deg, var(--olivo-base) 0%, var(--olivo-oscuro) 100%);
+            color: #fff;
+            font-family: 'Lora', serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 8px 20px -6px rgba(82, 88, 47, 0.4);
+            transition: transform 0.15s ease, opacity 0.2s ease;
+        }
+
+        .cg-submit-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .cg-submit-btn:not(:disabled):active {
+            transform: scale(0.97);
+        }
+
+        /* Toast global */
+        .cg-toast {
+            position: fixed;
+            left: 50%;
+            bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+            transform: translateX(-50%) translateY(14px);
+            z-index: 90;
+            background: rgba(45, 48, 30, 0.94);
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 0.86rem;
+            font-weight: 500;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.26);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.22s ease;
+            max-width: calc(100vw - 32px);
+            text-align: center;
+        }
+
+        .cg-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Fancybox Z-index & contador de like */
+        .fancybox__container {
+            z-index: 99999 !important;
+        }
+
+        .cg-fb-like-count {
+            font-family: 'Lora', serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .cg-footer-note {
+            text-align: center;
+            padding: 20px 16px 10px;
+            font-size: 0.72rem;
+            color: var(--texto-suave);
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+    <header class="cg-header">
+        <div class="cg-header-inner">
+            <div class="cg-brand">
+                <img src="ImagenesWeb/Chicosgram_sinfondo.png" alt="Chicosgram" class="cg-brand-icon">
+                <div class="cg-brand-text">
+                    <div class="cg-brand-title-row">
+                        <h1 class="cg-title">Chicosgram</h1>
+                        <span class="cg-count-pill" id="cgPhotoCount">…</span>
+                    </div>
+                    <p class="cg-subtitle" id="cgSubtitle">Mariana &amp; Memo · Álbum en vivo</p>
+                </div>
+            </div>
+            <div class="lang-pill" role="group" aria-label="Language">
+                <button type="button" id="langBtnEs" class="active">ES</button>
+                <button type="button" id="langBtnEn">EN</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Aviso flotante suave de fotos nuevas -->
+    <div class="cg-new-pill-wrap" id="newPhotosWrap">
+        <button type="button" class="cg-new-pill" id="newPhotosBtn">↑ 0 fotos nuevas</button>
+    </div>
+
+    <main class="cg-main">
+        <div class="cg-controls">
+            <div class="cg-controls-top">
+                <div class="cg-view-toggle" role="tablist" aria-label="View mode">
+                    <button type="button" class="cg-view-btn active" id="viewGridBtn" role="tab" aria-selected="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                        <span id="viewGridLabel">Grid</span>
+                    </button>
+                    <button type="button" class="cg-view-btn" id="viewFeedBtn" role="tab" aria-selected="false">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line></svg>
+                        <span id="viewFeedLabel">Feed</span>
+                    </button>
+                </div>
+
+                <button type="button" class="cg-refresh-btn" id="refreshBtn" aria-label="Actualizar" title="Actualizar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                </button>
+            </div>
+
+            <div class="cg-filters" id="filtersBar">
+                <button type="button" class="cg-chip active" data-filter="all" id="chipAll">Todas</button>
+                <button type="button" class="cg-chip" data-filter="popular" id="chipPopular" style="display:none;">Populares ❤️</button>
+                <button type="button" class="cg-chip" data-filter="mine" id="chipMine">Mis fotos</button>
+                <div class="cg-author-select-wrap">
+                    <select id="authorFilterSelect" class="cg-author-select" aria-label="Filtrar por Paparazzi">
+                        <option value="">Paparazzi…</option>
+                    </select>
+                    <svg class="cg-author-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+            </div>
+        </div>
+
+        <section id="galleryContainer" aria-live="polite"></section>
+
+        <div class="cg-load-more" id="loadMoreWrap" style="display:none;">
+            <button type="button" class="cg-load-more-btn" id="loadMoreBtn">Cargar más fotos</button>
+        </div>
+        <div class="cg-sentinel" id="scrollSentinel" aria-hidden="true"></div>
+
+        <footer class="cg-footer-note" id="footerNote">Hecho con ♡ por Mariana &amp; Memo</footer>
+    </main>
+
+    <!-- FAB Subir fotos -->
+    <button type="button" class="cg-fab" id="openUploadBtn" aria-label="Subir fotos">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        <span id="fabLabel">Subir fotos</span>
+    </button>
+
+    <!-- Bottom Sheet / Modal Nativo de Subida -->
+    <dialog class="cg-sheet" id="uploadDialog" aria-labelledby="uploadDialogTitle">
+        <div class="cg-sheet-handle" aria-hidden="true"></div>
+        <div class="cg-sheet-header">
+            <h2 class="cg-sheet-title" id="uploadDialogTitle">Subir a Chicosgram</h2>
+            <button type="button" class="cg-sheet-close" id="closeUploadBtn" aria-label="Cerrar">&times;</button>
+        </div>
+
+        <div class="cg-sheet-body">
+            <div>
+                <label class="cg-field-label" for="cgGuestName">
+                    <span id="nameLabelText">Nombre del Paparazzi</span>
+                    <span class="cg-field-hint" id="nameSavedHint"></span>
+                </label>
+                <input type="text" id="cgGuestName" class="cg-input" maxlength="50" autocomplete="name" placeholder="Ej. Sofía y Luis">
+            </div>
+
+            <div>
+                <div class="cg-field-label">
+                    <span id="photosLabelText">Tus mejores tomas</span>
+                    <span class="cg-field-hint" id="photosLimitHint">Hasta 10 por turno</span>
+                </div>
+                <input type="file" id="cgFileInput" multiple accept="image/*" style="display:none;">
+                <label for="cgFileInput" class="cg-picker-btn" id="cgPickerLabel">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                    <span id="pickerBtnText">Elegir fotos de mi galería</span>
+                </label>
+            </div>
+
+            <div class="cg-previews" id="previewsGrid" style="display:none;"></div>
+
+            <div class="cg-alert" id="uploadAlert" role="alert"></div>
+
+            <div class="cg-progress-wrap" id="progressWrap">
+                <div class="cg-progress-bar">
+                    <div class="cg-progress-fill" id="progressFill"></div>
+                </div>
+                <p class="cg-progress-text" id="progressText"></p>
+            </div>
+
+            <button type="button" class="cg-submit-btn" id="uploadSubmitBtn">Publicar en Chicosgram</button>
+        </div>
+    </dialog>
+
+    <div class="cg-toast" id="cgToast" role="status" aria-live="polite"></div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            "use strict";
+
+            const Core = window.ChicosgramCore;
+            if (!Core) {
+                console.error("ChicosgramCore no cargó correctamente.");
+                return;
+            }
+
+            const PAGE_SIZE = 24;
+            const POLL_INTERVAL_MS = 45000;
+
+            // Textos bilingües
+            const I18N = {
+                es: {
+                    subtitle: "Mariana & Memo · Álbum en vivo",
+                    photosCount: n => n === 1 ? "1 foto" : `${n} fotos`,
+                    grid: "Grid",
+                    feed: "Feed",
+                    refresh: "Actualizar galería",
+                    all: "Todas",
+                    popular: "Populares ❤️",
+                    mine: "Mis fotos",
+                    paparazziAll: "Paparazzi…",
+                    fab: "Subir fotos",
+                    dialogTitle: "Subir a Chicosgram",
+                    nameLabel: "Nombre del Paparazzi",
+                    namePlaceholder: "Ej. Sofía y Luis",
+                    nameSaved: "Guardado en tu cel",
+                    photosLabel: "Tus mejores tomas",
+                    photosLimit: "Hasta 10 por turno",
+                    pickBtn: "Elegir fotos de mi galería",
+                    pickMoreBtn: rem => `Agregar más fotos (te quedan ${rem})`,
+                    publishBtn: n => n > 0 ? `Publicar ${n} foto${n === 1 ? "" : "s"}` : "Publicar en Chicosgram",
+                    retryBtn: n => `Reintentar fallidas (${n})`,
+                    loading: "Cargando fotos…",
+                    loadErrorTitle: "Sin conexión por ahora",
+                    loadErrorText: "No pudimos cargar las fotos. Revisa tu señal e intenta de nuevo.",
+                    retryLoad: "Reintentar",
+                    emptyAllTitle: "¡Estrena Chicosgram!",
+                    emptyAllText: "Sé el primero en subir una foto de la boda y armar el álbum juntos.",
+                    emptyMineTitle: "Aún no encontramos tus fotos",
+                    emptyMineText: "Escribe tu nombre de Paparazzi y sube tu primera toma.",
+                    emptyAuthorTitle: "Sin fotos con este filtro",
+                    emptyAuthorText: "Prueba seleccionando 'Todas' para ver el álbum completo.",
+                    showAll: "Ver todas",
+                    uploadFirst: "Subir mi primera foto",
+                    loadMore: rem => `Cargar más fotos (${rem})`,
+                    saveShare: "Guardar / Compartir",
+                    savedToast: "Foto descargada ✓",
+                    shareError: "No se pudo guardar la foto",
+                    anonymous: "Invitado",
+                    missingName: "Escribe tu nombre de Paparazzi para firmar tus fotos.",
+                    missingPhotos: "Elige al menos una foto para publicar.",
+                    maxBatchNotice: "Máximo 10 fotos por turno para cuidar tu celular. Tomamos las primeras 10.",
+                    stageCompress: (i, t) => `Optimizando foto ${i} de ${t}…`,
+                    stageUpload: (i, t) => `Subiendo foto ${i} de ${t}…`,
+                    stageRetry: (i, t, a) => `Señal débil — reintentando foto ${i} de ${t} (${a}/3)…`,
+                    allSuccess: n => `¡Listo! Se publicaron ${n} foto${n === 1 ? "" : "s"} en Chicosgram.`,
+                    partialSuccess: (ok, fail) => `${ok} publicada${ok === 1 ? "" : "s"} ✓ · ${fail} falló${fail === 1 ? "" : "aron"} — revisa tu señal y pulsa reintentar.`,
+                    allFail: n => `No se pudo subir (${n}). Revisa tu señal y vuelve a intentarlo.`,
+                    newPhotosPill: n => n === 1 ? "↑ 1 foto nueva" : `↑ ${n} fotos nuevas`,
+                    footer: "Hecho con ♡ por Mariana & Memo"
+                },
+                en: {
+                    subtitle: "Mariana & Memo · Live album",
+                    photosCount: n => n === 1 ? "1 photo" : `${n} photos`,
+                    grid: "Grid",
+                    feed: "Feed",
+                    refresh: "Refresh gallery",
+                    all: "All",
+                    popular: "Top ❤️",
+                    mine: "My photos",
+                    paparazziAll: "Paparazzi…",
+                    fab: "Upload photos",
+                    dialogTitle: "Upload to Chicosgram",
+                    nameLabel: "Paparazzi Name",
+                    namePlaceholder: "E.g., Sophia & Ben",
+                    nameSaved: "Saved on your phone",
+                    photosLabel: "Your best shots",
+                    photosLimit: "Up to 10 per batch",
+                    pickBtn: "Choose photos from library",
+                    pickMoreBtn: rem => `Add more photos (${rem} left)`,
+                    publishBtn: n => n > 0 ? `Post ${n} photo${n === 1 ? "" : "s"}` : "Post to Chicosgram",
+                    retryBtn: n => `Retry failed (${n})`,
+                    loading: "Loading photos…",
+                    loadErrorTitle: "Connection hiccup",
+                    loadErrorText: "We couldn't load the album. Check your signal and try again.",
+                    retryLoad: "Try again",
+                    emptyAllTitle: "Start the wedding album!",
+                    emptyAllText: "Be the first to share a moment from today.",
+                    emptyMineTitle: "No photos from you yet",
+                    emptyMineText: "Enter your Paparazzi name and share your first shot.",
+                    emptyAuthorTitle: "No photos match this filter",
+                    emptyAuthorText: "Switch back to 'All' to see the full album.",
+                    showAll: "Show all",
+                    uploadFirst: "Upload my first photo",
+                    loadMore: rem => `Load more photos (${rem})`,
+                    saveShare: "Save / Share",
+                    savedToast: "Photo downloaded ✓",
+                    shareError: "Could not save photo",
+                    anonymous: "Guest",
+                    missingName: "Please enter your Paparazzi name first.",
+                    missingPhotos: "Select at least one photo to post.",
+                    maxBatchNotice: "Max 10 photos per batch to keep your phone fast. We kept the first 10.",
+                    stageCompress: (i, t) => `Optimizing photo ${i} of ${t}…`,
+                    stageUpload: (i, t) => `Uploading photo ${i} of ${t}…`,
+                    stageRetry: (i, t, a) => `Weak signal — retrying photo ${i} of ${t} (${a}/3)…`,
+                    allSuccess: n => `Awesome! ${n} photo${n === 1 ? "" : "s"} posted to Chicosgram.`,
+                    partialSuccess: (ok, fail) => `${ok} posted ✓ · ${fail} failed — check your signal and retry.`,
+                    allFail: n => `Upload failed (${n}). Check your signal and try again.`,
+                    newPhotosPill: n => n === 1 ? "↑ 1 new photo" : `↑ ${n} new photos`,
+                    footer: "Made with ♡ by Mariana & Memo"
+                }
+            };
+
+            // Detección de idioma inicial
+            function detectInitialLang() {
+                const params = new URLSearchParams(window.location.search);
+                const qp = (params.get("lang") || "").toLowerCase();
+                if (qp === "en" || qp === "es") return qp;
+                try {
+                    const saved = localStorage.getItem(Core.LS_KEYS.lang);
+                    if (saved === "en" || saved === "es") return saved;
+                } catch (e) {}
+                const nav = (navigator.language || "es").toLowerCase();
+                return nav.startsWith("en") ? "en" : "es";
+            }
+
+            // Estado
+            let lang = detectInitialLang();
+            let viewMode = "grid"; // "grid" | "feed"
+            let filterMode = "all"; // "all" | "popular" | "mine"
+            let selectedAuthorNorm = "";
+            let allPhotos = [];
+            let filteredPhotos = [];
+            let renderedCount = 0;
+            let latestSeenTimestamp = 0;
+            let pendingNewPhotos = [];
+            let isLoading = false;
+            let loadError = false;
+            let isUploading = false;
+            let queueItems = []; // { uid, file, previewUrl, status: 'pending'|'working'|'done'|'error' }
+            let toastTimer = null;
+            let observer = null;
+            let pollTimer = null;
+
+            // Referencias DOM
+            const $ = id => document.getElementById(id);
+            const containerEl = $("galleryContainer");
+            const loadMoreWrap = $("loadMoreWrap");
+            const loadMoreBtn = $("loadMoreBtn");
+            const sentinelEl = $("scrollSentinel");
+            const uploadDialog = $("uploadDialog");
+            const cgGuestName = $("cgGuestName");
+            const cgFileInput = $("cgFileInput");
+            const previewsGrid = $("previewsGrid");
+            const uploadAlert = $("uploadAlert");
+            const progressWrap = $("progressWrap");
+            const progressFill = $("progressFill");
+            const progressText = $("progressText");
+            const uploadSubmitBtn = $("uploadSubmitBtn");
+            const closeUploadBtn = $("closeUploadBtn");
+            const authorFilterSelect = $("authorFilterSelect");
+            const newPhotosWrap = $("newPhotosWrap");
+            const newPhotosBtn = $("newPhotosBtn");
+            const refreshBtn = $("refreshBtn");
+
+            //likes controller (Firebase RTDB aislado en /chicosgram/likes)
+            const likesCtrl = Core.createLikesController(() => {
+                syncLikesUI();
+            });
+
+            function t() {
+                return I18N[lang];
+            }
+
+            function showToast(msg) {
+                const el = $("cgToast");
+                el.textContent = msg;
+                el.classList.add("show");
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+            }
+
+            // ------------------------------------------------------------------
+            // Idioma y actualización de labels
+            // ------------------------------------------------------------------
+            function applyLanguage(newLang) {
+                lang = newLang === "en" ? "en" : "es";
+                document.documentElement.lang = lang;
+                try { localStorage.setItem(Core.LS_KEYS.lang, lang); } catch (e) {}
+
+                $("langBtnEs").classList.toggle("active", lang === "es");
+                $("langBtnEn").classList.toggle("active", lang === "en");
+
+                const s = t();
+                $("cgSubtitle").textContent = s.subtitle;
+                $("cgPhotoCount").textContent = s.photosCount(allPhotos.length);
+                $("viewGridLabel").textContent = s.grid;
+                $("viewFeedLabel").textContent = s.feed;
+                refreshBtn.title = s.refresh;
+                refreshBtn.setAttribute("aria-label", s.refresh);
+                $("chipAll").textContent = s.all;
+                $("chipPopular").textContent = s.popular;
+                $("chipMine").textContent = s.mine;
+                $("fabLabel").textContent = s.fab;
+                $("uploadDialogTitle").textContent = s.dialogTitle;
+                $("nameLabelText").textContent = s.nameLabel;
+                cgGuestName.placeholder = s.namePlaceholder;
+                $("nameSavedHint").textContent = cgGuestName.value.trim() ? s.nameSaved : "";
+                $("photosLabelText").textContent = s.photosLabel;
+                $("photosLimitHint").textContent = s.photosLimit;
+                $("footerNote").textContent = s.footer;
+
+                updateAuthorOptions();
+                updatePickerAndSubmitLabels();
+                if (pendingNewPhotos.length > 0) {
+                    newPhotosBtn.textContent = s.newPhotosPill(pendingNewPhotos.length);
+                }
+                if (!isLoading) renderGallery(false);
+            }
+
+            function syncLikesUI() {
+                const enabled = likesCtrl.isEnabled();
+                $("chipPopular").style.display = enabled ? "inline-flex" : "none";
+                if (!enabled && filterMode === "popular") {
+                    filterMode = "all";
+                    updateFilterChipState();
+                    applyFiltersAndRender(false);
+                    return;
+                }
+                // Actualizar badges en grid y botones en feed sin re-montar imágenes
+                if (viewMode === "grid") {
+                    containerEl.querySelectorAll(".cg-grid-item").forEach(el => {
+                        const id = el.dataset.id;
+                        const photo = allPhotos.find(p => p.id === id);
+                        if (!photo) return;
+                        const count = likesCtrl.getCount(photo);
+                        const liked = likesCtrl.isLiked(photo);
+                        let badge = el.querySelector(".cg-grid-like-badge");
+                        if (enabled && count > 0) {
+                            if (!badge) {
+                                badge = document.createElement("span");
+                                badge.className = "cg-grid-like-badge";
+                                el.appendChild(badge);
+                            }
+                            badge.classList.toggle("liked", liked);
+                            badge.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="${liked ? "#ff5a76" : "#fff"}" stroke="${liked ? "#ff5a76" : "#fff"}" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>${count}`;
+                        } else if (badge) {
+                            badge.remove();
+                        }
+                    });
+                } else {
+                    containerEl.querySelectorAll(".cg-post").forEach(card => {
+                        const id = card.dataset.id;
+                        const photo = allPhotos.find(p => p.id === id);
+                        if (!photo) return;
+                        const btn = card.querySelector(".cg-like-btn");
+                        if (!btn) return;
+                        btn.style.display = enabled ? "inline-flex" : "none";
+                        if (enabled) updateFeedLikeBtn(btn, photo);
+                    });
+                }
+            }
+
+            function updateFeedLikeBtn(btn, photo) {
+                const liked = likesCtrl.isLiked(photo);
+                const count = likesCtrl.getCount(photo);
+                btn.classList.toggle("liked", liked);
+                btn.setAttribute("aria-pressed", liked ? "true" : "false");
+                btn.innerHTML = `
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="${liked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                    <span>${count > 0 ? count : (lang === "en" ? "Like" : "Me gusta")}</span>
+                `;
+            }
+
+            // ------------------------------------------------------------------
+            // Carga y filtros de galería
+            // ------------------------------------------------------------------
+            function updateAuthorOptions() {
+                const counts = new Map();
+                allPhotos.forEach(p => {
+                    if (!p.authorNorm) return;
+                    if (!counts.has(p.authorNorm)) counts.set(p.authorNorm, { label: p.author, count: 0 });
+                    counts.get(p.authorNorm).count++;
+                });
+                const sorted = Array.from(counts.entries()).sort((a, b) => b[1].count - a[1].count || a[1].label.localeCompare(b[1].label));
+                const prev = selectedAuthorNorm;
+                authorFilterSelect.innerHTML = `<option value="">${Core.escapeHtml(t().paparazziAll)}</option>` +
+                    sorted.map(([norm, info]) => `<option value="${Core.escapeHtml(norm)}">${Core.escapeHtml(info.label)} (${info.count})</option>`).join("");
+                authorFilterSelect.value = sorted.some(([norm]) => norm === prev) ? prev : "";
+                selectedAuthorNorm = authorFilterSelect.value;
+                authorFilterSelect.classList.toggle("has-value", Boolean(selectedAuthorNorm));
+            }
+
+            function updateFilterChipState() {
+                document.querySelectorAll(".cg-chip").forEach(chip => {
+                    chip.classList.toggle("active", !selectedAuthorNorm && chip.dataset.filter === filterMode);
+                });
+                authorFilterSelect.classList.toggle("has-value", Boolean(selectedAuthorNorm));
+            }
+
+            function computeFilteredPhotos() {
+                let list = allPhotos.slice();
+                if (selectedAuthorNorm) {
+                    list = list.filter(p => p.authorNorm === selectedAuthorNorm);
+                } else if (filterMode === "mine") {
+                    const myNameNorm = Core.normalizeText(Core.getSavedPaparazziName());
+                    const myIds = new Set(Core.getMyUploadIds());
+                    list = list.filter(p => myIds.has(p.id) || (myNameNorm && p.authorNorm === myNameNorm));
+                } else if (filterMode === "popular" && likesCtrl.isEnabled()) {
+                    list.sort((a, b) => (likesCtrl.getCount(b) - likesCtrl.getCount(a)) || (b.timestamp - a.timestamp));
+                }
+                return list;
+            }
+
+            function applyFiltersAndRender(scrollTop) {
+                filteredPhotos = computeFilteredPhotos();
+                updateFilterChipState();
+                renderGallery(false);
+                if (scrollTop) window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+
+            async function loadGallery(silentCheck) {
+                if (silentCheck) {
+                    try {
+                        const fresh = await Core.fetchGalleryPhotos();
+                        if (!allPhotos.length) {
+                            allPhotos = fresh;
+                            latestSeenTimestamp = fresh.length ? fresh[0].timestamp : 0;
+                            $("cgPhotoCount").textContent = t().photosCount(allPhotos.length);
+                            updateAuthorOptions();
+                            applyFiltersAndRender(false);
+                            return;
+                        }
+                        const newer = fresh.filter(p => p.timestamp > latestSeenTimestamp);
+                        if (newer.length > 0) {
+                            pendingNewPhotos = fresh;
+                            newPhotosBtn.textContent = t().newPhotosPill(newer.length);
+                            newPhotosWrap.classList.add("visible");
+                        }
+                    } catch (e) {
+                        // Sondeo silencioso ignora errores temporales
+                    }
+                    return;
+                }
+
+                isLoading = true;
+                loadError = false;
+                refreshBtn.classList.add("spinning");
+                if (!allPhotos.length) {
+                    containerEl.innerHTML = `<div class="cg-grid">${Array.from({ length: 12 }).map(() => `<div class="cg-grid-item skeleton-loader-bg"></div>`).join("")}</div>`;
+                }
+
+                try {
+                    const photos = await Core.fetchGalleryPhotos();
+                    allPhotos = photos;
+                    latestSeenTimestamp = photos.length ? photos[0].timestamp : 0;
+                    pendingNewPhotos = [];
+                    newPhotosWrap.classList.remove("visible");
+                    $("cgPhotoCount").textContent = t().photosCount(allPhotos.length);
+                    updateAuthorOptions();
+                    filteredPhotos = computeFilteredPhotos();
+                    isLoading = false;
+                    renderGallery(false);
+                } catch (err) {
+                    console.error("Chicosgram load error:", err);
+                    isLoading = false;
+                    loadError = true;
+                    if (!allPhotos.length) renderGallery(false);
+                    else showToast(t().loadErrorTitle);
+                } finally {
+                    refreshBtn.classList.remove("spinning");
+                }
+            }
+
+            function renderGallery(append) {
+                if (loadError && !allPhotos.length) {
+                    loadMoreWrap.style.display = "none";
+                    containerEl.innerHTML = `
+                        <div class="cg-empty-state">
+                            <span class="cg-empty-icon">📡</span>
+                            <h2 class="cg-empty-title">${Core.escapeHtml(t().loadErrorTitle)}</h2>
+                            <p class="cg-empty-text">${Core.escapeHtml(t().loadErrorText)}</p>
+                            <button type="button" class="cg-empty-btn" id="retryLoadBtn">${Core.escapeHtml(t().retryLoad)}</button>
+                        </div>
+                    `;
+                    const rb = $("retryLoadBtn");
+                    if (rb) rb.addEventListener("click", () => loadGallery(false));
+                    return;
+                }
+
+                if (!filteredPhotos.length) {
+                    loadMoreWrap.style.display = "none";
+                    const isAll = !selectedAuthorNorm && filterMode === "all";
+                    const isMine = !selectedAuthorNorm && filterMode === "mine";
+                    const icon = isAll ? "📸" : (isMine ? "🕵️" : "🔍");
+                    const title = isAll ? t().emptyAllTitle : (isMine ? t().emptyMineTitle : t().emptyAuthorTitle);
+                    const text = isAll ? t().emptyAllText : (isMine ? t().emptyMineText : t().emptyAuthorText);
+                    const btnText = (isAll || isMine) ? t().uploadFirst : t().showAll;
+                    containerEl.innerHTML = `
+                        <div class="cg-empty-state">
+                            <span class="cg-empty-icon">${icon}</span>
+                            <h2 class="cg-empty-title">${Core.escapeHtml(title)}</h2>
+                            <p class="cg-empty-text">${Core.escapeHtml(text)}</p>
+                            <button type="button" class="cg-empty-btn" id="emptyActionBtn">${Core.escapeHtml(btnText)}</button>
+                        </div>
+                    `;
+                    const eb = $("emptyActionBtn");
+                    if (eb) {
+                        eb.addEventListener("click", () => {
+                            if (isAll || isMine) openUploadDialog();
+                            else {
+                                filterMode = "all";
+                                selectedAuthorNorm = "";
+                                authorFilterSelect.value = "";
+                                applyFiltersAndRender(false);
+                            }
+                        });
+                    }
+                    return;
+                }
+
+                let wrapper = containerEl.querySelector(viewMode === "grid" ? ".cg-grid" : ".cg-feed");
+                if (!append || !wrapper) {
+                    containerEl.innerHTML = "";
+                    wrapper = document.createElement("div");
+                    wrapper.className = viewMode === "grid" ? "cg-grid" : "cg-feed";
+                    containerEl.appendChild(wrapper);
+                    renderedCount = 0;
+                }
+
+                const slice = filteredPhotos.slice(renderedCount, renderedCount + PAGE_SIZE);
+                const startIdxOffset = renderedCount;
+                const frag = document.createDocumentFragment();
+                const likesEnabled = likesCtrl.isEnabled();
+
+                slice.forEach((photo, localIdx) => {
+                    const globalIdx = startIdxOffset + localIdx;
+                    if (viewMode === "grid") {
+                        frag.appendChild(createGridItem(photo, globalIdx, likesEnabled));
+                    } else {
+                        frag.appendChild(createFeedPost(photo, globalIdx, likesEnabled));
+                    }
+                });
+
+                wrapper.appendChild(frag);
+                renderedCount += slice.length;
+
+                const remaining = filteredPhotos.length - renderedCount;
+                if (remaining > 0) {
+                    loadMoreWrap.style.display = "block";
+                    loadMoreBtn.textContent = t().loadMore(remaining);
+                } else {
+                    loadMoreWrap.style.display = "none";
+                }
+            }
+
+            function createGridItem(photo, globalIdx, likesEnabled) {
+                const cell = document.createElement("div");
+                cell.className = "cg-grid-item skeleton-loader-bg";
+                cell.dataset.id = photo.id;
+                cell.setAttribute("role", "button");
+                cell.setAttribute("tabindex", "0");
+                cell.setAttribute("aria-label", photo.author ? `${t().anonymous}: ${photo.author}` : "Foto");
+
+                const img = document.createElement("img");
+                img.src = photo.thumbUrl;
+                img.alt = photo.author ? `Foto de ${photo.author}` : "Foto de la boda";
+                img.loading = "lazy";
+                img.decoding = "async";
+                img.addEventListener("load", () => {
+                    img.classList.add("loaded");
+                    cell.classList.remove("skeleton-loader-bg");
+                });
+                img.addEventListener("error", () => {
+                    cell.classList.remove("skeleton-loader-bg");
+                    img.classList.add("loaded");
+                });
+                cell.appendChild(img);
+
+                if (likesEnabled) {
+                    const count = likesCtrl.getCount(photo);
+                    if (count > 0) {
+                        const liked = likesCtrl.isLiked(photo);
+                        const badge = document.createElement("span");
+                        badge.className = "cg-grid-like-badge" + (liked ? " liked" : "");
+                        badge.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="${liked ? "#ff5a76" : "#fff"}" stroke="${liked ? "#ff5a76" : "#fff"}" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>${count}`;
+                        cell.appendChild(badge);
+                    }
+                }
+
+                const open = () => Core.openLightboxForPhotos(filteredPhotos, globalIdx, {
+                    lang,
+                    likesController: likesCtrl,
+                    onToast: showToast
+                });
+                cell.addEventListener("click", open);
+                cell.addEventListener("keydown", e => {
+                    if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        open();
+                    }
+                });
+                return cell;
+            }
+
+            function createFeedPost(photo, globalIdx, likesEnabled) {
+                const authorDisplay = photo.author || t().anonymous;
+                const initial = authorDisplay.charAt(0).toUpperCase() || "♡";
+                const relTime = Core.formatRelativeTime(photo.timestamp, lang);
+
+                const card = document.createElement("article");
+                card.className = "cg-post";
+                card.dataset.id = photo.id;
+
+                const header = document.createElement("div");
+                header.className = "cg-post-header";
+                header.innerHTML = `
+                    <div class="cg-post-author">
+                        <div class="cg-avatar" aria-hidden="true">${Core.escapeHtml(initial)}</div>
+                        <div class="cg-author-meta">
+                            <p class="cg-author-name">${Core.escapeHtml(authorDisplay)}</p>
+                            ${relTime ? `<p class="cg-post-time">${Core.escapeHtml(relTime)}</p>` : ""}
+                        </div>
+                    </div>
+                `;
+                card.appendChild(header);
+
+                const media = document.createElement("div");
+                media.className = "cg-post-media skeleton-loader-bg";
+
+                const img = document.createElement("img");
+                img.src = photo.thumbUrl;
+                img.alt = photo.author ? `Foto de ${photo.author}` : "Foto de la boda";
+                img.loading = "lazy";
+                img.decoding = "async";
+                img.addEventListener("load", () => {
+                    img.classList.add("loaded");
+                    media.classList.remove("skeleton-loader-bg");
+                });
+                img.addEventListener("error", () => {
+                    media.classList.remove("skeleton-loader-bg");
+                    img.classList.add("loaded");
+                });
+                media.appendChild(img);
+
+                const burst = document.createElement("div");
+                burst.className = "cg-heart-burst";
+                burst.innerHTML = `<svg viewBox="0 0 24 24" fill="#ffffff" stroke="none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
+                media.appendChild(burst);
+
+                // Doble tap = ❤️ (con forceState true) / Tap simple = Lightbox
+                let lastTap = 0;
+                let singleTapTimer = null;
+                media.addEventListener("click", () => {
+                    const now = Date.now();
+                    if (now - lastTap < 280 && likesCtrl.isEnabled()) {
+                        clearTimeout(singleTapTimer);
+                        burst.classList.remove("pop");
+                        void burst.offsetWidth;
+                        burst.classList.add("pop");
+                        likesCtrl.toggleLike(photo, true);
+                        lastTap = 0;
+                    } else {
+                        lastTap = now;
+                        singleTapTimer = setTimeout(() => {
+                            Core.openLightboxForPhotos(filteredPhotos, globalIdx, {
+                                lang,
+                                likesController: likesCtrl,
+                                onToast: showToast
+                            });
+                        }, likesCtrl.isEnabled() ? 240 : 0);
+                    }
+                });
+                card.appendChild(media);
+
+                const actions = document.createElement("div");
+                actions.className = "cg-post-actions";
+
+                const likeBtn = document.createElement("button");
+                likeBtn.type = "button";
+                likeBtn.className = "cg-action-btn cg-like-btn";
+                likeBtn.style.display = likesEnabled ? "inline-flex" : "none";
+                updateFeedLikeBtn(likeBtn, photo);
+                likeBtn.addEventListener("click", () => {
+                    likesCtrl.toggleLike(photo);
+                });
+                actions.appendChild(likeBtn);
+
+                const saveBtn = document.createElement("button");
+                saveBtn.type = "button";
+                saveBtn.className = "cg-action-btn save-btn";
+                saveBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg><span>${Core.escapeHtml(t().saveShare)}</span>`;
+                saveBtn.addEventListener("click", async () => {
+                    saveBtn.disabled = true;
+                    try {
+                        const res = await Core.saveOrSharePhoto(photo, lang);
+                        if (res && res.method === "download") showToast(t().savedToast);
+                    } catch (e) {
+                        showToast(t().shareError);
+                    } finally {
+                        saveBtn.disabled = false;
+                    }
+                });
+                actions.appendChild(saveBtn);
+
+                card.appendChild(actions);
+                return card;
+            }
+
+            // ------------------------------------------------------------------
+            // Modal / Bottom Sheet de Subida
+            // ------------------------------------------------------------------
+            function showUploadAlert(type, msg) {
+                if (!msg) {
+                    uploadAlert.className = "cg-alert";
+                    uploadAlert.textContent = "";
+                    return;
+                }
+                uploadAlert.className = `cg-alert ${type}`;
+                uploadAlert.textContent = msg;
+            }
+
+            function revokeQueuePreviews() {
+                queueItems.forEach(item => {
+                    if (item.previewUrl) {
+                        try { URL.revokeObjectURL(item.previewUrl); } catch (e) {}
+                    }
+                });
+            }
+
+            function updatePickerAndSubmitLabels() {
+                const s = t();
+                const rem = Math.max(0, Core.MAX_BATCH - queueItems.length);
+                const pickerLabel = $("cgPickerLabel");
+                if (queueItems.length === 0) {
+                    $("pickerBtnText").textContent = s.pickBtn;
+                    pickerLabel.classList.remove("disabled");
+                } else if (rem > 0) {
+                    $("pickerBtnText").textContent = s.pickMoreBtn(rem);
+                    pickerLabel.classList.remove("disabled");
+                } else {
+                    $("pickerBtnText").textContent = s.photosLimit;
+                    pickerLabel.classList.add("disabled");
+                }
+
+                const failedCount = queueItems.filter(it => it.status === "error").length;
+                if (failedCount > 0 && failedCount === queueItems.length) {
+                    uploadSubmitBtn.textContent = s.retryBtn(failedCount);
+                } else {
+                    uploadSubmitBtn.textContent = s.publishBtn(queueItems.length);
+                }
+            }
+
+            function renderPreviews() {
+                if (!queueItems.length) {
+                    previewsGrid.style.display = "none";
+                    previewsGrid.innerHTML = "";
+                    updatePickerAndSubmitLabels();
+                    return;
+                }
+
+                previewsGrid.style.display = "grid";
+                previewsGrid.innerHTML = "";
+
+                queueItems.forEach(item => {
+                    const box = document.createElement("div");
+                    box.className = "cg-preview-item";
+                    const img = document.createElement("img");
+                    img.src = item.previewUrl;
+                    img.alt = item.file.name;
+                    box.appendChild(img);
+
+                    if (item.status === "working" || item.status === "done" || item.status === "error") {
+                        const ov = document.createElement("div");
+                        ov.className = "cg-preview-overlay" + (item.status === "done" ? " done" : item.status === "error" ? " error" : "");
+                        ov.textContent = item.status === "working" ? "⏳" : item.status === "done" ? "✓" : "!";
+                        box.appendChild(ov);
+                    }
+
+                    if (!isUploading) {
+                        const rm = document.createElement("button");
+                        rm.type = "button";
+                        rm.className = "cg-preview-remove";
+                        rm.innerHTML = "&times;";
+                        rm.setAttribute("aria-label", "Remove");
+                        rm.addEventListener("click", () => {
+                            try { URL.revokeObjectURL(item.previewUrl); } catch (e) {}
+                            queueItems = queueItems.filter(q => q.uid !== item.uid);
+                            showUploadAlert("", "");
+                            renderPreviews();
+                        });
+                        box.appendChild(rm);
+                    }
+
+                    previewsGrid.appendChild(box);
+                });
+
+                updatePickerAndSubmitLabels();
+            }
+
+            function openUploadDialog() {
+                showUploadAlert("", "");
+                progressWrap.classList.remove("active");
+                const savedName = Core.getSavedPaparazziName();
+                if (savedName && !cgGuestName.value.trim()) cgGuestName.value = savedName;
+                $("nameSavedHint").textContent = cgGuestName.value.trim() ? t().nameSaved : "";
+                updatePickerAndSubmitLabels();
+                if (typeof uploadDialog.showModal === "function") {
+                    if (!uploadDialog.open) uploadDialog.showModal();
+                } else {
+                    uploadDialog.setAttribute("open", "");
+                }
+            }
+
+            function closeUploadDialog() {
+                if (isUploading) return;
+                if (typeof uploadDialog.close === "function") uploadDialog.close();
+                else uploadDialog.removeAttribute("open");
+            }
+
+            function handleFilesSelected(fileList) {
+                const incoming = Array.from(fileList || []).filter(f => f && (!f.type || f.type.startsWith("image/")));
+                cgFileInput.value = "";
+                if (!incoming.length) return;
+
+                showUploadAlert("", "");
+                const spaceLeft = Core.MAX_BATCH - queueItems.length;
+                if (spaceLeft <= 0) {
+                    showUploadAlert("error", t().maxBatchNotice);
+                    return;
+                }
+
+                const accepted = incoming.slice(0, spaceLeft);
+                if (incoming.length > spaceLeft) {
+                    showUploadAlert("error", t().maxBatchNotice);
+                }
+
+                accepted.forEach(file => {
+                    queueItems.push({
+                        uid: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                        file,
+                        previewUrl: URL.createObjectURL(file),
+                        status: "pending"
+                    });
+                });
+
+                renderPreviews();
+            }
+
+            async function handleUploadSubmit() {
+                if (isUploading) return;
+                const guestName = cgGuestName.value.trim();
+                if (!guestName) {
+                    showUploadAlert("error", t().missingName);
+                    cgGuestName.focus();
+                    return;
+                }
+                if (!queueItems.length) {
+                    showUploadAlert("error", t().missingPhotos);
+                    return;
+                }
+
+                Core.setSavedPaparazziName(guestName);
+                $("nameSavedHint").textContent = t().nameSaved;
+
+                isUploading = true;
+                uploadSubmitBtn.disabled = true;
+                closeUploadBtn.disabled = true;
+                cgGuestName.disabled = true;
+                showUploadAlert("", "");
+                progressWrap.classList.add("active");
+                progressFill.style.width = "4%";
+
+                const total = queueItems.length;
+                queueItems.forEach(it => { it.status = "pending"; });
+                renderPreviews();
+
+                const result = await Core.uploadBatch(queueItems, guestName, {
+                    onItemStart: (entry, idx) => {
+                        entry.status = "working";
+                        renderPreviews();
+                        progressText.textContent = t().stageCompress(idx + 1, total);
+                        progressFill.style.width = `${Math.round((idx / total) * 100) + 5}%`;
+                    },
+                    onItemStage: (entry, idx, _t, stage, attempt) => {
+                        if (stage === "compressing") progressText.textContent = t().stageCompress(idx + 1, total);
+                        else if (stage === "uploading") progressText.textContent = t().stageUpload(idx + 1, total);
+                        else if (stage === "retrying") progressText.textContent = t().stageRetry(idx + 1, total, attempt);
+                    },
+                    onItemDone: (entry, idx) => {
+                        entry.status = "done";
+                        renderPreviews();
+                        progressFill.style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
+                    },
+                    onItemError: (entry, idx) => {
+                        entry.status = "error";
+                        renderPreviews();
+                        progressFill.style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
+                    }
+                });
+
+                isUploading = false;
+                uploadSubmitBtn.disabled = false;
+                closeUploadBtn.disabled = false;
+                cgGuestName.disabled = false;
+
+                // Limpiar solo los subidos exitosamente; conservar fallidos para reintentar
+                result.uploadedItems.forEach(item => {
+                    if (item.previewUrl) {
+                        try { URL.revokeObjectURL(item.previewUrl); } catch (e) {}
+                    }
+                });
+                queueItems = result.failedItems;
+                renderPreviews();
+
+                if (result.uploadedCount > 0 && result.failedItems.length === 0) {
+                    progressFill.style.width = "100%";
+                    showUploadAlert("success", t().allSuccess(result.uploadedCount));
+                    if (typeof window.confetti === "function") {
+                        window.confetti({
+                            particleCount: 48,
+                            spread: 60,
+                            origin: { y: 0.72 },
+                            colors: ["#52582f", "#a3ad73", "#d4af37", "#f3e8c8"]
+                        });
+                    }
+                    showToast(t().allSuccess(result.uploadedCount));
+                    setTimeout(async () => {
+                        progressWrap.classList.remove("active");
+                        closeUploadDialog();
+                        await loadGallery(false);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                    }, 900);
+                } else if (result.uploadedCount > 0 && result.failedItems.length > 0) {
+                    showUploadAlert("error", t().partialSuccess(result.uploadedCount, result.failedItems.length));
+                    await loadGallery(false);
+                } else {
+                    showUploadAlert("error", t().allFail(result.failedItems.length));
+                }
+            }
+
+            // ------------------------------------------------------------------
+            // Eventos & Ciclo de vida
+            // ------------------------------------------------------------------
+            function bindEvents() {
+                $("langBtnEs").addEventListener("click", () => applyLanguage("es"));
+                $("langBtnEn").addEventListener("click", () => applyLanguage("en"));
+
+                $("viewGridBtn").addEventListener("click", () => {
+                    if (viewMode === "grid") return;
+                    viewMode = "grid";
+                    $("viewGridBtn").classList.add("active");
+                    $("viewGridBtn").setAttribute("aria-selected", "true");
+                    $("viewFeedBtn").classList.remove("active");
+                    $("viewFeedBtn").setAttribute("aria-selected", "false");
+                    renderGallery(false);
+                });
+
+                $("viewFeedBtn").addEventListener("click", () => {
+                    if (viewMode === "feed") return;
+                    viewMode = "feed";
+                    $("viewFeedBtn").classList.add("active");
+                    $("viewFeedBtn").setAttribute("aria-selected", "true");
+                    $("viewGridBtn").classList.remove("active");
+                    $("viewGridBtn").setAttribute("aria-selected", "false");
+                    renderGallery(false);
+                });
+
+                refreshBtn.addEventListener("click", () => loadGallery(false));
+
+                document.querySelectorAll(".cg-chip").forEach(chip => {
+                    chip.addEventListener("click", () => {
+                        filterMode = chip.dataset.filter || "all";
+                        selectedAuthorNorm = "";
+                        authorFilterSelect.value = "";
+                        applyFiltersAndRender(false);
+                    });
+                });
+
+                authorFilterSelect.addEventListener("change", () => {
+                    selectedAuthorNorm = authorFilterSelect.value;
+                    if (!selectedAuthorNorm && !filterMode) filterMode = "all";
+                    applyFiltersAndRender(false);
+                });
+
+                newPhotosBtn.addEventListener("click", () => {
+                    if (pendingNewPhotos.length) {
+                        allPhotos = pendingNewPhotos;
+                        latestSeenTimestamp = allPhotos.length ? allPhotos[0].timestamp : 0;
+                        pendingNewPhotos = [];
+                        newPhotosWrap.classList.remove("visible");
+                        $("cgPhotoCount").textContent = t().photosCount(allPhotos.length);
+                        updateAuthorOptions();
+                        applyFiltersAndRender(true);
+                    } else {
+                        loadGallery(false);
+                    }
+                });
+
+                loadMoreBtn.addEventListener("click", () => renderGallery(true));
+
+                $("openUploadBtn").addEventListener("click", openUploadDialog);
+                closeUploadBtn.addEventListener("click", closeUploadDialog);
+                uploadDialog.addEventListener("click", e => {
+                    if (e.target === uploadDialog && !isUploading) closeUploadDialog();
+                });
+                uploadDialog.addEventListener("cancel", e => {
+                    if (isUploading) e.preventDefault();
+                });
+
+                cgFileInput.addEventListener("change", () => handleFilesSelected(cgFileInput.files));
+                uploadSubmitBtn.addEventListener("click", handleUploadSubmit);
+                cgGuestName.addEventListener("input", () => {
+                    const v = cgGuestName.value.trim();
+                    $("nameSavedHint").textContent = v ? t().nameSaved : "";
+                });
+
+                // Scroll infinito con IntersectionObserver
+                if ("IntersectionObserver" in window) {
+                    observer = new IntersectionObserver(entries => {
+                        entries.forEach(entry => {
+                            if (entry.isIntersecting && !isLoading && renderedCount < filteredPhotos.length) {
+                                renderGallery(true);
+                            }
+                        });
+                    }, { rootMargin: "420px 0px" });
+                    observer.observe(sentinelEl);
+                }
+
+                // Polling ligero de fotos nuevas solo con pestaña visible
+                pollTimer = setInterval(() => {
+                    if (document.visibilityState === "visible" && !uploadDialog.open && !isUploading) {
+                        loadGallery(true);
+                    }
+                }, POLL_INTERVAL_MS);
+
+                document.addEventListener("visibilitychange", () => {
+                    if (document.visibilityState === "visible" && !uploadDialog.open && !isUploading) {
+                        loadGallery(true);
+                    }
+                });
+
+                window.addEventListener("beforeunload", () => {
+                    revokeQueuePreviews();
+                    if (pollTimer) clearInterval(pollTimer);
+                    likesCtrl.destroy();
+                });
+            }
+
+            // Init
+            cgGuestName.value = Core.getSavedPaparazziName();
+            applyLanguage(lang);
+            bindEvents();
+            loadGallery(false);
+        });
+    </script>
+</body>
+</html>

@@ -17,7 +17,7 @@ Este documento contiene la arquitectura completa, estado actual, historial de de
 - **Base de Datos Firebase Realtime Database:**
   `https://boda-los-chicos-default-rtdb.firebaseio.com/`
   *Maneja puntajes de los minijuegos, ChiCoins, tiempos de juego y el Leaderboard en tiempo real.*
-- **Versión de Cache-Buster Actual:** `js/index.js?v=39.0`, `js/hostess.js?v=1.0`, `js/juegos.js?v=62.0`, `js/admin.js?v=26.0`, `sw.js` (`boda-cache-v2`), favicons e imágenes clave en `v=29.0`, miniaturas de tienda en `v=25.0`.
+- **Versión de Cache-Buster Actual:** `js/index.js?v=40.0`, `js/chicosgram-core.js?v=1.0`, `js/hostess.js?v=1.0`, `js/juegos.js?v=62.0`, `js/admin.js?v=26.0`, `sw.js` (`boda-cache-v2`), favicons e imágenes clave en `v=29.0`, miniaturas de tienda en `v=25.0`.
 
 ---
 
@@ -31,6 +31,7 @@ Este documento contiene la arquitectura completa, estado actual, historial de de
 | `admin.html` & `js/admin.js` | Panel administrativo protegido por contraseña para monitoreo de jugadores, ajuste manual de monedas, canjes de premios físicos y gestión de base de datos. |
 | `pase.html` | Pase digital independiente con código QR (`qrcodejs`), nombre de la invitación e integrantes (bilingüe ES/EN, sin mostrar número de mesa ni datos sensibles). |
 | `hostess-viernes.html`, `hostess-sabado.html` & `js/hostess.js` | Herramienta de check-in en tiempo real para hostess (PIN `trapiche`), dos enlaces separados por día, escáner QR (`html5-qrcode`), buscador instantáneo, vista principal limpia y pestaña aparte de Estatus/Notas. |
+| `chicosgram.html` & `js/chicosgram-core.js` | Página independiente pública y móvil de Chicosgram (`/chicosgram`, acceso por QR sin enlace de vuelta a la invitación) + motor compartido usado también por el bloque embebido en `index.html` y `en/index.html`. |
 | `worker/` & `TODO_STRIPE.md` | Código y especificación técnica archivada del Cloudflare Worker para Stripe. |
 
 ---
@@ -347,7 +348,28 @@ Al ingresar con enlace personalizado, Google Sheets tarda 1.5 - 2 segundos en re
 
 ---
 
-## 17. Temas Pendientes para Futuras Sesiones
+## 17. Chicosgram Independiente (`/chicosgram`), Core Compartido e Imprimibles QR (Diciembre 2026)
+
+1. **Módulo Compartido (`js/chicosgram-core.js?v=1.0`):**
+   - Centraliza toda la lógica de Chicosgram para `chicosgram.html`, `index.html` y `en/index.html` (`js/index.js?v=40.0`), manteniendo el mismo pool de Cloudflare R2 (`https://bodadeloschicos-fotos.memoge55.workers.dev`, `/api/upload` y `/api/fotos`).
+   - **Endurecimiento iOS Safari / HEIC / 48 MP:**
+     - Detección real de soporte WebP en canvas (`canvas.toDataURL("image/webp")`); en iOS o navegadores sin WebP real comprime a `image/jpeg` (`maxWidthOrHeight: 1080`, `maxSizeMB: 0.3`, `initialQuality: 0.82`) empatando estrictamente MIME y extensión (`.jpg` vs `.webp`).
+     - Compresión secuencial con fallback automático de Web Worker → hilo principal → canvas nativo (`createImageBitmap` / `HTMLImageElement` + `revokeObjectURL`).
+     - Reintentos automáticos (hasta 3 intentos con backoff y timeout de 45 s por intento) ante señal débil y recuperación parcial conservando únicamente las fotos fallidas para reintentar.
+     - Botón de guardar/compartir usando Web Share API (`navigator.share({ files })`) en móvil (guardar directo al Carrete en iPhone) con fallback de descarga en desktop.
+   - **Fancybox v5 compartido:** conserva `Images: { zoom: false }`, `Panzoom: { touch: false }`, `showClass/hideClass` suaves, cierre con botón Atrás (`popstate`), swipe horizontal y controles de Like + Guardar/Compartir.
+2. **Página Pública Independiente (`chicosgram.html` → `/chicosgram`):**
+   - 100% mobile-first (`viewport-fit=cover`, `100dvh`, `env(safe-area-inset-*)`, inputs/selects con `font-size: 16px` para evitar auto-zoom en iOS).
+   - Bilingüe **ES | EN** en el header (un solo QR), toggle **Grid 3×3 ↔ Feed vertical**, filtros (**Todas**, **Populares ❤️**, **Mis fotos**, selector **Por Paparazzi** con conteo), aviso suave flotante de fotos nuevas (polling cada 45 s con pestaña visible), carga progresiva de 24 fotos por lote (`loading="lazy"`, `decoding="async"`, `IntersectionObserver` + botón respaldo) y bottom sheet nativo `<dialog>` con previews y recuperación parcial.
+   - **Likes en tiempo real (Firebase RTDB):** nodo aislado `/chicosgram/likes/{photoKey}/{deviceId}: true` usando `deviceId` anónimo en `localStorage` (`bodachicos_cg_uid`, 1 like por celular con toggle ❤️/🤍 y doble tap en Feed). Si las reglas aún devuelven `PERMISSION_DENIED`, desactiva likes suavemente sin afectar la galería.
+   - En `index.html` y `en/index.html`: se añadió únicamente botón discreto **de ida** hacia `/chicosgram` (sin camino de vuelta desde `/chicosgram` para no depender de `?p=`), `font-size >= 16px` en `#cgGuestName`, `.skeleton-loader-bg` y paginación progresiva (`#cgLoadMoreWrap`).
+3. **Imprimibles QR locales (fuera del repo web, en `../Imprimibles_Chicosgram/`):**
+   - Códigos QR vectoriales (`qr_chicosgram_olivo.svg`, `qr_chicosgram_negro.svg`) y PNG 2000×2000 px verificados con Apple Vision apuntando a `https://bodadeloschicos.com/chicosgram`.
+   - Plantillas HTML + PDF listos para imprenta: tarjeta de mesa 4×6" (*Misión Paparazzi*), hoja tamaño Carta con 4 tarjetas y guías de corte, y póster tamaño Carta para baños (*¿Retoque rápido? ¡Presume ese look!*).
+
+---
+
+## 18. Temas Pendientes para Futuras Sesiones
 
 1. **Publicar Apps Script v3.0 y Validar en Vivo:**
    - Una vez publicada la v3.0, validar `?id=chicos`, `?id=oso`, `?action=hostessList&key=trapiche` y un check-in de prueba en `/checkin_sandbox/`.
