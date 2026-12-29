@@ -805,7 +805,19 @@
 
     function exportCsv() {
         const dayGuests = getDayGuests();
-        const header = ["GuestID", "ID_Party", "Nombre_Invitacion", "Nombre", "Mesa", "Estatus_RSVP", "Llego", "Hora_Llegada", "Estacion", "Alergias", "Celebracion"];
+        const header = [
+            "GuestID",
+            "ID_Party",
+            "Nombre_Invitacion",
+            "Nombre",
+            ...(CFG.showTables ? ["Mesa"] : []),
+            "Estatus_RSVP",
+            "Llego",
+            "Hora_Llegada",
+            "Estacion",
+            "Alergias",
+            "Celebracion"
+        ];
         const csvEsc = (v) => `"${(v === undefined || v === null ? "" : String(v)).replace(/"/g, '""')}"`;
         const rows = [header.map(csvEsc).join(",")];
 
@@ -817,7 +829,7 @@
                 g.partyId,
                 g.nombreInvitacion,
                 g.nombre,
-                g.mesa || "",
+                ...(CFG.showTables ? [g.mesa || ""] : []),
                 getMemberRsvpStatus(g),
                 arrived ? "SI" : "NO",
                 arrived ? (rec.checkedInAt || "") : "",
