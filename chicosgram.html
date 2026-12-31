@@ -1131,7 +1131,7 @@
 
             <div class="cg-filters" id="filtersBar">
                 <button type="button" class="cg-chip active" data-filter="all" id="chipAll">Todas</button>
-                <button type="button" class="cg-chip" data-filter="popular" id="chipPopular" style="display:none;">Populares ❤️</button>
+                <button type="button" class="cg-chip" data-filter="popular" id="chipPopular" style="display:none;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg><span id="chipPopularLabel">Populares</span></button>
                 <button type="button" class="cg-chip" data-filter="mine" id="chipMine">Mis fotos</button>
                 <div class="cg-author-select-wrap">
                     <select id="authorFilterSelect" class="cg-author-select" aria-label="Filtrar por Paparazzi">
@@ -1226,7 +1226,7 @@
                     feed: "Feed",
                     refresh: "Actualizar galería",
                     all: "Todas",
-                    popular: "Populares ❤️",
+                    popular: "Populares",
                     mine: "Mis fotos",
                     paparazziAll: "Paparazzi…",
                     fab: "Subir fotos",
@@ -1276,7 +1276,7 @@
                     feed: "Feed",
                     refresh: "Refresh gallery",
                     all: "All",
-                    popular: "Top ❤️",
+                    popular: "Top",
                     mine: "My photos",
                     paparazziAll: "Paparazzi…",
                     fab: "Upload photos",
@@ -1409,7 +1409,7 @@
                 refreshBtn.title = s.refresh;
                 refreshBtn.setAttribute("aria-label", s.refresh);
                 $("chipAll").textContent = s.all;
-                $("chipPopular").textContent = s.popular;
+                $("chipPopularLabel").textContent = s.popular;
                 $("chipMine").textContent = s.mine;
                 $("fabLabel").textContent = s.fab;
                 $("uploadDialogTitle").textContent = s.dialogTitle;

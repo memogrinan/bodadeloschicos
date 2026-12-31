@@ -102,13 +102,13 @@
             <!-- CONTROLES HORIZONTALES EN UNA SOLA LÍNEA -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <button type="button" onclick="toggleStaffGuideModal()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-300/95 hover:bg-amber-200 text-[#2f3518] transition cursor-pointer shadow-xs">
-                    <span>📖</span> <span>Guía Staff</span>
+                    Guía Staff
                 </button>
                 <button id="envModeToggleBtn" onclick="toggleSandboxMode()" class="inline-flex items-center px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition cursor-pointer">
                     <span id="envModeToggleLabel">🟢 Producción</span>
                 </button>
                 <a id="goToArcadeLink" href="juegos.html" class="bg-white/15 hover:bg-white/25 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition">
-                    🎮 Arcade
+                    Arcade
                 </a>
             </div>
         </div>
@@ -130,23 +130,27 @@
             </div>
         </div>
 
-        <!-- BARRA HORIZONTAL DE INVENTARIO EN VIVO (CABE EN 1 FILA EN CELULAR) -->
-        <div class="bg-white border border-[#52582f]/15 rounded-2xl px-3.5 py-2.5 flex justify-between items-center gap-2 shadow-sm">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-[#f5f2ea] border border-[#52582f]/10 flex items-center justify-center text-lg shrink-0">📦</div>
-                <div class="flex items-baseline gap-1.5 flex-wrap">
+        <!-- BARRA HORIZONTAL DE INVENTARIO Y ACTIVIDADES EN VIVO -->
+        <div class="bg-white border border-[#52582f]/15 rounded-2xl px-3.5 py-2.5 shadow-sm">
+            <div class="flex justify-between items-center gap-2">
+                <div class="flex items-baseline gap-1.5 flex-wrap min-w-0">
                     <span class="text-xs font-bold text-gray-600">Disponibles:</span>
                     <span id="liveTotalItemsRemaining" class="font-monogram text-xl sm:text-2xl font-extrabold text-olivo-base leading-none">288</span>
                     <span id="liveTotalItemsInitial" class="text-[11px] text-gray-400 font-medium">/ 288 uds</span>
                     <span id="liveTotalInventoryValue" class="text-[10px] font-bold bg-[#52582f]/10 text-olivo-base px-2 py-0.5 rounded-full whitespace-nowrap">596,800 🪙</span>
                     <span id="lowStockAlertBadge" class="hidden text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 px-2 py-0.5 rounded-full">
-                        ⚠️ <span id="lowStockCount">0</span> agotados
+                        <span id="lowStockCount">0</span> agotados
                     </span>
                 </div>
+                <button onclick="toggleInventoryModal()" class="shrink-0 bg-[#52582f] hover:bg-opacity-90 active:scale-95 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs transition shadow-sm cursor-pointer">
+                    Inventario
+                </button>
             </div>
-            <button onclick="toggleInventoryModal()" class="shrink-0 bg-[#52582f] hover:bg-opacity-90 active:scale-95 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs transition shadow-sm flex items-center gap-1.5">
-                <span>📋</span> <span>Inventario</span>
-            </button>
+            <div class="border-t border-gray-100 pt-2 mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-gray-600">
+                <span class="bg-[#fcfaf7] border border-gray-200/80 px-2.5 py-0.5 rounded-full">Plinko: <strong id="livePlinkoPlayersCount" class="text-olivo-base font-monogram">0</strong></span>
+                <span class="bg-[#fcfaf7] border border-gray-200/80 px-2.5 py-0.5 rounded-full">Yahtzee: <strong id="liveYahtzeePlayersCount" class="text-olivo-base font-monogram">0</strong></span>
+                <span class="bg-[#fcfaf7] border border-gray-200/80 px-2.5 py-0.5 rounded-full">Canjes: <strong id="liveActiveRedemptionsCount" class="text-olivo-base font-monogram">0</strong></span>
+            </div>
         </div>
 
         <!-- BANNER COMPACTO DE MODO SANDBOX (OCULTO EN PRODUCCIÓN) -->
@@ -172,10 +176,10 @@
             <section class="lg:col-span-5 bg-white p-4 rounded-3xl border border-gray-200/80 shadow-xs flex flex-col max-h-[65vh] lg:max-h-[80vh]">
                 <div class="flex justify-between items-center mb-2.5 gap-2">
                     <h2 class="text-sm font-extrabold text-olivo-base flex items-center gap-1.5">
-                        <span>👥</span> Invitados (<span id="totalPlayersCount">0</span>)
+                        Invitados (<span id="totalPlayersCount">0</span>)
                     </h2>
-                    <button type="button" onclick="toggleNewPlayerForm()" class="bg-[#52582f] hover:bg-opacity-90 active:scale-95 text-white font-bold px-2.5 py-1 rounded-xl text-[11px] transition shadow-2xs shrink-0">
-                        ➕ Nuevo
+                    <button type="button" onclick="toggleNewPlayerForm()" class="bg-[#52582f] hover:bg-opacity-90 active:scale-95 text-white font-bold px-2.5 py-1 rounded-xl text-[11px] transition shadow-2xs shrink-0 cursor-pointer">
+                        + Nuevo
                     </button>
                 </div>
 
@@ -184,17 +188,17 @@
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[10px] font-extrabold uppercase tracking-wider text-olivo-base">Activar invitado de la Trix</span>
                         <div class="flex items-center gap-1">
-                            <button type="button" id="syncTrixRosterBtn" onclick="syncTrixRoster(false)" class="text-olivo-base hover:bg-[#52582f]/10 text-xs font-bold px-1.5 py-0.5 rounded-lg transition cursor-pointer" title="Actualizar lista desde la Trix">🔄</button>
+                            <button type="button" id="syncTrixRosterBtn" onclick="syncTrixRoster(false)" class="text-olivo-base hover:bg-[#52582f]/10 text-[10px] font-bold px-1.5 py-0.5 rounded-lg transition cursor-pointer" title="Actualizar lista desde la Trix">Actualizar</button>
                             <button type="button" onclick="toggleNewPlayerForm(false)" class="text-gray-400 hover:text-gray-700 text-xs font-bold px-1 cursor-pointer">✕</button>
                         </div>
                     </div>
-                    <input type="text" id="newPlayerNameInput" oninput="renderTrixGuestSuggestions()" placeholder="🔍 Escribe nombre o pase de la Trix..." maxlength="50" class="w-full bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs text-gray-800 outline-none focus:border-[#52582f]">
+                    <input type="text" id="newPlayerNameInput" oninput="renderTrixGuestSuggestions()" placeholder="Escribe nombre o pase de la Trix..." maxlength="50" class="w-full bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs text-gray-800 outline-none focus:border-[#52582f]">
                     <div id="trixGuestSuggestions" class="max-h-52 overflow-y-auto custom-scroll divide-y divide-gray-100 bg-white border border-gray-200/80 rounded-xl"></div>
                     <p class="text-[10px] text-gray-500 leading-tight">Se liga a su <strong>GID</strong> oficial (<strong>Sin GamerTag</strong>, 1,000 🪙) y aún puede crear su apodo en el Arcade.</p>
                 </div>
 
                 <div class="mb-2.5 relative flex items-center">
-                    <input type="text" id="searchInput" oninput="filterPlayers()" placeholder="🔍 Buscar GamerTag o nombre..." class="w-full bg-[#fcfaf7] border border-gray-200 rounded-xl pl-3 pr-10 py-2 text-xs text-gray-800 placeholder-gray-400 outline-none focus:border-[#52582f] transition">
+                    <input type="text" id="searchInput" oninput="filterPlayers()" placeholder="Buscar GamerTag o nombre..." class="w-full bg-[#fcfaf7] border border-gray-200 rounded-xl pl-3 pr-10 py-2 text-xs text-gray-800 placeholder-gray-400 outline-none focus:border-[#52582f] transition">
                     <button id="clearSearchBtn" type="button" onclick="clearSearchAndSelection()" class="hidden absolute right-1.5 w-7 h-7 rounded-full bg-gray-200/80 hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-500 items-center justify-center text-xs font-bold transition cursor-pointer" title="Limpiar búsqueda y deseleccionar invitado" aria-label="Limpiar búsqueda y deseleccionar invitado">✕</button>
                 </div>
 
@@ -221,21 +225,20 @@
                 
                 <!-- ESTADO SIN SELECCIÓN -->
                 <div id="noSelectionState" class="my-auto text-center py-8 px-2">
-                    <span class="text-4xl opacity-40">👆</span>
-                    <p class="text-gray-700 font-bold text-sm mt-3">Selecciona a un invitado de la lista</p>
+                    <p class="text-gray-700 font-bold text-sm mt-1">Selecciona a un invitado de la lista</p>
                     <p class="text-gray-400 text-xs mt-1 max-w-xs mx-auto">Aquí podrás sumar puntos de actividades (Plinko / Yahtzee) o canjear artículos de la tienda.</p>
 
                     <!-- ACORDEÓN RÁPIDO SIEMPRE VISIBLE PARA EL STAFF -->
                     <div class="mt-5 max-w-md mx-auto bg-[#fcfaf7] border border-[#52582f]/20 rounded-2xl p-3.5 text-left space-y-2 text-[11px] text-gray-700">
                         <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-gray-200/80">
-                            <span class="font-extrabold text-olivo-base uppercase tracking-wider text-[10px]">⚡ Acordeón Rápido del Stand</span>
+                            <span class="font-extrabold text-olivo-base uppercase tracking-wider text-[10px]">Acordeón Rápido del Stand</span>
                             <span class="text-[9px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">Sin papeles</span>
                         </div>
-                        <p><strong>1. Invitado:</strong> Búscalo en la lista o toca <strong>➕ Nuevo</strong> para elegirlo directo de la Trix (sale <em>Sin GamerTag</em> con <strong>1,000 🪙</strong>, sin duplicados).</p>
+                        <p><strong>1. Invitado:</strong> Búscalo en la lista o toca <strong>+ Nuevo</strong> para elegirlo directo de la Trix (sale <em>Sin GamerTag</em> con <strong>1,000 🪙</strong>, sin duplicados).</p>
                         <p><strong>2. Cóctel (1 turno c/u):</strong> Plinko (<strong>+700</strong> normal / <strong>+900</strong> mayor) · Yahtzee 1 tiro (<strong>&lt;3 iguales +700</strong> / <strong>≥3 iguales +900</strong>).</p>
-                        <p><strong>3. Tienda:</strong> Candados automáticos: <strong>1 pza/producto</strong> y <strong>máx. 3 premios/persona</strong>. ¿Error? Usa <strong>↩️ Devolver</strong> en Movimientos.</p>
+                        <p><strong>3. Tienda:</strong> Candados automáticos: <strong>1 pza/producto</strong> y <strong>máx. 3 premios/persona</strong>. ¿Error? Usa <strong>↩ Devolver</strong> en Movimientos.</p>
                         <button type="button" onclick="toggleStaffGuideModal(true)" class="mt-1 w-full bg-[#52582f] hover:bg-opacity-90 active:scale-[0.99] text-white font-bold py-2 rounded-xl text-[11px] transition shadow-2xs cursor-pointer">
-                            📖 Abrir Guía Completa del Stand
+                            Abrir Guía Completa del Stand
                         </button>
                     </div>
                 </div>
@@ -249,6 +252,7 @@
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-[10px] font-extrabold uppercase tracking-wider text-olivo-base whitespace-nowrap">Invitado Activo</span>
                                 <span id="noGamerTagBadge" class="hidden text-[9px] font-bold bg-gray-100 text-gray-600 border border-gray-200 px-1.5 py-0.5 rounded-full whitespace-nowrap">Sin GamerTag</span>
+                                <button type="button" onclick="clearSearchAndSelection(true)" class="lg:hidden inline-flex items-center gap-1 text-[10px] font-bold bg-white hover:bg-[#52582f] hover:text-white text-olivo-base border border-[#52582f]/25 px-2 py-0.5 rounded-full transition cursor-pointer">↑ Cambiar</button>
                             </div>
                             <h3 id="selectedTag" class="text-base sm:text-lg font-extrabold text-gray-900 leading-tight break-words">--</h3>
                             <p id="selectedRealName" class="text-[11px] text-gray-500 font-medium leading-snug break-words"></p>
@@ -256,22 +260,22 @@
                         <div class="text-right shrink-0">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-olivo-base block">Balance Total</span>
                             <p id="selectedCoins" class="font-monogram text-2xl sm:text-3xl font-extrabold text-olivo-base leading-none">0 🪙</p>
-                            <span id="welcomeFloorBadge" class="hidden mt-0.5 inline-block text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-300/70 px-1.5 py-0.5 rounded-full">🎁 Piso mín. 1,000</span>
+                            <span id="welcomeFloorBadge" class="hidden mt-0.5 inline-block text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-300/70 px-1.5 py-0.5 rounded-full">Piso mín. 1,000</span>
                         </div>
                     </div>
 
                     <!-- BARRA HORIZONTAL DE 3 SUBTOTALES (SIEMPRE EN 1 FILA EN CELULAR) -->
                     <div class="grid grid-cols-3 gap-1.5 text-center">
                         <div class="bg-white border border-gray-200/70 px-2 py-1.5 rounded-xl">
-                            <span class="text-[10px] text-gray-400 font-bold block truncate">🎮 Arcade</span>
+                            <span class="text-[10px] text-gray-400 font-bold block truncate">Arcade</span>
                             <span id="summaryArcadeCoins" class="font-monogram text-sm sm:text-base font-extrabold text-olivo-base">+0</span>
                         </div>
                         <div class="bg-white border border-gray-200/70 px-2 py-1.5 rounded-xl">
-                            <span class="text-[10px] text-gray-400 font-bold block truncate">🎯 Actividades</span>
+                            <span class="text-[10px] text-gray-400 font-bold block truncate">Actividades</span>
                             <span id="summaryActivityCoins" class="font-monogram text-sm sm:text-base font-extrabold text-olivo-base">+0</span>
                         </div>
                         <div class="bg-white border border-gray-200/70 px-2 py-1.5 rounded-xl">
-                            <span class="text-[10px] text-gray-400 font-bold block truncate">✨ Utilizados</span>
+                            <span class="text-[10px] text-gray-400 font-bold block truncate">Utilizados</span>
                             <span id="summarySpentCoins" class="font-monogram text-sm sm:text-base font-extrabold text-rose-700">-0</span>
                         </div>
                         <span id="summaryNetCoins" class="hidden">0</span>
@@ -281,14 +285,14 @@
                     <div class="bg-[#fcfaf7] rounded-2xl border border-[#52582f]/20 overflow-hidden shadow-2xs">
                         <div role="tablist" aria-label="Secciones del invitado" class="grid grid-cols-3 divide-x divide-[#52582f]/10 bg-[#efeae0] border-b border-[#52582f]/15">
                             <button id="tabBtnPuntos" type="button" role="tab" aria-selected="true" aria-controls="tabPanelPuntos" data-player-tab="puntos" onclick="setActivePlayerTab('puntos')" class="relative flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-extrabold transition cursor-pointer bg-[#fcfaf7] text-olivo-base border-b-[3px] border-[#52582f] -mb-px">
-                                <span>🎯</span><span>Puntos</span>
+                                <span>Puntos</span>
                             </button>
                             <button id="tabBtnCanje" type="button" role="tab" aria-selected="false" aria-controls="tabPanelCanje" data-player-tab="canje" onclick="setActivePlayerTab('canje')" class="relative flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-semibold transition cursor-pointer bg-transparent text-gray-500 border-b-[3px] border-transparent hover:text-olivo-base hover:bg-white/50">
-                                <span>🛍️</span><span>Canje</span>
+                                <span>Canje</span>
                                 <span id="tabCanjeBadge" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-black/10 text-gray-600 leading-none">0/3</span>
                             </button>
                             <button id="tabBtnHistorial" type="button" role="tab" aria-selected="false" aria-controls="tabPanelHistorial" data-player-tab="historial" onclick="setActivePlayerTab('historial')" class="relative flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-semibold transition cursor-pointer bg-transparent text-gray-500 border-b-[3px] border-transparent hover:text-olivo-base hover:bg-white/50">
-                                <span>📜</span><span>Historial</span>
+                                <span>Historial</span>
                                 <span id="tabHistorialBadge" class="hidden text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-black/10 text-gray-600 leading-none">0</span>
                             </button>
                         </div>
@@ -298,7 +302,7 @@
                         <div class="flex flex-wrap justify-between items-center gap-1.5 mb-2">
                             <div class="flex items-center gap-2 shrink-0">
                                 <label class="text-[11px] font-extrabold text-olivo-base uppercase tracking-wider">
-                                    🎯 Sumar Puntos
+                                    Sumar Puntos
                                 </label>
                                 <span class="text-[9px] font-bold bg-[#52582f]/10 text-olivo-base px-2 py-0.5 rounded-full">1 turno c/u</span>
                             </div>
@@ -309,17 +313,17 @@
                         </div>
                         <!-- 4 botones en una sola fila horizontal en celular (ambas actividades estandarizadas a +700 / +900) -->
                         <div class="grid grid-cols-4 gap-1.5 mb-2.5">
-                            <button type="button" data-activity-btn="plinko" onclick="addActivityPoints('plinko', 'Plinko', 700)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2.5 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
-                                🎯 Plinko<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+700</span><br><span class="text-[9px] font-medium text-gray-400 group-hover:text-white/80">Normal</span>
+                            <button type="button" data-activity-btn="plinko" onclick="addActivityPoints('plinko', 'Plinko', 700)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2.5 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight cursor-pointer">
+                                Plinko<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+700</span><br><span class="text-[9px] font-medium text-gray-400 group-hover:text-white/80">Normal</span>
                             </button>
-                            <button type="button" data-activity-btn="plinko" onclick="addActivityPoints('plinko', 'Plinko', 900)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2.5 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
-                                🎯 Plinko<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+900</span><br><span class="text-[9px] font-medium text-gray-400 group-hover:text-white/80">Mayor</span>
+                            <button type="button" data-activity-btn="plinko" onclick="addActivityPoints('plinko', 'Plinko', 900)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2.5 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight cursor-pointer">
+                                Plinko<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+900</span><br><span class="text-[9px] font-medium text-gray-400 group-hover:text-white/80">Mayor</span>
                             </button>
-                            <button type="button" data-activity-btn="yahtzee" onclick="addActivityPoints('yahtzee', 'Yahtzee', 700)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2.5 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
-                                🎲 Yahtzee<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+700</span><br><span class="text-[9px] font-medium text-gray-400 group-hover:text-white/80">&lt; 3 iguales</span>
+                            <button type="button" data-activity-btn="yahtzee" onclick="addActivityPoints('yahtzee', 'Yahtzee', 700)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2.5 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight cursor-pointer">
+                                Yahtzee<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+700</span><br><span class="text-[9px] font-medium text-gray-400 group-hover:text-white/80">&lt; 3 iguales</span>
                             </button>
-                            <button type="button" data-activity-btn="yahtzee" onclick="addActivityPoints('yahtzee', 'Yahtzee', 900)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2.5 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
-                                🎲 Yahtzee<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+900</span><br><span class="text-[9px] font-medium text-gray-400 group-hover:text-white/80">≥ 3 iguales</span>
+                            <button type="button" data-activity-btn="yahtzee" onclick="addActivityPoints('yahtzee', 'Yahtzee', 900)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2.5 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight cursor-pointer">
+                                Yahtzee<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+900</span><br><span class="text-[9px] font-medium text-gray-400 group-hover:text-white/80">≥ 3 iguales</span>
                             </button>
                         </div>
 
@@ -327,9 +331,9 @@
                         <div class="pt-2.5 border-t border-gray-200/60 flex flex-col sm:flex-row gap-1.5">
                             <div class="flex items-center gap-1.5 flex-1 min-w-0">
                                 <select id="customActivityType" class="bg-white border border-gray-200 rounded-xl px-2 py-2 text-[11px] font-semibold text-gray-700 outline-none focus:border-[#52582f] shrink-0">
-                                    <option value="bonus" selected>✨ Cortesía / Extra</option>
-                                    <option value="plinko">🎯 Plinko</option>
-                                    <option value="yahtzee">🎲 Yahtzee</option>
+                                    <option value="bonus" selected>Cortesía / Extra</option>
+                                    <option value="plinko">Plinko</option>
+                                    <option value="yahtzee">Yahtzee</option>
                                 </select>
                                 <input type="text" id="customActivityNote" placeholder="Motivo (ej. Abuelos, VIP)" class="min-w-0 flex-1 bg-white border border-gray-200 rounded-xl px-2.5 py-2 text-xs text-gray-800 outline-none focus:border-[#52582f]">
                             </div>
@@ -346,7 +350,7 @@
                         <div id="tabPanelCanje" role="tabpanel" aria-labelledby="tabBtnCanje" class="hidden p-3 space-y-2">
                         <div class="flex flex-wrap justify-between items-center gap-1.5">
                             <label class="text-[11px] font-extrabold text-olivo-base uppercase tracking-wider">
-                                🛍️ Canjear Artículo
+                                Canjear Artículo
                             </label>
                             <div class="flex flex-wrap items-center gap-1">
                                 <span class="text-[9px] font-bold bg-[#52582f]/10 text-olivo-base px-2 py-0.5 rounded-full whitespace-nowrap">1 pza / prod</span>
@@ -354,7 +358,7 @@
                             </div>
                         </div>
 
-                        <input type="text" id="redeemSearchInput" oninput="renderRedeemableItems()" placeholder="🔍 Filtrar premio o talla..." class="w-full sm:w-64 bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-800 outline-none focus:border-[#52582f]">
+                        <input type="text" id="redeemSearchInput" oninput="renderRedeemableItems()" placeholder="Filtrar premio o talla..." class="w-full sm:w-64 bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs text-gray-800 outline-none focus:border-[#52582f]">
 
                         <!-- Píldoras de filtro rápido por nivel -->
                         <div class="flex flex-wrap items-center gap-1">
@@ -373,25 +377,25 @@
                         <!-- PESTAÑA 3: HISTORIAL DE MOVIMIENTOS Y AJUSTES -->
                         <div id="tabPanelHistorial" role="tabpanel" aria-labelledby="tabBtnHistorial" class="hidden p-3 space-y-2 text-xs">
                         <div class="flex justify-between items-center gap-2">
-                            <span class="text-[11px] font-extrabold text-olivo-base uppercase tracking-wider">📜 Movimientos del Invitado</span>
+                            <span class="text-[11px] font-extrabold text-olivo-base uppercase tracking-wider">Movimientos del Invitado</span>
                             <span class="text-[10px] text-gray-400">Puedes revertir</span>
                         </div>
 
                         <!-- 3A. ACTIVIDADES -->
                         <div class="bg-white p-2.5 rounded-xl border border-gray-200/70">
-                            <p class="font-bold text-gray-700 mb-1 text-[11px]">🎯 Actividades (Plinko / Yahtzee / Extras)</p>
+                            <p class="font-bold text-gray-700 mb-1 text-[11px]">Actividades (Plinko / Yahtzee / Extras)</p>
                             <div id="logActivitiesList" class="divide-y divide-gray-100 text-gray-700"></div>
                         </div>
 
                         <!-- 3B. CANJES -->
                         <div class="bg-white p-2.5 rounded-xl border border-gray-200/70">
-                            <p class="font-bold text-gray-700 mb-1 text-[11px]">✨ Artículos Canjeados</p>
+                            <p class="font-bold text-gray-700 mb-1 text-[11px]">Artículos Canjeados</p>
                             <div id="logRedemptionsList" class="divide-y divide-gray-100 text-gray-700"></div>
                         </div>
 
                         <!-- 3C. ARCADE -->
                         <div class="bg-white p-2.5 rounded-xl border border-gray-200/70">
-                            <p class="font-bold text-gray-700 mb-1 text-[11px]">🎮 Récords en Arcade</p>
+                            <p class="font-bold text-gray-700 mb-1 text-[11px]">Récords en Arcade</p>
                             <div id="logArcadeList" class="divide-y divide-gray-100 text-gray-700"></div>
                         </div>
 
@@ -399,9 +403,9 @@
                         <div class="pt-2.5 border-t border-gray-200/70 flex flex-wrap justify-between items-center gap-2">
                             <span class="text-[10px] font-bold text-gray-400 uppercase">Ajuste de invitado</span>
                             <div class="flex flex-wrap gap-1.5">
-                                <button id="deactivateStandGuestBtn" type="button" onclick="deactivateUnusedStandGuest()" class="hidden bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold px-2.5 py-1 rounded-lg text-[10px] transition">↩️ Desactivar</button>
-                                <button onclick="resetPlayerStats()" class="bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 border border-gray-200 font-bold px-2.5 py-1 rounded-lg text-[10px] transition">🔒 Reiniciar a Ceros</button>
-                                <button onclick="deletePlayerRecord()" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold px-2.5 py-1 rounded-lg text-[10px] transition">🔒 Borrar Invitado</button>
+                                <button id="deactivateStandGuestBtn" type="button" onclick="deactivateUnusedStandGuest()" class="hidden bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold px-2.5 py-1 rounded-lg text-[10px] transition cursor-pointer">↩ Desactivar</button>
+                                <button onclick="resetPlayerStats()" class="bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 border border-gray-200 font-bold px-2.5 py-1 rounded-lg text-[10px] transition cursor-pointer">🔒 Reiniciar a Ceros</button>
+                                <button onclick="deletePlayerRecord()" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold px-2.5 py-1 rounded-lg text-[10px] transition cursor-pointer">🔒 Borrar Invitado</button>
                             </div>
                         </div>
                         </div>
@@ -414,12 +418,11 @@
         <details id="rankingAwardsDetails" class="bg-white border border-amber-200/80 rounded-2xl px-4 py-3 shadow-sm text-xs">
             <summary class="font-bold text-gray-700 cursor-pointer select-none flex flex-wrap justify-between items-center gap-2">
                 <span class="flex items-center gap-2">
-                    <span class="text-base">🏆</span>
                     <span class="text-olivo-base font-extrabold">Premios del Ranking</span>
                     <span class="text-[11px] text-gray-400 font-medium hidden sm:inline">Corte automático: Sáb 13 Feb · 11:59 AM</span>
                 </span>
                 <span id="awardsStatusBadge" class="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full">
-                    ⏳ Pendiente de corte
+                    Pendiente de corte
                 </span>
             </summary>
             <div class="mt-3 pt-3 border-t border-amber-100 space-y-3">
@@ -455,11 +458,11 @@
                 <div class="flex flex-wrap justify-between items-center gap-2 pt-1">
                     <span id="awardsLockInfoText" class="text-[11px] text-gray-500">Se acredita automáticamente al abrir el Arcade o Admin después del 13 de febrero a las 12:00 PM (CDMX).</span>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <button id="distributeAwardsBtn" type="button" onclick="triggerManualRankingAwards()" title="Solo novios: congela y acredita los bonos del ranking actual" class="bg-[#52582f] hover:bg-opacity-90 active:scale-95 text-white font-bold px-3 py-1.5 rounded-xl text-[11px] transition shadow-xs">
-                            🔒 🏆 Acreditar Premios Ahora
+                        <button id="distributeAwardsBtn" type="button" onclick="triggerManualRankingAwards()" title="Solo novios: congela y acredita los bonos del ranking actual" class="bg-[#52582f] hover:bg-opacity-90 active:scale-95 text-white font-bold px-3 py-1.5 rounded-xl text-[11px] transition shadow-xs cursor-pointer">
+                            🔒 Acreditar Premios Ahora
                         </button>
-                        <button id="revertAwardsBtn" type="button" onclick="revertRankingAwards()" title="Solo novios: borra los bonos del ranking anteriores y los recalcula al estatus actual" class="hidden bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold px-3 py-1.5 rounded-xl text-[11px] transition">
-                            🔒 🔄 Borrar y Recalcular Ranking
+                        <button id="revertAwardsBtn" type="button" onclick="revertRankingAwards()" title="Solo novios: borra los bonos del ranking anteriores y los recalcula al estatus actual" class="hidden bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold px-3 py-1.5 rounded-xl text-[11px] transition cursor-pointer">
+                            🔒 Borrar y Recalcular Ranking
                         </button>
                     </div>
                 </div>
@@ -469,31 +472,31 @@
         <!-- BARRA INFERIOR DE RESPALDO Y LIMPIEZA DE PRUEBAS (DESPLEGABLE PROTEGIDO CON CLAVE DE ADMINISTRADOR) -->
         <details id="adminToolsDetails" class="bg-white border border-gray-200/80 rounded-2xl px-4 py-3 shadow-2xs text-xs">
             <summary onclick="return handleAdminToolsSummaryClick(event)" class="font-bold text-gray-600 cursor-pointer select-none flex justify-between items-center">
-                <span>⚙️ Herramientas de Administrador 🔒 (Solo Novios — Backups y Limpieza)</span>
+                <span>🔒 Herramientas de Administrador (Solo Novios — Backups y Limpieza)</span>
                 <span class="text-[10px] text-gray-400">Mostrar ▼</span>
             </summary>
             <div class="mt-3 pt-3 border-t border-gray-100 flex flex-wrap justify-between items-center gap-2">
                 <div class="flex flex-wrap gap-1.5">
-                    <button onclick="downloadBackupJSON()" class="bg-[#52582f] hover:bg-opacity-90 text-white font-bold px-3 py-2 rounded-xl text-[11px] transition">
-                        📥 Descargar Backup
+                    <button onclick="downloadBackupJSON()" class="bg-[#52582f] hover:bg-opacity-90 text-white font-bold px-3 py-2 rounded-xl text-[11px] transition cursor-pointer">
+                        Descargar Backup
                     </button>
-                    <label class="bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200 font-bold px-3 py-2 rounded-xl text-[11px] transition cursor-pointer">
-                        📤 Restaurar Backup
+                    <label class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 font-bold px-3 py-2 rounded-xl text-[11px] transition cursor-pointer">
+                        Restaurar Backup
                         <input type="file" id="restoreFileInput" accept=".json" class="hidden" onchange="restoreBackupJSON(event)">
                     </label>
                 </div>
                 <div class="flex flex-wrap gap-1.5">
-                    <button onclick="purgeGhostDuplicatePlayers()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-2 rounded-xl text-[11px] transition">
-                        👻 Purgar Duplicados sin GID
+                    <button onclick="purgeGhostDuplicatePlayers()" class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 font-bold px-3 py-2 rounded-xl text-[11px] transition cursor-pointer">
+                        Purgar Duplicados sin GID
                     </button>
-                    <button onclick="cleanOnlyActivitiesAndRedemptions()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-xl text-[11px] transition">
-                        🧼 Limpiar Canjes/Actividades (Intacto Arcade y Ranking)
+                    <button onclick="cleanOnlyActivitiesAndRedemptions()" class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 font-bold px-3 py-2 rounded-xl text-[11px] transition cursor-pointer">
+                        Limpiar Canjes/Actividades (Intacto Arcade y Ranking)
                     </button>
-                    <button onclick="resetInventoryToDefault()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-2 rounded-xl text-[11px] transition">
-                        🔄 Resetear Inventario (288 uds)
+                    <button onclick="resetInventoryToDefault()" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold px-3 py-2 rounded-xl text-[11px] transition cursor-pointer">
+                        Resetear Inventario (288 uds)
                     </button>
-                    <button onclick="wipeEntireDatabase()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-2 rounded-xl text-[11px] transition">
-                        🗑️ Borrar Todo
+                    <button onclick="wipeEntireDatabase()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-2 rounded-xl text-[11px] transition cursor-pointer">
+                        Borrar Todo
                     </button>
                 </div>
             </div>
@@ -507,17 +510,17 @@
         <div class="bg-[#fcfaf7] border border-gray-200 rounded-3xl p-4 sm:p-6 max-w-2xl w-full shadow-2xl flex flex-col max-h-[90vh]">
             <div class="flex justify-between items-center pb-2.5 border-b border-gray-200">
                 <div>
-                    <h2 class="text-base sm:text-lg font-extrabold text-olivo-base">📦 Inventario y Precios</h2>
+                    <h2 class="text-base sm:text-lg font-extrabold text-olivo-base">Inventario y Precios</h2>
                     <p class="text-[11px] text-gray-400">Ajusta precios o existencias en vivo</p>
                 </div>
-                <button onclick="toggleInventoryModal()" class="text-gray-400 hover:text-gray-700 text-xl font-bold px-2">✕</button>
+                <button onclick="toggleInventoryModal()" class="text-gray-400 hover:text-gray-700 text-xl font-bold px-2 cursor-pointer">✕</button>
             </div>
 
             <!-- BOTÓN Y FORMULARIO DESPLEGABLE PARA AGREGAR NUEVO ARTÍCULO (CERRADO POR DEFECTO) -->
             <div class="mt-2.5 bg-white rounded-2xl border border-gray-200/90 overflow-hidden shrink-0">
-                <button type="button" onclick="toggleNewItemForm()" class="w-full px-3 py-2 flex justify-between items-center text-left hover:bg-gray-50 transition">
-                    <span class="text-xs font-bold text-olivo-base flex items-center gap-1.5">
-                        <span>➕</span> Agregar nuevo artículo a la tienda
+                <button type="button" onclick="toggleNewItemForm()" class="w-full px-3 py-2 flex justify-between items-center text-left hover:bg-gray-50 transition cursor-pointer">
+                    <span class="text-xs font-bold text-olivo-base">
+                        + Agregar nuevo artículo a la tienda
                     </span>
                     <span id="newItemFormChevron" class="text-[11px] font-bold text-olivo-base">▼ Mostrar</span>
                 </button>
@@ -552,8 +555,8 @@
             </div>
 
             <div class="pt-2 border-t border-gray-200 flex justify-between items-center text-[11px] text-gray-400">
-                <span>💡 Si llega a 0 se oculta solo</span>
-                <button onclick="toggleInventoryModal()" class="bg-[#52582f] text-white font-bold px-5 py-2 rounded-xl text-xs transition">Cerrar</button>
+                <span>Si llega a 0 se oculta solo</span>
+                <button onclick="toggleInventoryModal()" class="bg-[#52582f] text-white font-bold px-5 py-2 rounded-xl text-xs transition cursor-pointer">Cerrar</button>
             </div>
         </div>
     </div>
@@ -565,7 +568,7 @@
         <div class="bg-[#fcfaf7] border border-gray-200 rounded-3xl p-4 sm:p-6 max-w-2xl w-full shadow-2xl flex flex-col max-h-[90vh]">
             <div class="flex justify-between items-center pb-2.5 border-b border-gray-200 shrink-0">
                 <div>
-                    <h2 class="text-base sm:text-lg font-extrabold text-olivo-base">📖 Guía Rápida del Stand</h2>
+                    <h2 class="text-base sm:text-lg font-extrabold text-olivo-base">Guía Rápida del Stand</h2>
                     <p class="text-[11px] text-gray-500">Todo lo necesario para atender rápido y sin complicaciones</p>
                 </div>
                 <button type="button" onclick="toggleStaffGuideModal(false)" class="text-gray-400 hover:text-gray-700 text-xl font-bold px-2 cursor-pointer">✕</button>
@@ -574,10 +577,10 @@
             <div class="overflow-y-auto custom-scroll my-3 pr-0.5 space-y-2.5 text-xs text-gray-700 flex-1">
                 <!-- 1. FLUJO EN 3 PASOS -->
                 <div class="bg-white border border-[#52582f]/20 rounded-2xl p-3 space-y-1">
-                    <h3 class="font-extrabold text-olivo-base text-xs">1️⃣ Flujo rápido en 3 pasos</h3>
+                    <h3 class="font-extrabold text-olivo-base text-xs flex items-center gap-2"><span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#52582f] text-white text-[10px] font-bold shrink-0">1</span><span>Flujo rápido en 3 pasos</span></h3>
                     <ul class="space-y-1 pl-1 leading-relaxed">
                         <li><strong>• Busca al invitado:</strong> por GamerTag o nombre real en la columna izquierda.</li>
-                        <li><strong>• ¿No jugó ni trae celular?</strong> Búscalo directo en el buscador o presiona <strong>➕ Nuevo</strong> y elígelo de la lista oficial de la Trix (se activa ligado a su GID como <em>Sin GamerTag</em> con <strong>1,000 🪙</strong>; sin duplicados y aún puede crear su apodo después en el Arcade).</li>
+                        <li><strong>• ¿No jugó ni trae celular?</strong> Búscalo directo en el buscador o presiona <strong>+ Nuevo</strong> y elígelo de la lista oficial de la Trix (se activa ligado a su GID como <em>Sin GamerTag</em> con <strong>1,000 🪙</strong>; sin duplicados y aún puede crear su apodo después en el Arcade).</li>
                         <li><strong>• Suma o canjea:</strong> en su panel derecho marca su actividad de cóctel o toca <strong>Canjear</strong> en el premio que elija (el stock baja solo).</li>
                     </ul>
                 </div>
@@ -585,50 +588,50 @@
                 <!-- 2. CÓCTEL: PLINKO Y YAHTZEE -->
                 <div class="bg-white border border-[#52582f]/20 rounded-2xl p-3 space-y-1.5">
                     <div class="flex flex-wrap items-center justify-between gap-1">
-                        <h3 class="font-extrabold text-olivo-base text-xs">2️⃣ Cómo calificar Plinko y Yahtzee Gigante</h3>
+                        <h3 class="font-extrabold text-olivo-base text-xs flex items-center gap-2"><span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#52582f] text-white text-[10px] font-bold shrink-0">2</span><span>Cómo calificar Plinko y Yahtzee Gigante</span></h3>
                         <span class="text-[10px] font-bold bg-[#52582f]/10 text-olivo-base px-2 py-0.5 rounded-full">1 turno c/u</span>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div class="bg-[#fcfaf7] border border-gray-200/80 rounded-xl p-2.5">
-                            <p class="font-bold text-gray-900">🎯 Plinko</p>
+                            <p class="font-bold text-gray-900">Plinko</p>
                             <p class="mt-0.5 text-[11px] leading-snug">• Zona normal: <strong>+700 🪙</strong><br>• Zona mayor / premio: <strong>+900 🪙</strong></p>
                         </div>
                         <div class="bg-[#fcfaf7] border border-gray-200/80 rounded-xl p-2.5">
-                            <p class="font-bold text-gray-900">🎲 Yahtzee (1 tiro · 5 dados)</p>
+                            <p class="font-bold text-gray-900">Yahtzee (1 tiro · 5 dados)</p>
                             <p class="mt-0.5 text-[11px] leading-snug">• Menos de 3 iguales: <strong>+700 🪙</strong><br>• 3 o más iguales (tercia/póker/yahtzee): <strong>+900 🪙</strong></p>
                         </div>
                     </div>
-                    <p class="text-[11px] text-gray-500">💡 El sistema bloquea automáticamente un segundo turno del mismo juego (verás <em>✓ Plinko usado</em> / <em>✓ Yahtzee usado</em>).</p>
-                    <p class="text-[11px] text-gray-600 bg-amber-50/70 border border-amber-200/70 rounded-xl px-2.5 py-1.5"><strong>✨ Cortesía / Extra (a discreción):</strong> para abuelos o excepciones autorizadas por los novios, usa la barra <strong>✨ Cortesía / Extra</strong> debajo de los botones (escribe el motivo, la cantidad y pulsa <strong>+ Sumar</strong>). <em>Tip:</em> como el piso de 1,000 no se suma doble, si el invitado no jugó nada y quiere una Chalina de 1,400, suma <strong>1,400</strong> para dejarlo en 1,400.</p>
+                    <p class="text-[11px] text-gray-500">El sistema bloquea automáticamente un segundo turno del mismo juego (verás <em>✓ Plinko usado</em> / <em>✓ Yahtzee usado</em>).</p>
+                    <p class="text-[11px] text-gray-600 bg-amber-50/70 border border-amber-200/70 rounded-xl px-2.5 py-1.5"><strong>Cortesía / Extra (a discreción):</strong> para abuelos o excepciones autorizadas por los novios, usa la barra <strong>Cortesía / Extra</strong> debajo de los botones (escribe el motivo, la cantidad y pulsa <strong>+ Sumar</strong>). <em>Tip:</em> como el piso de 1,000 no se suma doble, si el invitado no jugó nada y quiere una Chalina de 1,400, suma <strong>1,400</strong> para dejarlo en 1,400.</p>
                 </div>
 
                 <!-- 3. REGLAS Y CANDADOS AUTOMÁTICOS -->
                 <div class="bg-white border border-amber-200 rounded-2xl p-3 space-y-1">
-                    <h3 class="font-extrabold text-amber-900 text-xs">3️⃣ Reglas y candados automáticos de la Tienda</h3>
+                    <h3 class="font-extrabold text-amber-900 text-xs flex items-center gap-2"><span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#52582f] text-white text-[10px] font-bold shrink-0">3</span><span>Reglas y candados automáticos de la Tienda</span></h3>
                     <ul class="space-y-1 pl-1 leading-relaxed">
                         <li><strong>• Apartar 6 piezas de los novios ANTES de abrir:</strong> <strong>2 Sudaderas, 2 Playeras y 2 Gorras</strong> son para Mariana y Memo (no entregarlas a invitados).</li>
                         <li><strong>• Piso automático de 1,000 🪙:</strong> todo invitado tiene al menos 1,000 🪙 al registrarse; alcanza para un recuerdo N4 (<strong>800–1,000 🪙</strong>). No se suma doble con el Arcade ni el cóctel.</li>
                         <li><strong>• 1 pieza por tipo de producto:</strong> si ya canjeó Sudadera (o Playera), el botón se bloquea en <em>✓ Ya canjeó</em> para cualquier otra talla o color.</li>
                         <li><strong>• Máximo 3 premios por invitado:</strong> al llegar a <strong>3/3 premios</strong> se bloquean los demás canjes para evitar que alguien acapare stock del cierre.</li>
-                        <li><strong>• Corte del ranking (Sáb 11:59 AM):</strong> los bonos del Top 5 y Top 3 por juego se acreditan solos a las 12:00 PM; revisa el bloque <em>🏆 Premios del Ranking</em> solo si quieres confirmar.</li>
+                        <li><strong>• Corte del ranking (Sáb 11:59 AM):</strong> los bonos del Top 5 y Top 3 por juego se acreditan solos a las 12:00 PM; revisa el bloque <em>Premios del Ranking</em> solo si quieres confirmar.</li>
                     </ul>
                 </div>
 
                 <!-- 4. ERRORES O CAMBIOS -->
                 <div class="bg-white border border-gray-200/90 rounded-2xl p-3 space-y-1">
-                    <h3 class="font-extrabold text-olivo-base text-xs">4️⃣ ¿Te equivocaste o quieren cambiar talla?</h3>
-                    <p class="leading-relaxed">Baja a <strong>📜 3. Movimientos del Invitado</strong> y usa <strong>↩️ Revertir</strong> (en Actividades) o <strong>↩️ Devolver</strong> (en Canjes). El stock y las monedas regresan al instante. Si activaste a alguien de la Trix por error y tiene <strong>0 movimientos</strong>, usa el botón <strong>↩️ Desactivar</strong> (no pide clave). <strong>Nunca uses "🔒 Borrar Invitado"</strong> ni "Reiniciar a Ceros".</p>
+                    <h3 class="font-extrabold text-olivo-base text-xs flex items-center gap-2"><span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#52582f] text-white text-[10px] font-bold shrink-0">4</span><span>¿Te equivocaste o quieren cambiar talla?</span></h3>
+                    <p class="leading-relaxed">Ve a la pestaña <strong>Historial</strong> y usa <strong>↩ Revertir</strong> (en Actividades) o <strong>↩ Devolver</strong> (en Canjes). El stock y las monedas regresan al instante. Si activaste a alguien de la Trix por error y tiene <strong>0 movimientos</strong>, usa el botón <strong>↩ Desactivar</strong> (no pide clave). <strong>Nunca uses "🔒 Borrar Invitado"</strong> ni "Reiniciar a Ceros".</p>
                 </div>
 
                 <!-- 5. ÚLTIMA HORA -->
                 <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-1">
-                    <h3 class="font-extrabold text-emerald-900 text-xs">5️⃣ Última hora ("Última llamada")</h3>
-                    <p class="text-emerald-900/90 leading-relaxed">Los precios ya están calibrados para que se agoten N1–N3 y sobre solo un colchón pequeño de recuerditos N4 (~25 pzas). Si en la última hora Mariana o Memo autorizan repartir lo que quede en mesa, puedes entregarlo directo o ajustar su precio en <strong>📋 Inventario</strong>.</p>
+                    <h3 class="font-extrabold text-emerald-900 text-xs flex items-center gap-2"><span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#52582f] text-white text-[10px] font-bold shrink-0">5</span><span>Última hora ("Última llamada")</span></h3>
+                    <p class="text-emerald-900/90 leading-relaxed">Los precios ya están calibrados para que se agoten N1–N3 y sobre solo un colchón pequeño de recuerditos N4 (~25 pzas). Si en la última hora Mariana o Memo autorizan repartir lo que quede en mesa, puedes entregarlo directo o ajustar su precio en <strong>Inventario</strong>.</p>
                 </div>
             </div>
 
             <div class="pt-2 border-t border-gray-200 flex justify-between items-center text-[11px] text-gray-500 shrink-0">
-                <span>💡 También puedes abrirla con el botón <strong>📖 Guía Staff</strong> arriba</span>
+                <span>También puedes abrirla con el botón <strong>Guía Staff</strong> arriba</span>
                 <button type="button" onclick="toggleStaffGuideModal(false)" class="bg-[#52582f] text-white font-bold px-5 py-2 rounded-xl text-xs transition cursor-pointer">Entendido</button>
             </div>
         </div>
@@ -672,6 +675,6 @@
     </dialog>
 
     <!-- FIREBASE INTERFACE & LOGIC -->
-    <script src="js/admin.js?v=38.0" defer></script>
+    <script src="js/admin.js?v=39.0" defer></script>
 </body>
 </html>

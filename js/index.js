@@ -1759,7 +1759,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (btn) btn.style.display = "none";
                 if (labelText) labelText.innerText = isEn ? "Choose photos..." : "Elegir fotos...";
                 if (uploadBtn) {
-                    uploadBtn.innerText = isEn ? "Post to Chicosgram 🚀" : "Publicar en Chicosgram 🚀";
+                    uploadBtn.innerText = isEn ? "Post to Chicosgram" : "Publicar en Chicosgram";
                 }
             }
         }

@@ -1735,6 +1735,7 @@ function renderPlayersTable() {
 
     if (keys.length === 0 && !filter) {
         tableBody.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-gray-400 italic">Aún no hay invitados registrados.</td></tr>`;
+        updateLiveActivityStats();
         return;
     }
 
@@ -1821,7 +1822,35 @@ function renderPlayersTable() {
 
     tableBody.innerHTML = html || `<tr><td colspan="3" class="py-6 text-center text-gray-400 italic">Sin resultados para '${escapeHtml(rawFilter)}'.</td></tr>`;
     updateClearSearchButton();
+    updateLiveActivityStats();
 }
+
+function updateLiveActivityStats() {
+    const plinkoEl = document.getElementById("livePlinkoPlayersCount");
+    const yahtzeeEl = document.getElementById("liveYahtzeePlayersCount");
+    const redemptionsEl = document.getElementById("liveActiveRedemptionsCount");
+    if (!plinkoEl && !yahtzeeEl && !redemptionsEl) return;
+
+    let plinkoCount = 0;
+    let yahtzeeCount = 0;
+    let redemptionsCount = 0;
+
+    Object.keys(allPlayers || {}).forEach(key => {
+        if (key.startsWith("__") || key.startsWith("item_")) return;
+        const p = allPlayers[key];
+        if (!p || typeof p !== "object") return;
+        if (p.gamerTag === "__inventory__" || p.realName === "__system__") return;
+        const ledger = computePlayerLedger(p);
+        if (ledger.hasPlayedPlinko) plinkoCount++;
+        if (ledger.hasPlayedYahtzee) yahtzeeCount++;
+        redemptionsCount += ledger.activeRedemptionsCount || 0;
+    });
+
+    if (plinkoEl) plinkoEl.innerText = plinkoCount.toLocaleString();
+    if (yahtzeeEl) yahtzeeEl.innerText = yahtzeeCount.toLocaleString();
+    if (redemptionsEl) redemptionsEl.innerText = redemptionsCount.toLocaleString();
+}
+window.updateLiveActivityStats = updateLiveActivityStats;
 
 function updateClearSearchButton() {
     const btn = document.getElementById("clearSearchBtn");
@@ -1832,7 +1861,7 @@ function updateClearSearchButton() {
     btn.classList.toggle("flex", shouldShow);
 }
 
-function clearSearchAndSelection() {
+function clearSearchAndSelection(scrollToSearch) {
     const searchEl = document.getElementById("searchInput");
     if (searchEl) searchEl.value = "";
     selectedPlayerKey = null;
@@ -1845,7 +1874,12 @@ function clearSearchAndSelection() {
     }
     renderPlayersTable();
     updateClearSearchButton();
-    if (searchEl) searchEl.focus();
+    if (searchEl) {
+        if (scrollToSearch === true && typeof searchEl.scrollIntoView === "function") {
+            searchEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        searchEl.focus();
+    }
 }
 window.clearSearchAndSelection = clearSearchAndSelection;
 
