@@ -146,18 +146,18 @@
                     </button>
                 </div>
 
-                <!-- ALTA RÁPIDA DE INVITADO SIN CELULAR (PISO AUTOMÁTICO 1,000 🪙) -->
+                <!-- ACTIVACIÓN RÁPIDA DESDE LA LISTA OFICIAL (TRIX) — PISO AUTOMÁTICO 1,000 🪙, SIN DUPLICADOS -->
                 <div id="newPlayerFormContainer" class="hidden mb-2.5 bg-[#fcfaf7] border border-[#52582f]/25 rounded-2xl p-2.5 space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-olivo-base">Alta rápida (sin celular)</span>
-                        <button type="button" onclick="toggleNewPlayerForm(false)" class="text-gray-400 hover:text-gray-700 text-xs font-bold px-1">✕</button>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-olivo-base">Activar invitado de la Trix</span>
+                        <div class="flex items-center gap-1">
+                            <button type="button" id="syncTrixRosterBtn" onclick="syncTrixRoster(false)" class="text-olivo-base hover:bg-[#52582f]/10 text-xs font-bold px-1.5 py-0.5 rounded-lg transition cursor-pointer" title="Actualizar lista desde la Trix">🔄</button>
+                            <button type="button" onclick="toggleNewPlayerForm(false)" class="text-gray-400 hover:text-gray-700 text-xs font-bold px-1 cursor-pointer">✕</button>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-1.5">
-                        <input type="text" id="newPlayerNameInput" placeholder="Nombre completo (ej. Tío Roberto)" maxlength="40" class="min-w-0 flex-1 bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs text-gray-800 outline-none focus:border-[#52582f]" onkeyup="if(event.key==='Enter') createGuestFromAdmin()">
-                        <button type="button" onclick="createGuestFromAdmin()" class="bg-[#52582f] hover:bg-opacity-90 text-white font-bold px-2.5 py-1.5 rounded-xl text-[11px] transition shrink-0 shadow-2xs">
-                            Crear (1,000 🪙)
-                        </button>
-                    </div>
+                    <input type="text" id="newPlayerNameInput" oninput="renderTrixGuestSuggestions()" placeholder="🔍 Escribe nombre o pase de la Trix..." maxlength="50" class="w-full bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs text-gray-800 outline-none focus:border-[#52582f]">
+                    <div id="trixGuestSuggestions" class="max-h-52 overflow-y-auto custom-scroll divide-y divide-gray-100 bg-white border border-gray-200/80 rounded-xl"></div>
+                    <p class="text-[10px] text-gray-500 leading-tight">Se liga a su <strong>GID</strong> oficial (<strong>Sin GamerTag</strong>, 1,000 🪙) y aún puede crear su apodo en el Arcade.</p>
                 </div>
 
                 <div class="mb-2.5">
@@ -197,7 +197,7 @@
                             <span class="font-extrabold text-olivo-base uppercase tracking-wider text-[10px]">⚡ Acordeón Rápido del Stand</span>
                             <span class="text-[9px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">Sin papeles</span>
                         </div>
-                        <p><strong>1. Invitado:</strong> Búscalo en la lista. Si no jugó / no trae celular, toca <strong>➕ Nuevo</strong> (empieza con <strong>1,000 🪙</strong> de cortesía).</p>
+                        <p><strong>1. Invitado:</strong> Búscalo en la lista o toca <strong>➕ Nuevo</strong> para elegirlo directo de la Trix (sale <em>Sin GamerTag</em> con <strong>1,000 🪙</strong>, sin duplicados).</p>
                         <p><strong>2. Cóctel (1 turno c/u):</strong> Plinko (<strong>+700</strong> normal / <strong>+900</strong> mayor) · Yahtzee 1 tiro (<strong>&lt;3 iguales +700</strong> / <strong>≥3 iguales +900</strong>).</p>
                         <p><strong>3. Tienda:</strong> Candados automáticos: <strong>1 pza/producto</strong> y <strong>máx. 3 premios/persona</strong>. ¿Error? Usa <strong>↩️ Devolver</strong> en Movimientos.</p>
                         <button type="button" onclick="toggleStaffGuideModal(true)" class="mt-1 w-full bg-[#52582f] hover:bg-opacity-90 active:scale-[0.99] text-white font-bold py-2 rounded-xl text-[11px] transition shadow-2xs cursor-pointer">
@@ -214,6 +214,7 @@
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-1.5">
                                 <span class="text-[10px] font-extrabold uppercase tracking-wider text-olivo-base">Invitado Activo</span>
+                                <span id="noGamerTagBadge" class="hidden text-[9px] font-bold bg-gray-100 text-gray-600 border border-gray-200 px-1.5 py-0.5 rounded-full">Sin GamerTag</span>
                             </div>
                             <h3 id="selectedTag" class="text-base sm:text-lg font-extrabold text-gray-900 truncate leading-tight">--</h3>
                             <p id="selectedRealName" class="text-[11px] text-gray-500 font-medium truncate"></p>
@@ -519,7 +520,7 @@
                     <h3 class="font-extrabold text-olivo-base text-xs">1️⃣ Flujo rápido en 3 pasos</h3>
                     <ul class="space-y-1 pl-1 leading-relaxed">
                         <li><strong>• Busca al invitado:</strong> por GamerTag o nombre real en la columna izquierda.</li>
-                        <li><strong>• ¿No jugó ni trae celular?</strong> Presiona <strong>➕ Nuevo</strong>, escribe su nombre y dale <strong>Crear</strong> (ya aparece con <strong>1,000 🪙</strong> de cortesía).</li>
+                        <li><strong>• ¿No jugó ni trae celular?</strong> Búscalo directo en el buscador o presiona <strong>➕ Nuevo</strong> y elígelo de la lista oficial de la Trix (se activa ligado a su GID como <em>Sin GamerTag</em> con <strong>1,000 🪙</strong>; sin duplicados y aún puede crear su apodo después en el Arcade).</li>
                         <li><strong>• Suma o canjea:</strong> en su panel derecho marca su actividad de cóctel o toca <strong>Canjear</strong> en el premio que elija (el stock baja solo).</li>
                     </ul>
                 </div>
@@ -576,6 +577,6 @@
     </div>
 
     <!-- FIREBASE INTERFACE & LOGIC -->
-    <script src="js/admin.js?v=28.0" defer></script>
+    <script src="js/admin.js?v=29.0" defer></script>
 </body>
 </html>

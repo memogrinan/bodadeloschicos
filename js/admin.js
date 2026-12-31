@@ -372,6 +372,149 @@ const LS_SANDBOX_INVENTORY = "bodachicos_sandbox_inventory_v4";
 const LS_PROD_INVENTORY_CACHE = "bodachicos_prod_inventory_v4";
 const LS_SANDBOX_AWARDS_LOCK = "bodachicos_sandbox_awards_lock_v1";
 
+// LISTA OFICIAL DE INVITADOS (TRIX) PARA ACTIVAR SIN DUPLICADOS NI STAND_*
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwzF6-fMJJeXgOj3djFSm_vo1ZEteYRIj0PFXXhq_4q7eLcoCVmuTNRcKto2GSR-G8XSQ/exec";
+const TRIX_ROSTER_KEY = "trapiche";
+const LS_TRIX_ROSTER = "bodachicos_admin_trix_roster_v1";
+let trixRoster = [];
+let isTrixRosterLoading = false;
+let trixRosterLoaded = false;
+
+function escapeHtml(str) {
+    return (str === undefined || str === null ? "" : String(str))
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function getNormalizedGuestKey(rawId) {
+    const clean = String(rawId || "").trim();
+    if (!clean) return "";
+    if (clean.toUpperCase().startsWith("GID_")) return "GID_" + clean.slice(4);
+    return "GID_" + clean;
+}
+
+function hasCustomGamerTag(p) {
+    return Boolean(p && typeof p.gamerTag === "string" && p.gamerTag.trim().length > 0);
+}
+
+function getPlayerDisplayTag(p, fallbackKey) {
+    if (hasCustomGamerTag(p)) return p.gamerTag.trim();
+    if (p && p.realName && p.realName !== "Invitado No Registrado" && String(p.realName).trim()) {
+        return String(p.realName).trim();
+    }
+    return String(fallbackKey || "");
+}
+
+function normalizeTrixRosterList(list) {
+    if (!Array.isArray(list)) return [];
+    const seen = new Set();
+    const out = [];
+    list.forEach(g => {
+        if (!g || typeof g !== "object") return;
+        const gid = getNormalizedGuestKey(g.guestId || g.rawArcadeId);
+        const nombre = String(g.nombre || g.realName || "").trim();
+        if (!gid || !nombre || seen.has(gid)) return;
+        seen.add(gid);
+        out.push({
+            guestId: gid,
+            partyId: String(g.partyId || "general").trim() || "general",
+            nombre,
+            nombreInvitacion: String(g.nombreInvitacion || "").trim(),
+            estadoSabado: String(g.estadoSabado || "").trim().toUpperCase(),
+            mesa: String(g.mesa || "").trim()
+        });
+    });
+    return out;
+}
+
+function loadCachedTrixRoster() {
+    try {
+        const raw = localStorage.getItem(LS_TRIX_ROSTER);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.guests) && parsed.guests.length > 0) {
+            trixRoster = normalizeTrixRosterList(parsed.guests);
+            trixRosterLoaded = trixRoster.length > 0;
+        }
+    } catch (e) {}
+}
+
+function attachTrixRosterListener() {
+    try {
+        db.ref("checkin_roster/latest").on("value", snap => {
+            const val = snap.val();
+            if (!val || !Array.isArray(val.guests) || val.guests.length === 0) return;
+            const normalized = normalizeTrixRosterList(val.guests);
+            if (normalized.length > 0) {
+                trixRoster = normalized;
+                trixRosterLoaded = true;
+                try {
+                    localStorage.setItem(LS_TRIX_ROSTER, JSON.stringify({
+                        guests: trixRoster,
+                        generatedAt: val.generatedAt || new Date().toISOString()
+                    }));
+                } catch (e) {}
+                renderTrixGuestSuggestions();
+                renderPlayersTable();
+            }
+        }, () => {});
+    } catch (e) {}
+}
+
+async function syncTrixRoster(silent) {
+    if (isTrixRosterLoading) return;
+    isTrixRosterLoading = true;
+    const syncBtn = document.getElementById("syncTrixRosterBtn");
+    if (syncBtn && !silent) {
+        syncBtn.disabled = true;
+        syncBtn.innerText = "⏳";
+    }
+    try {
+        const url = `${APPS_SCRIPT_URL}?action=hostessList&key=${encodeURIComponent(TRIX_ROSTER_KEY)}&t=${Date.now()}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data && data.status === "success" && Array.isArray(data.guests)) {
+            const normalized = normalizeTrixRosterList(data.guests);
+            if (normalized.length > 0) {
+                trixRoster = normalized;
+                trixRosterLoaded = true;
+                const generatedAt = data.generatedAt || new Date().toISOString();
+                try {
+                    localStorage.setItem(LS_TRIX_ROSTER, JSON.stringify({
+                        guests: trixRoster,
+                        generatedAt
+                    }));
+                } catch (e) {}
+                if (!isSandboxMode) {
+                    db.ref("checkin_roster/latest").set({
+                        version: data.version || "v3.0",
+                        generatedAt,
+                        totalGuests: data.guests.length,
+                        guests: data.guests
+                    }).catch(() => {});
+                }
+                renderTrixGuestSuggestions();
+                renderPlayersTable();
+            }
+        }
+    } catch (err) {
+        console.warn("Aviso al sincronizar lista de la Trix:", err);
+        if (!silent) {
+            alert("⚠️ No se pudo actualizar la lista desde la Trix. Usando copia local en caché.");
+        }
+    } finally {
+        isTrixRosterLoading = false;
+        if (syncBtn) {
+            syncBtn.disabled = false;
+            syncBtn.innerText = "🔄";
+        }
+        renderTrixGuestSuggestions();
+    }
+}
+
 function getItemProductGroup(itemOrRef) {
     if (!itemOrRef) return "";
     if (itemOrRef.productGroup && String(itemOrRef.productGroup).trim()) {
@@ -600,6 +743,10 @@ document.addEventListener("DOMContentLoaded", () => {
             toggleStaffGuideModal(false);
         }
     });
+
+    loadCachedTrixRoster();
+    attachTrixRosterListener();
+    syncTrixRoster(true);
 
     listenToInventory();
     listenToPlayers();
@@ -1245,7 +1392,7 @@ function renderPlayersTable() {
 
     if (countEl) countEl.innerText = keys.length;
 
-    if (keys.length === 0) {
+    if (keys.length === 0 && !filter) {
         tableBody.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-gray-400 italic">Aún no hay invitados registrados.</td></tr>`;
         return;
     }
@@ -1254,13 +1401,14 @@ function renderPlayersTable() {
     keys.forEach((key) => {
         const p = allPlayers[key];
         if (!p) return;
-        const tag = String(p.gamerTag || key);
+        const hasTag = hasCustomGamerTag(p);
+        const displayTag = getPlayerDisplayTag(p, key);
         const rName = p.realName && p.realName !== "Invitado No Registrado" ? String(p.realName) : "";
         const partyCode = p.partyId && p.partyId !== "general" ? String(p.partyId) : "";
         const guestKey = String(p.guestId || key);
 
         if (filter) {
-            const matchesTag = normalizeSearchText(tag).includes(filter);
+            const matchesTag = normalizeSearchText(displayTag).includes(filter);
             const matchesName = rName && normalizeSearchText(rName).includes(filter);
             const matchesParty = partyCode && normalizeSearchText(partyCode).includes(filter);
             const matchesKey = normalizeSearchText(guestKey).includes(filter);
@@ -1272,18 +1420,23 @@ function renderPlayersTable() {
         const encodedKey = encodeURIComponent(key);
 
         const isGhost = !key.startsWith("GID_") && Object.keys(allPlayers).some(k => k.startsWith("GID_") && (
-            (allPlayers[k].gamerTag && tag && allPlayers[k].gamerTag.trim().toLowerCase() === tag.trim().toLowerCase()) ||
+            (hasTag && allPlayers[k].gamerTag && allPlayers[k].gamerTag.trim().toLowerCase() === displayTag.toLowerCase()) ||
             (allPlayers[k].realName && rName && allPlayers[k].realName.trim().toLowerCase() === rName.trim().toLowerCase())
         ));
+
+        const subLine = hasTag
+            ? (rName ? escapeHtml(rName) : "")
+            : (partyCode ? `Pase: ${escapeHtml(partyCode)}` : "");
 
         html += `
             <tr data-player-key="${encodedKey}" onclick="selectPlayer(decodeURIComponent('${encodedKey}'))" class="cursor-pointer hover:bg-[#fcfaf7] transition ${isSelected ? 'bg-[#52582f]/10' : ''} ${isGhost ? 'bg-red-50/50' : ''}">
                 <td class="py-2 px-1.5 max-w-[140px] sm:max-w-[200px]">
                     <div class="font-bold text-gray-800 text-xs truncate flex items-center">
-                        ${tag}
+                        <span class="truncate">${escapeHtml(displayTag)}</span>
+                        ${!hasTag ? '<span class="text-[9px] bg-gray-100 text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded font-semibold ml-1 shrink-0">Sin GamerTag</span>' : ''}
                         ${isGhost ? '<span class="text-[9px] bg-red-100 text-red-700 px-1 py-0.5 rounded font-bold ml-1 shrink-0">⚠️ Sin GID</span>' : ''}
                     </div>
-                    ${rName ? `<div class="text-[10px] text-gray-400 truncate">${rName}</div>` : ''}
+                    ${subLine ? `<div class="text-[10px] text-gray-400 truncate">${subLine}</div>` : ''}
                 </td>
                 <td class="py-2 px-1.5 text-right whitespace-nowrap">
                     <span class="font-monogram font-extrabold text-[#52582f] text-base">${ledger.netCoins.toLocaleString()} 🪙</span>
@@ -1297,7 +1450,37 @@ function renderPlayersTable() {
         `;
     });
 
-    tableBody.innerHTML = html || `<tr><td colspan="3" class="py-6 text-center text-gray-400 italic">Sin resultados para '${rawFilter}'.</td></tr>`;
+    // Al buscar en el buscador principal, mostrar también coincidencias de la Trix aún sin activar
+    if (filter && trixRoster.length > 0) {
+        const trixMatches = findMatchingTrixGuests(rawFilter, false).slice(0, 10);
+        trixMatches.forEach(g => {
+            const encodedGid = encodeURIComponent(g.guestId);
+            const metaParts = [];
+            if (g.nombreInvitacion) metaParts.push(g.nombreInvitacion);
+            if (g.partyId && g.partyId !== "general") metaParts.push(`Pase: ${g.partyId}`);
+            html += `
+                <tr onclick="activateTrixGuestInAdmin(decodeURIComponent('${encodedGid}'))" class="cursor-pointer bg-amber-50/40 hover:bg-amber-50 transition">
+                    <td class="py-2 px-1.5 max-w-[140px] sm:max-w-[200px]">
+                        <div class="font-bold text-gray-800 text-xs truncate flex items-center">
+                            <span class="truncate">${escapeHtml(g.nombre)}</span>
+                            <span class="text-[9px] bg-gray-100 text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded font-semibold ml-1 shrink-0">Sin GamerTag</span>
+                        </div>
+                        ${metaParts.length ? `<div class="text-[10px] text-amber-800/70 truncate">De la Trix · ${escapeHtml(metaParts.join(" · "))}</div>` : '<div class="text-[10px] text-amber-800/70 truncate">De la Trix</div>'}
+                    </td>
+                    <td class="py-2 px-1.5 text-right whitespace-nowrap">
+                        <span class="font-monogram font-extrabold text-amber-700 text-base">${WELCOME_FLOOR_COINS.toLocaleString()} 🪙</span>
+                    </td>
+                    <td class="py-2 px-1.5 text-right whitespace-nowrap">
+                        <button type="button" onclick="event.stopPropagation(); activateTrixGuestInAdmin(decodeURIComponent('${encodedGid}'))" class="bg-amber-200/80 hover:bg-[#52582f] hover:text-white text-amber-950 font-bold px-2.5 py-1 rounded-lg text-[11px] transition">
+                            + Activar
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    tableBody.innerHTML = html || `<tr><td colspan="3" class="py-6 text-center text-gray-400 italic">Sin resultados para '${escapeHtml(rawFilter)}'.</td></tr>`;
 }
 
 function filterPlayers() {
@@ -1320,7 +1503,10 @@ function selectPlayer(key, skipTableReRender) {
     const ledger = computePlayerLedger(p);
 
     const tagEl = document.getElementById("selectedTag");
-    if (tagEl) tagEl.innerText = p.gamerTag || key;
+    if (tagEl) tagEl.innerText = getPlayerDisplayTag(p, key);
+
+    const noTagBadgeEl = document.getElementById("noGamerTagBadge");
+    if (noTagBadgeEl) noTagBadgeEl.classList.toggle("hidden", hasCustomGamerTag(p));
 
     const rName = p.realName && p.realName !== "Invitado No Registrado"
         ? `${p.realName} • Pase: ${p.partyId || 'general'}`
@@ -1407,42 +1593,126 @@ function toggleNewPlayerForm(forceOpen) {
     if (!form) return;
     const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : form.classList.contains("hidden");
     form.classList.toggle("hidden", !shouldOpen);
-    if (shouldOpen && input) {
-        setTimeout(() => input.focus(), 50);
+    if (shouldOpen) {
+        if (!trixRosterLoaded && !isTrixRosterLoading) {
+            syncTrixRoster(true);
+        }
+        renderTrixGuestSuggestions();
+        if (input) setTimeout(() => input.focus(), 50);
     }
 }
 
-function createGuestFromAdmin() {
-    const input = document.getElementById("newPlayerNameInput");
-    const cleanName = String(input?.value || "").trim().replace(/\s+/g, " ");
-    if (!cleanName) {
-        alert("Escribe el nombre del invitado.");
+function findMatchingTrixGuests(rawQuery, includeRegistered = true) {
+    const normQ = normalizeSearchText(rawQuery || "");
+    const tokens = normQ ? normQ.split(/\s+/).filter(Boolean) : [];
+    const results = [];
+
+    trixRoster.forEach(g => {
+        const isRegistered = Boolean(allPlayers && allPlayers[g.guestId]);
+        if (!includeRegistered && isRegistered) return;
+        if (tokens.length > 0) {
+            const haystack = normalizeSearchText(`${g.nombre} ${g.nombreInvitacion} ${g.partyId} ${g.guestId}`);
+            if (!tokens.every(tok => haystack.includes(tok))) return;
+        }
+        results.push({ ...g, isRegistered });
+    });
+
+    results.sort((a, b) => {
+        if (a.isRegistered !== b.isRegistered) return a.isRegistered ? 1 : -1;
+        const aSi = a.estadoSabado === "SI" ? 0 : 1;
+        const bSi = b.estadoSabado === "SI" ? 0 : 1;
+        if (aSi !== bSi) return aSi - bSi;
+        return normalizeSearchText(a.nombre).localeCompare(normalizeSearchText(b.nombre));
+    });
+
+    return results;
+}
+
+function renderTrixGuestSuggestions() {
+    const listEl = document.getElementById("trixGuestSuggestions");
+    if (!listEl) return;
+    const rawQuery = (document.getElementById("newPlayerNameInput")?.value || "").trim();
+
+    if (trixRoster.length === 0) {
+        listEl.innerHTML = `<div class="px-3 py-3 text-[11px] text-gray-500 text-center italic">${isTrixRosterLoading ? "Cargando lista oficial de la Trix..." : "Aún no se carga la lista de la Trix. Toca 🔄 para sincronizar."}</div>`;
         return;
     }
 
-    const normTarget = normalizeSearchText(cleanName);
-    const existingKey = Object.keys(allPlayers).find(k => {
-        const p = allPlayers[k];
-        if (!p) return false;
-        return normalizeSearchText(p.realName) === normTarget || normalizeSearchText(p.gamerTag) === normTarget;
-    });
-    if (existingKey) {
-        alert(`ℹ️ "${cleanName}" ya está registrado. Lo seleccionamos para ti.`);
+    const matches = findMatchingTrixGuests(rawQuery, true);
+    if (matches.length === 0) {
+        listEl.innerHTML = `<div class="px-3 py-3 text-[11px] text-gray-500 text-center italic">Sin coincidencias en la Trix · Usa 🔄 si recién lo agregaron.</div>`;
+        return;
+    }
+
+    const shown = matches.slice(0, 30);
+    let html = shown.map(g => {
+        const encodedGid = encodeURIComponent(g.guestId);
+        const subParts = [];
+        if (g.nombreInvitacion) subParts.push(g.nombreInvitacion);
+        if (g.partyId && g.partyId !== "general") subParts.push(`Pase: ${g.partyId}`);
+        if (g.estadoSabado === "NO") subParts.push("Declinó");
+
+        if (g.isRegistered) {
+            const existing = allPlayers[g.guestId];
+            const exLabel = hasCustomGamerTag(existing) ? existing.gamerTag : "Sin GamerTag";
+            return `
+                <button type="button" onclick="toggleNewPlayerForm(false); selectPlayer(decodeURIComponent('${encodedGid}'), false)" class="w-full px-2.5 py-2 text-left hover:bg-[#52582f]/5 transition flex items-center justify-between gap-2 bg-gray-50/60 cursor-pointer">
+                    <div class="min-w-0 flex-1">
+                        <div class="font-bold text-xs text-gray-700 truncate">${escapeHtml(g.nombre)}</div>
+                        <div class="text-[10px] text-gray-400 truncate">${escapeHtml(exLabel)}${subParts.length ? " · " + escapeHtml(subParts.join(" · ")) : ""}</div>
+                    </div>
+                    <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-lg shrink-0">✓ Ya está → Ir</span>
+                </button>
+            `;
+        }
+
+        return `
+            <button type="button" onclick="activateTrixGuestInAdmin(decodeURIComponent('${encodedGid}'))" class="w-full px-2.5 py-2 text-left hover:bg-[#52582f]/10 active:bg-[#52582f]/15 transition flex items-center justify-between gap-2 cursor-pointer">
+                <div class="min-w-0 flex-1">
+                    <div class="font-bold text-xs text-gray-800 truncate flex items-center gap-1">
+                        <span class="truncate">${escapeHtml(g.nombre)}</span>
+                        <span class="text-[9px] bg-gray-100 text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded font-semibold shrink-0">Sin GamerTag</span>
+                    </div>
+                    ${subParts.length ? `<div class="text-[10px] text-gray-400 truncate">${escapeHtml(subParts.join(" · "))}</div>` : ""}
+                </div>
+                <span class="text-[10px] font-bold bg-[#52582f] text-white px-2 py-1 rounded-lg shrink-0">+ Activar</span>
+            </button>
+        `;
+    }).join("");
+
+    if (matches.length > shown.length) {
+        html += `<div class="px-3 py-1.5 text-[10px] text-gray-400 text-center bg-[#fcfaf7]">Mostrando ${shown.length} de ${matches.length} invitados · escribe más para filtrar</div>`;
+    }
+    listEl.innerHTML = html;
+}
+
+function activateTrixGuestInAdmin(guestId) {
+    const key = getNormalizedGuestKey(guestId);
+    if (!key) return;
+
+    const input = document.getElementById("newPlayerNameInput");
+    const searchEl = document.getElementById("searchInput");
+
+    // Si ya existe en /players/GID_xxx (ej. ya jugó en el Arcade), solo seleccionarlo sin sobrescribir nada
+    if (allPlayers[key]) {
         if (input) input.value = "";
         toggleNewPlayerForm(false);
-        const searchEl = document.getElementById("searchInput");
         if (searchEl) searchEl.value = "";
-        selectPlayer(existingKey, false);
+        selectPlayer(key, false);
         return;
     }
 
-    const slug = normTarget.replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 18) || "invitado";
-    const key = `STAND_${slug}_${Date.now().toString().slice(-4)}`;
+    const guest = trixRoster.find(g => g.guestId === key);
+    if (!guest) {
+        alert("⚠️ Invitado no encontrado en la lista de la Trix. Toca 🔄 para actualizar la lista.");
+        return;
+    }
+
     const newPlayer = {
-        gamerTag: cleanName,
+        gamerTag: "",
         guestId: key,
-        realName: cleanName,
-        partyId: "stand",
+        realName: guest.nombre,
+        partyId: guest.partyId || "general",
         createdFrom: "admin_stand",
         scores: { chico: 0, chica: 0, maddie: 0, puebla: 0 },
         chiCoins: { chico: 0, chica: 0, maddie: 0, puebla: 0 },
@@ -1460,7 +1730,6 @@ function createGuestFromAdmin() {
     allPlayers[key] = newPlayer;
     if (input) input.value = "";
     toggleNewPlayerForm(false);
-    const searchEl = document.getElementById("searchInput");
     if (searchEl) searchEl.value = "";
 
     if (isSandboxMode) {
@@ -1470,17 +1739,23 @@ function createGuestFromAdmin() {
     }
 
     selectPlayer(key, false);
-    db.ref(`players/${key}`).set({
-        ...newPlayer,
-        lastUpdated: firebase.database.ServerValue.TIMESTAMP
+    // Transacción segura: si el invitado acaba de entrar al Arcade 1 segundo antes, conserva su registro intacto
+    db.ref(`players/${key}`).transaction((current) => {
+        if (current && typeof current === "object") return;
+        return {
+            ...newPlayer,
+            lastUpdated: firebase.database.ServerValue.TIMESTAMP
+        };
     }).catch(err => {
-        alert("Error al crear invitado en Firebase: " + err.message);
+        alert("Error al activar invitado en Firebase: " + err.message);
     });
 }
 window.selectPlayer = selectPlayer;
 window.toggleNewItemForm = toggleNewItemForm;
 window.toggleNewPlayerForm = toggleNewPlayerForm;
-window.createGuestFromAdmin = createGuestFromAdmin;
+window.renderTrixGuestSuggestions = renderTrixGuestSuggestions;
+window.activateTrixGuestInAdmin = activateTrixGuestInAdmin;
+window.syncTrixRoster = syncTrixRoster;
 
 // ==========================================
 // RENDERIZADO DE OPCIONES DE CANJE EN VIVO
@@ -1714,11 +1989,11 @@ function addActivityPoints(type, defaultLabel, amount) {
 
     const ledger = computePlayerLedger(p);
     if (type === "plinko" && ledger.hasPlayedPlinko) {
-        alert(`⚠️ Límite de 1 turno de Plinko: ${p.gamerTag} ya jugó Plinko.\n\nSi fue un error, primero presiona "↩️ Revertir" en su historial de actividades.`);
+        alert(`⚠️ Límite de 1 turno de Plinko: ${getPlayerDisplayTag(p, selectedPlayerKey)} ya jugó Plinko.\n\nSi fue un error, primero presiona "↩️ Revertir" en su historial de actividades.`);
         return;
     }
     if (type === "yahtzee" && ledger.hasPlayedYahtzee) {
-        alert(`⚠️ Límite de 1 turno de Yahtzee: ${p.gamerTag} ya jugó Yahtzee.\n\nSi fue un error, primero presiona "↩️ Revertir" en su historial de actividades.`);
+        alert(`⚠️ Límite de 1 turno de Yahtzee: ${getPlayerDisplayTag(p, selectedPlayerKey)} ya jugó Yahtzee.\n\nSi fue un error, primero presiona "↩️ Revertir" en su historial de actividades.`);
         return;
     }
 
@@ -1777,11 +2052,11 @@ function redeemInventoryItem(itemId) {
     const redeemedGroups = getPlayerRedeemedGroups(p);
 
     if (redeemedGroups.has(itemGroup)) {
-        alert(`⚠️ Límite de 1 pieza por producto: ${p.gamerTag} ya canjeó "${item.name}" (incluyendo cualquier otra talla o color).\n\nSi fue un error o desea cambiarlo, primero presiona "↩️ Devolver" en el historial de artículos canjeados.`);
+        alert(`⚠️ Límite de 1 pieza por producto: ${getPlayerDisplayTag(p, targetPlayerKey)} ya canjeó "${item.name}" (incluyendo cualquier otra talla o color).\n\nSi fue un error o desea cambiarlo, primero presiona "↩️ Devolver" en el historial de artículos canjeados.`);
         return;
     }
     if (ledger.redemptionLogsList.length >= MAX_REDEMPTIONS_PER_GUEST) {
-        alert(`⚠️ Límite máximo de ${MAX_REDEMPTIONS_PER_GUEST} premios por invitado: ${p.gamerTag} ya canjeó ${ledger.redemptionLogsList.length} artículos.\n\nSi desea cambiar alguno, primero presiona "↩️ Devolver" en el historial de artículos canjeados.`);
+        alert(`⚠️ Límite máximo de ${MAX_REDEMPTIONS_PER_GUEST} premios por invitado: ${getPlayerDisplayTag(p, targetPlayerKey)} ya canjeó ${ledger.redemptionLogsList.length} artículos.\n\nSi desea cambiar alguno, primero presiona "↩️ Devolver" en el historial de artículos canjeados.`);
         return;
     }
     if (currentStock <= 0) {
@@ -1789,7 +2064,7 @@ function redeemInventoryItem(itemId) {
         return;
     }
     if (ledger.netCoins < cost) {
-        alert(`❌ Saldo insuficiente: ${p.gamerTag} tiene ${ledger.netCoins.toLocaleString()} 🪙 y "${item.name}" cuesta ${cost.toLocaleString()} 🪙.`);
+        alert(`❌ Saldo insuficiente: ${getPlayerDisplayTag(p, targetPlayerKey)} tiene ${ledger.netCoins.toLocaleString()} 🪙 y "${item.name}" cuesta ${cost.toLocaleString()} 🪙.`);
         return;
     }
 
@@ -1885,7 +2160,7 @@ function revertRedemptionLog(logKey) {
     const entry = p?.redemptionLogs?.[logKey];
     if (!entry) return;
 
-    if (confirm(`¿Devolver "${entry.itemName}" al inventario (+1 ud) y reembolsar +${entry.cost.toLocaleString()} 🪙 a ${p.gamerTag}?`)) {
+    if (confirm(`¿Devolver "${entry.itemName}" al inventario (+1 ud) y reembolsar +${entry.cost.toLocaleString()} 🪙 a ${getPlayerDisplayTag(p, selectedPlayerKey)}?`)) {
         if (entry.itemId && allInventory[entry.itemId]) {
             adjustInventoryItemStock(entry.itemId, 1);
         }
@@ -1965,7 +2240,7 @@ async function cleanOnlyActivitiesAndRedemptions() {
 function resetPlayerStats() {
     if (!selectedPlayerKey) return;
     const p = allPlayers[selectedPlayerKey];
-    const tag = p.gamerTag || selectedPlayerKey;
+    const tag = getPlayerDisplayTag(p, selectedPlayerKey);
 
     if (confirm(`⚠️ ¿Estás SEGURO de querer REINICIAR A CEROS todos los puntos, actividades y canjes de ${tag}?`)) {
         p.scores = { chico: 0, chica: 0, maddie: 0, puebla: 0 };
@@ -2010,7 +2285,7 @@ function resetPlayerStats() {
 function deletePlayerRecord() {
     if (!selectedPlayerKey) return;
     const p = allPlayers[selectedPlayerKey];
-    const tag = p.gamerTag || selectedPlayerKey;
+    const tag = getPlayerDisplayTag(p, selectedPlayerKey);
 
     if (confirm(`🚨 ¿Borrar por completo el registro de ${tag}?`)) {
         const keyToDelete = selectedPlayerKey;
