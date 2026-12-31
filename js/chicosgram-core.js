@@ -792,6 +792,30 @@
                 user-select: none;
                 -webkit-touch-callout: none;
             }
+            .fancybox__container .fancybox__toolbar,
+            .fancybox__container .fancybox__footer,
+            .fancybox__container .fancybox__caption,
+            .fancybox__container .fancybox__thumbs,
+            .fancybox__container .fancybox__nav {
+                transition: opacity 0.22s ease !important;
+            }
+            .fancybox__container.is-idle:not(.cg-fb-clean-ui) .fancybox__toolbar,
+            .fancybox__container.is-idle:not(.cg-fb-clean-ui) .fancybox__footer,
+            .fancybox__container.is-idle:not(.cg-fb-clean-ui) .fancybox__caption,
+            .fancybox__container.is-idle:not(.cg-fb-clean-ui) .fancybox__thumbs,
+            .fancybox__container.is-idle:not(.cg-fb-clean-ui) .fancybox__nav {
+                opacity: 1 !important;
+                pointer-events: auto !important;
+                visibility: visible !important;
+            }
+            .fancybox__container.cg-fb-clean-ui .fancybox__toolbar,
+            .fancybox__container.cg-fb-clean-ui .fancybox__footer,
+            .fancybox__container.cg-fb-clean-ui .fancybox__caption,
+            .fancybox__container.cg-fb-clean-ui .fancybox__thumbs,
+            .fancybox__container.cg-fb-clean-ui .fancybox__nav {
+                opacity: 0 !important;
+                pointer-events: none !important;
+            }
             .cg-fb-heart-burst {
                 position: absolute;
                 top: 50%;
@@ -854,7 +878,7 @@
 
         const isIgnoredTarget = (target) => {
             if (!target || typeof target.closest !== "function") return false;
-            return Boolean(target.closest(".fancybox__toolbar, .fancybox__nav, .f-button, .fancybox__caption, button, a"));
+            return Boolean(target.closest(".fancybox__toolbar, .fancybox__nav, .fancybox__thumbs, .fancybox__footer, .f-button, .fancybox__caption, button, a"));
         };
 
         let startX = 0;
@@ -863,7 +887,27 @@
         let lastTapX = 0;
         let lastTapY = 0;
         let lastTapIdx = -1;
-        let lastTouchLikeAt = 0;
+        let lastTouchEndAt = 0;
+        let singleTapTimer = null;
+
+        const clearSingleTapTimer = () => {
+            if (singleTapTimer !== null) {
+                clearTimeout(singleTapTimer);
+                singleTapTimer = null;
+            }
+        };
+        fb._cgClearSingleTapTimer = clearSingleTapTimer;
+
+        const getCurrentSlideIndex = () => {
+            const slide = typeof fb.getSlide === "function" ? fb.getSlide() : null;
+            return slide ? slide.index : 0;
+        };
+
+        const toggleHud = (expectedIdx) => {
+            if (container.isConnected === false) return;
+            if (getCurrentSlideIndex() !== expectedIdx) return;
+            container.classList.toggle("cg-fb-clean-ui");
+        };
 
         const handleDoubleLike = async () => {
             if (!canLike || !likesController) return;
@@ -884,34 +928,57 @@
 
         container.addEventListener("touchend", (e) => {
             if (isIgnoredTarget(e.target) || !e.changedTouches || !e.changedTouches[0]) return;
+            if (e.touches && e.touches.length > 0) return;
             const t = e.changedTouches[0];
             const moveDist = Math.hypot(t.clientX - startX, t.clientY - startY);
             if (moveDist > 18) {
+                clearSingleTapTimer();
                 lastTapTime = 0;
                 return;
             }
-            const slide = typeof fb.getSlide === "function" ? fb.getSlide() : null;
-            const curIdx = slide ? slide.index : 0;
+            const curIdx = getCurrentSlideIndex();
             const now = Date.now();
+            lastTouchEndAt = now;
             const gapDist = Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY);
 
             if (curIdx === lastTapIdx && now - lastTapTime > 30 && now - lastTapTime < 320 && gapDist < 65) {
+                clearSingleTapTimer();
                 if (e.cancelable) e.preventDefault();
                 lastTapTime = 0;
-                lastTouchLikeAt = now;
                 handleDoubleLike();
             } else {
                 lastTapTime = now;
                 lastTapX = t.clientX;
                 lastTapY = t.clientY;
                 lastTapIdx = curIdx;
+                clearSingleTapTimer();
+                singleTapTimer = setTimeout(() => {
+                    singleTapTimer = null;
+                    toggleHud(curIdx);
+                }, 300);
             }
         }, { passive: false });
 
+        container.addEventListener("click", (e) => {
+            if (isIgnoredTarget(e.target)) return;
+            if (Date.now() - lastTouchEndAt < 500) return;
+            if (e.detail >= 2) {
+                clearSingleTapTimer();
+                return;
+            }
+            const curIdx = getCurrentSlideIndex();
+            clearSingleTapTimer();
+            singleTapTimer = setTimeout(() => {
+                singleTapTimer = null;
+                toggleHud(curIdx);
+            }, 280);
+        });
+
         container.addEventListener("dblclick", (e) => {
             if (isIgnoredTarget(e.target)) return;
+            clearSingleTapTimer();
             if (e.cancelable) e.preventDefault();
-            if (Date.now() - lastTouchLikeAt < 400) return;
+            if (Date.now() - lastTouchEndAt < 500) return;
             handleDoubleLike();
         });
     }
@@ -1047,6 +1114,9 @@
 
         const fbInstance = global.Fancybox.show(slides, {
             startIndex: Math.max(0, Math.min(startIndex || 0, slides.length - 1)),
+            idle: false,
+            backdropClick: false,
+            click: false,
             contentClick: false,
             contentDblClick: false,
             Toolbar: {
@@ -1057,7 +1127,7 @@
                 },
                 items: toolbarItems
             },
-            Carousel: { preload: 2, Panzoom: { touch: false } },
+            Carousel: { preload: 2, Panzoom: { touch: false, click: false } },
             Images: {
                 zoom: false,
                 Panzoom: {
@@ -1071,12 +1141,28 @@
             hideClass: "f-fadeOut",
             Hash: false,
             on: {
-                ready: fb => bindLightboxDoubleTapLike(fb, photos, likesController, canLike),
+                ready: fb => {
+                    if (fb && fb.container) fb.container.classList.remove("is-idle");
+                    bindLightboxDoubleTapLike(fb, photos, likesController, canLike);
+                },
                 reveal: fb => {
+                    if (fb && fb.container) fb.container.classList.remove("is-idle");
                     bindLightboxDoubleTapLike(fb, photos, likesController, canLike);
                     syncFancyboxLikeButton(fb, photos, likesController);
                 },
-                "Carousel.change": fb => syncFancyboxLikeButton(fb, photos, likesController)
+                setIdle: fb => {
+                    if (fb && fb.container) fb.container.classList.remove("is-idle");
+                },
+                "Carousel.change": fb => {
+                    if (fb && typeof fb._cgClearSingleTapTimer === "function") fb._cgClearSingleTapTimer();
+                    syncFancyboxLikeButton(fb, photos, likesController);
+                },
+                close: fb => {
+                    if (fb && typeof fb._cgClearSingleTapTimer === "function") fb._cgClearSingleTapTimer();
+                },
+                destroy: fb => {
+                    if (fb && typeof fb._cgClearSingleTapTimer === "function") fb._cgClearSingleTapTimer();
+                }
             }
         });
 

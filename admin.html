@@ -452,11 +452,11 @@
                 <div class="flex flex-wrap justify-between items-center gap-2 pt-1">
                     <span id="awardsLockInfoText" class="text-[11px] text-gray-500">Se acredita automáticamente al abrir el Arcade o Admin después del 13 de febrero a las 12:00 PM (CDMX).</span>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <button id="distributeAwardsBtn" type="button" onclick="triggerManualRankingAwards()" class="bg-[#52582f] hover:bg-opacity-90 active:scale-95 text-white font-bold px-3 py-1.5 rounded-xl text-[11px] transition shadow-xs">
-                            🏆 Acreditar Premios Ahora
+                        <button id="distributeAwardsBtn" type="button" onclick="triggerManualRankingAwards()" title="Solo novios: congela y acredita los bonos del ranking actual" class="bg-[#52582f] hover:bg-opacity-90 active:scale-95 text-white font-bold px-3 py-1.5 rounded-xl text-[11px] transition shadow-xs">
+                            🔒 🏆 Acreditar Premios Ahora
                         </button>
-                        <button id="revertAwardsBtn" type="button" onclick="revertRankingAwards()" class="hidden bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold px-3 py-1.5 rounded-xl text-[11px] transition">
-                            ↩️ Revertir Premios
+                        <button id="revertAwardsBtn" type="button" onclick="revertRankingAwards()" title="Solo novios: borra los bonos del ranking anteriores y los recalcula al estatus actual" class="hidden bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold px-3 py-1.5 rounded-xl text-[11px] transition">
+                            🔒 🔄 Borrar y Recalcular Ranking
                         </button>
                     </div>
                 </div>
@@ -669,6 +669,6 @@
     </dialog>
 
     <!-- FIREBASE INTERFACE & LOGIC -->
-    <script src="js/admin.js?v=35.0" defer></script>
+    <script src="js/admin.js?v=36.0" defer></script>
 </body>
 </html>

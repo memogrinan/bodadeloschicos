@@ -3386,6 +3386,9 @@ async function applyAwardsToPlayers(winnersByKey, awardedAtTs, forceSandbox) {
             timestamp: awardedAtTs
         };
         p.activityLogs[AWARD_LOG_KEY] = logEntry;
+        p.activityCoins = 0;
+        p.adminBonus = 0;
+        p.bonusCoins = 0;
         const ledger = computePlayerLedger(p);
         p.arcadeCoins = ledger.arcadeCoins;
         p.activityCoins = ledger.activityCoins;
@@ -3530,18 +3533,21 @@ async function triggerManualRankingAwards() {
 window.triggerManualRankingAwards = triggerManualRankingAwards;
 
 async function revertRankingAwards() {
-    if (!(await requireMasterAdminPassword("Revertir Premios del Ranking", true))) return;
+    if (!(await requireMasterAdminPassword("Borrar y Recalcular Premios del Ranking", true))) return;
     const envName = isSandboxMode ? "Pruebas (Sandbox)" : "Producción";
+    const previewComputed = computeRankingAwards(allPlayers);
     const ok = await showStandConfirm({
-        title: "¿Revertir premios del Ranking?",
-        detail: envName,
-        message: `Se quitará el movimiento ${AWARD_LOG_KEY} de cada ganador y se abrirá el candado del ranking.`,
-        icon: "↩️",
+        title: "¿Borrar y recalcular premios del Ranking?",
+        detail: `${envName} · Ranking actual: ${previewComputed.list.length} ganadores · ${previewComputed.totalBonus.toLocaleString()} 🪙`,
+        message: `Se borrarán los bonos del ranking acreditados anteriormente (${AWARD_LOG_KEY}) y al momento se recalcularán y acreditarán según las posiciones actuales del Arcade. No toca Plinko, Yahtzee ni canjes.`,
+        icon: "🔄",
         tone: "danger",
-        confirmText: "Sí, revertir",
+        confirmText: "Sí, borrar y recalcular",
         cancelText: "Cancelar"
     });
     if (!ok) return;
+
+    isDistributingAwards = true;
     try {
         const keys = Object.keys(allPlayers || {});
         for (const key of keys) {
@@ -3570,19 +3576,66 @@ async function revertRankingAwards() {
                 }).catch(() => {});
             }
         }
-        awardsLockState = null;
-        if (isSandboxMode) {
-            saveLocalSandboxPlayers(allPlayers);
-            try { localStorage.removeItem(LS_SANDBOX_AWARDS_LOCK); } catch (e) {}
-        } else {
-            await db.ref(`players/${AWARDS_LOCK_KEY}`).remove().catch(() => {});
+
+        const computed = computeRankingAwards(allPlayers);
+        if (computed.list.length === 0) {
+            awardsLockState = null;
+            if (isSandboxMode) {
+                saveLocalSandboxPlayers(allPlayers);
+                try { localStorage.removeItem(LS_SANDBOX_AWARDS_LOCK); } catch (e) {}
+            } else {
+                await db.ref(`players/${AWARDS_LOCK_KEY}`).remove().catch(() => {});
+            }
+            renderPlayersTable();
+            renderAwardsPreview();
+            if (selectedPlayerKey && allPlayers[selectedPlayerKey]) selectPlayer(selectedPlayerKey, true);
+            await showStandAlert({
+                title: "Bonos anteriores borrados",
+                detail: envName,
+                message: "Se borraron los bonos del ranking anteriores. No hubo ganadores elegibles para acreditar en el estatus actual.",
+                icon: "ℹ️",
+                tone: "olivo"
+            });
+            return;
         }
+
+        const awardedAtTs = Date.now();
+        const lockPayload = {
+            gamerTag: "__awards_lock__",
+            guestId: "__awards_lock__",
+            realName: "__system__",
+            partyId: "system",
+            awarded: true,
+            awardedAt: awardedAtTs,
+            recalculatedAt: awardedAtTs,
+            cutoffIso: RANKING_CUTOFF_ISO,
+            totalBonus: computed.totalBonus,
+            winnersCount: computed.list.length,
+            winners: computed.winnersByKey
+        };
+
+        awardsLockState = lockPayload;
+        if (isSandboxMode) {
+            try { localStorage.setItem(LS_SANDBOX_AWARDS_LOCK, JSON.stringify(lockPayload)); } catch (e) {}
+        } else {
+            await db.ref(`players/${AWARDS_LOCK_KEY}`).set(lockPayload);
+        }
+
+        await applyAwardsToPlayers(computed.winnersByKey, awardedAtTs, isSandboxMode);
         renderPlayersTable();
         renderAwardsPreview();
         if (selectedPlayerKey && allPlayers[selectedPlayerKey]) selectPlayer(selectedPlayerKey, true);
-        await showStandAlert({ title: "Premios revertidos", detail: envName, message: "Los bonos del Ranking fueron revertidos.", icon: "✅", tone: "success" });
+        await showStandAlert({
+            title: "Premios recalculados y acreditados",
+            detail: `${envName} · ${computed.list.length} ganadores · ${computed.totalBonus.toLocaleString()} 🪙`,
+            message: "Se borraron los bonos anteriores y se acreditaron de inmediato los nuevos premios según el ranking actual.",
+            icon: "✅",
+            tone: "success"
+        });
     } catch (err) {
-        await showStandAlert({ title: "Error al revertir", message: err.message, icon: "⚠️", tone: "danger" });
+        await showStandAlert({ title: "Error al recalcular", message: err.message, icon: "⚠️", tone: "danger" });
+    } finally {
+        isDistributingAwards = false;
     }
 }
 window.revertRankingAwards = revertRankingAwards;
