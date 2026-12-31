@@ -22,14 +22,16 @@ const METAS = {
 };
 
 // CATÁLOGO OFICIAL CALIBRADO DE LA TIENDA (23 VARIANTES = 288 ARTÍCULOS TOTALES)
-// Valor Total Tienda: 815,800 ChiCoins
+// Valor Total Tienda: 596,800 ChiCoins (282 disponibles invitados = 573,600 ChiCoins)
 // Piso automático de bienvenida: 1,000 🪙 -> max(Arcade + Actividades, 1,000) - Canjes
-// - Nivel 1 (Exclusivo: 3,600 - 5,800 🪙): Sudaderas (30), Playeras (40), Gorras (28) -> 98 uds / 454,800 🪙
-// - Nivel 2 (Premium:   2,600 - 3,000 🪙): Cosmetiquera Negra, Taza Chicoffee, Barber Neceser, Chalina, Set de Vino -> 60 uds / 166,000 🪙
-// - Nivel 3 (Intermedio:2,000 - 2,200 🪙): Juego Flop, Bolsa de Yute, Vaso Cervecero, Cosmetiquera Blanca -> 45 uds / 92,000 🪙
-// - Nivel 4 (Entrada:   1,000 - 1,500 🪙): Tote Bag (1,500), Opener (1,200), Porta Vasos / Libreta / Snap / Auch (1,000) -> 85 uds / 103,000 🪙
+// Tope de seguridad: máx. 3 premios por invitado (1 pieza por producto/grupo)
+// - Nivel 1 (Exclusivo: 2,600 - 5,200 🪙): Sudaderas (30), Playeras (40), Gorras (28) -> 98 uds / 380,800 🪙 (92 inv / 357,600 🪙)
+// - Nivel 2 (Premium:   1,400 - 1,600 🪙): Cosmetiquera Negra, Taza Chicoffee, Barber Neceser, Chalina, Set de Vino -> 60 uds / 90,500 🪙
+// - Nivel 3 (Intermedio:1,100 - 1,200 🪙): Juego Flop, Bolsa de Yute, Vaso Cervecero, Cosmetiquera Blanca -> 45 uds / 51,500 🪙
+// - Nivel 4 (Entrada:     800 - 1,000 🪙): Tote Bag (1,000), Porta Vasos / Opener / Libreta / Snap / Auch (800) -> 85 uds / 74,000 🪙
 const SHOP_IMG_VERSION = "25.0";
 const WELCOME_FLOOR_COINS = 1000;
+const MAX_REDEMPTIONS_PER_GUEST = 3;
 const DEFAULT_INVENTORY = {
     item_01_sudadera_m: {
         id: "item_01_sudadera_m",
@@ -38,7 +40,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/sudadera.png",
         tier: 1,
         name: "Sudadera Bordada (Talla M)",
-        cost: 5800,
+        cost: 5200,
         stock: 10,
         initialStock: 10,
         order: 1
@@ -50,7 +52,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/sudadera.png",
         tier: 1,
         name: "Sudadera Bordada (Talla L)",
-        cost: 5800,
+        cost: 5200,
         stock: 10,
         initialStock: 10,
         order: 2
@@ -62,7 +64,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/sudadera.png",
         tier: 1,
         name: "Sudadera Bordada (Talla XL)",
-        cost: 5800,
+        cost: 5200,
         stock: 10,
         initialStock: 10,
         order: 3
@@ -74,7 +76,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/playera.png",
         tier: 1,
         name: "Playera Bordada (Talla S)",
-        cost: 4500,
+        cost: 3800,
         stock: 10,
         initialStock: 10,
         order: 4
@@ -86,7 +88,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/playera.png",
         tier: 1,
         name: "Playera Bordada (Talla M)",
-        cost: 4500,
+        cost: 3800,
         stock: 10,
         initialStock: 10,
         order: 5
@@ -98,7 +100,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/playera.png",
         tier: 1,
         name: "Playera Bordada (Talla L)",
-        cost: 4500,
+        cost: 3800,
         stock: 10,
         initialStock: 10,
         order: 6
@@ -110,7 +112,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/playera.png",
         tier: 1,
         name: "Playera Bordada (Talla XL)",
-        cost: 4500,
+        cost: 3800,
         stock: 10,
         initialStock: 10,
         order: 7
@@ -122,7 +124,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/gorra.png",
         tier: 1,
         name: "Gorra Bordada (Unitalla)",
-        cost: 3600,
+        cost: 2600,
         stock: 28,
         initialStock: 28,
         order: 8
@@ -134,7 +136,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/cosmetiquera_negra.png",
         tier: 2,
         name: "Cosmetiquera Grande Negra",
-        cost: 3000,
+        cost: 1600,
         stock: 10,
         initialStock: 10,
         order: 9
@@ -146,7 +148,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/taza_matte.png",
         tier: 2,
         name: "Taza Negro Matte (Chicoffee)",
-        cost: 2800,
+        cost: 1600,
         stock: 15,
         initialStock: 15,
         order: 10
@@ -158,7 +160,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/barber_neceser.png",
         tier: 2,
         name: "Barber Neceser",
-        cost: 2800,
+        cost: 1500,
         stock: 15,
         initialStock: 15,
         order: 11
@@ -170,7 +172,7 @@ const DEFAULT_INVENTORY = {
         image: "",
         tier: 2,
         name: "Chalina",
-        cost: 2600,
+        cost: 1400,
         stock: 10,
         initialStock: 10,
         order: 12
@@ -182,7 +184,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/set_vino.png",
         tier: 2,
         name: "Set de Vino Caja de Madera",
-        cost: 2600,
+        cost: 1400,
         stock: 10,
         initialStock: 10,
         order: 13
@@ -194,7 +196,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/juego_flop.png",
         tier: 3,
         name: "Juego Flop (Chicos Game Club)",
-        cost: 2200,
+        cost: 1200,
         stock: 10,
         initialStock: 10,
         order: 14
@@ -206,7 +208,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/bolsa_yute.png",
         tier: 3,
         name: "Bolsa de Yute Mayan",
-        cost: 2000,
+        cost: 1200,
         stock: 10,
         initialStock: 10,
         order: 15
@@ -218,7 +220,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/vaso_cervecero.png",
         tier: 3,
         name: "Vaso Cervecero (Social Club)",
-        cost: 2000,
+        cost: 1100,
         stock: 15,
         initialStock: 15,
         order: 16
@@ -230,7 +232,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/cosmetiquera_blanca.png",
         tier: 3,
         name: "Cosmetiquera Chica Blanca",
-        cost: 2000,
+        cost: 1100,
         stock: 10,
         initialStock: 10,
         order: 17
@@ -242,7 +244,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/tote_bag.png",
         tier: 4,
         name: "Tote Bag (Chicos Club)",
-        cost: 1500,
+        cost: 1000,
         stock: 30,
         initialStock: 30,
         order: 18
@@ -254,7 +256,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/porta_vasos.png",
         tier: 4,
         name: "Porta Vasos Porso",
-        cost: 1000,
+        cost: 800,
         stock: 10,
         initialStock: 10,
         order: 19
@@ -266,7 +268,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/destapador_opener.png",
         tier: 4,
         name: "Destapador Opener (Metálico)",
-        cost: 1200,
+        cost: 800,
         stock: 15,
         initialStock: 15,
         order: 20
@@ -278,7 +280,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/libreta_lamba.png",
         tier: 4,
         name: "Libreta Lamba (Maddie)",
-        cost: 1000,
+        cost: 800,
         stock: 10,
         initialStock: 10,
         order: 21
@@ -290,7 +292,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/destapador_snap.png",
         tier: 4,
         name: "Destapador Snap (Madera)",
-        cost: 1000,
+        cost: 800,
         stock: 10,
         initialStock: 10,
         order: 22
@@ -302,7 +304,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/auch.png",
         tier: 4,
         name: "Auch (Recovery Club)",
-        cost: 1000,
+        cost: 800,
         stock: 10,
         initialStock: 10,
         order: 23
@@ -332,9 +334,9 @@ function getDefaultInventoryStats() {
 function inferItemTier(item) {
     if (item && Number(item.tier) >= 1 && Number(item.tier) <= 4) return Number(item.tier);
     const c = parseInt(item?.cost) || 0;
-    if (c >= 3500) return 1;
-    if (c >= 2500) return 2;
-    if (c >= 1900) return 3;
+    if (c >= 2500) return 1;
+    if (c >= 1400) return 2;
+    if (c >= 1100) return 3;
     return 4;
 }
 
@@ -590,6 +592,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 renderRedeemableItems();
                 renderInventoryManagerTable();
             }
+        }
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            toggleStaffGuideModal(false);
         }
     });
 
@@ -975,6 +983,20 @@ function toggleInventoryModal() {
     }
 }
 
+function toggleStaffGuideModal(forceOpen) {
+    const modal = document.getElementById("staffGuideModal");
+    if (!modal) return;
+    const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : modal.classList.contains("hidden");
+    if (shouldOpen) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+    } else {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+    }
+}
+window.toggleStaffGuideModal = toggleStaffGuideModal;
+
 function renderInventoryManagerTable() {
     const tbody = document.getElementById("inventoryManagerTableBody");
     if (!tbody) return;
@@ -1328,6 +1350,17 @@ function selectPlayer(key, skipTableReRender) {
     const sumNetEl = document.getElementById("summaryNetCoins");
     if (sumNetEl) sumNetEl.innerText = ledger.netCoins.toLocaleString() + " 🪙";
 
+    const redeemLimitEl = document.getElementById("redeemLimitBadge");
+    if (redeemLimitEl) {
+        const redeemedCount = ledger.redemptionLogsList.length;
+        redeemLimitEl.innerText = `${redeemedCount}/${MAX_REDEMPTIONS_PER_GUEST} premios`;
+        if (redeemedCount >= MAX_REDEMPTIONS_PER_GUEST) {
+            redeemLimitEl.className = "text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-300/70 px-2 py-0.5 rounded-full";
+        } else {
+            redeemLimitEl.className = "text-[9px] font-bold bg-[#52582f]/10 text-olivo-base px-2 py-0.5 rounded-full";
+        }
+    }
+
     updateActivityLimitUI(ledger);
     renderRedeemableItems();
     renderPlayerAuditLogs(p, ledger);
@@ -1471,8 +1504,11 @@ function renderRedeemableItems() {
     if (!container) return;
 
     const p = selectedPlayerKey ? allPlayers[selectedPlayerKey] : null;
-    const playerNetCoins = p ? computePlayerLedger(p).netCoins : 0;
+    const playerLedger = p ? computePlayerLedger(p) : null;
+    const playerNetCoins = playerLedger ? playerLedger.netCoins : 0;
     const redeemedGroups = p ? getPlayerRedeemedGroups(p) : new Set();
+    const redeemedCount = playerLedger ? playerLedger.redemptionLogsList.length : 0;
+    const reachedMaxLimit = Boolean(p && redeemedCount >= MAX_REDEMPTIONS_PER_GUEST);
     const searchVal = normalizeSearchText(document.getElementById("redeemSearchInput")?.value || "");
 
     const availableItems = getSortedInventoryList().filter(item => {
@@ -1497,13 +1533,16 @@ function renderRedeemableItems() {
         const cost = parseInt(item.cost) || 0;
         const stock = parseInt(item.stock) || 0;
         const alreadyRedeemed = Boolean(p && redeemedGroups.has(getItemProductGroup(item)));
+        const blockedByMax = Boolean(reachedMaxLimit && !alreadyRedeemed);
         const canAfford = playerNetCoins >= cost;
-        const isDisabled = alreadyRedeemed || !canAfford;
+        const isDisabled = alreadyRedeemed || blockedByMax || !canAfford;
         const missing = cost - playerNetCoins;
 
         let btnClass = "bg-white hover:bg-[#52582f]/5 hover:border-[#52582f]/35 active:scale-[0.99] border-gray-200 text-gray-800 cursor-pointer shadow-2xs";
         if (alreadyRedeemed) {
             btnClass = "bg-emerald-50/70 border-emerald-200/80 text-gray-500 opacity-85 cursor-not-allowed";
+        } else if (blockedByMax) {
+            btnClass = "bg-amber-50/70 border-amber-200/80 text-gray-500 opacity-80 cursor-not-allowed";
         } else if (!canAfford) {
             btnClass = "bg-gray-50/70 border-gray-200/60 text-gray-400 opacity-65 cursor-not-allowed";
         }
@@ -1511,6 +1550,8 @@ function renderRedeemableItems() {
         let actionHtml = `<span class="bg-[#52582f] text-white font-bold px-2.5 py-1.5 rounded-xl text-[11px] shadow-2xs">Canjear</span>`;
         if (alreadyRedeemed) {
             actionHtml = `<span class="bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-2 py-1 rounded-xl text-[10px] inline-block">✓ Ya canjeó</span>`;
+        } else if (blockedByMax) {
+            actionHtml = `<span class="bg-amber-100 text-amber-900 border border-amber-200 font-bold px-2 py-1 rounded-xl text-[10px] inline-block">Límite ${MAX_REDEMPTIONS_PER_GUEST}/${MAX_REDEMPTIONS_PER_GUEST}</span>`;
         } else if (!canAfford) {
             actionHtml = `<span class="text-[10px] font-semibold text-gray-400 block">Faltan<br>${missing.toLocaleString()}</span>`;
         }
@@ -1523,7 +1564,7 @@ function renderRedeemableItems() {
                         <div class="font-bold text-xs leading-tight truncate">${item.name}</div>
                         <div class="flex items-center gap-2 mt-0.5">
                             <span class="text-[10px] text-gray-400 font-semibold">Disp: ${stock}</span>
-                            <span class="font-monogram text-sm font-extrabold ${alreadyRedeemed ? 'text-emerald-700/75' : (canAfford ? 'text-[#52582f]' : 'text-gray-400')}">-${cost.toLocaleString()} 🪙</span>
+                            <span class="font-monogram text-sm font-extrabold ${alreadyRedeemed ? 'text-emerald-700/75' : (blockedByMax ? 'text-amber-700/75' : (canAfford ? 'text-[#52582f]' : 'text-gray-400'))}">-${cost.toLocaleString()} 🪙</span>
                         </div>
                     </div>
                 </div>
@@ -1737,6 +1778,10 @@ function redeemInventoryItem(itemId) {
 
     if (redeemedGroups.has(itemGroup)) {
         alert(`⚠️ Límite de 1 pieza por producto: ${p.gamerTag} ya canjeó "${item.name}" (incluyendo cualquier otra talla o color).\n\nSi fue un error o desea cambiarlo, primero presiona "↩️ Devolver" en el historial de artículos canjeados.`);
+        return;
+    }
+    if (ledger.redemptionLogsList.length >= MAX_REDEMPTIONS_PER_GUEST) {
+        alert(`⚠️ Límite máximo de ${MAX_REDEMPTIONS_PER_GUEST} premios por invitado: ${p.gamerTag} ya canjeó ${ledger.redemptionLogsList.length} artículos.\n\nSi desea cambiar alguno, primero presiona "↩️ Devolver" en el historial de artículos canjeados.`);
         return;
     }
     if (currentStock <= 0) {

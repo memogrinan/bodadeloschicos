@@ -17,7 +17,7 @@ Este documento contiene la arquitectura completa, estado actual, historial de de
 - **Base de Datos Firebase Realtime Database:**
   `https://boda-los-chicos-default-rtdb.firebaseio.com/`
   *Maneja puntajes de los minijuegos, ChiCoins, tiempos de juego y el Leaderboard en tiempo real.*
-- **Versión de Cache-Buster Actual:** `js/index.js?v=40.0`, `js/chicosgram-core.js?v=1.0`, `js/hostess.js?v=1.0`, `js/juegos.js?v=63.0`, `js/admin.js?v=27.0`, `sw.js` (`boda-cache-v2`), favicons e imágenes clave en `v=29.0`, miniaturas de tienda en `v=25.0`.
+- **Versión de Cache-Buster Actual:** `js/index.js?v=40.0`, `js/chicosgram-core.js?v=1.0`, `js/hostess.js?v=1.0`, `js/juegos.js?v=63.0`, `js/admin.js?v=28.0`, `sw.js` (`boda-cache-v2`), favicons e imágenes clave en `v=29.0`, miniaturas de tienda en `v=25.0`.
 
 ---
 
@@ -376,8 +376,10 @@ Al ingresar con enlace personalizado, Google Sheets tarda 1.5 - 2 segundos en re
 
 1. **Publicar Apps Script v3.0 y Validar en Vivo:**
    - Una vez publicada la v3.0, validar `?id=chicos`, `?id=oso`, `?action=hostessList&key=trapiche` y un check-in de prueba en `/checkin_sandbox/`.
-2. **Calibración de la Tienda y Premios (ChiCoins) — Completado (`v=25.0` / `v=62.0`):**
-   - Catálogo recalibrado (288 uds · `826,300 🪙`), miniaturas PNG transparentes, filtros por nivel y premios automáticos del Ranking desplegados en producción. *(Pendiente menor: agregar nombre de color por talla en Playeras cuando lo confirme el proveedor y foto de Chalina si se desea).*
+2. **Calibración de la Tienda y Premios (ChiCoins) — Completado (`v=28.0` / `v=63.0`):**
+   - Catálogo final anti-sobrantes desplegado en `admin.js` y Firebase `players/__inventory__`: **23 variantes · 288 uds = `596,800 🪙`** (**282 uds invitados = `573,600 🪙`**, reservando 2 sudaderas, 2 playeras y 2 gorras para Mariana & Memo): N1 (`5,200 / 3,800 / 2,600`), N2 (`1,600 / 1,500 / 1,400`), N3 (`1,200 / 1,100`), N4 (`1,000` Tote Bag / `800` resto).
+   - Actividades de cóctel estandarizadas en **`+700 / +900 🪙`** (1 turno c/u); Yahtzee Gigante **Opción 3** (`< 3 iguales → +700`, `≥ 3 iguales → +900`) rotulado directamente en los botones.
+   - Candados activos: piso automático `1,000 🪙`, `1 pza/producto` (grupo), tope de seguridad **`MAX_REDEMPTIONS_PER_GUEST = 3`**, y botón/modal **`📖 Guía Staff`** + acordeón rápido en pantalla vacía de `admin.html`. *(Pendiente menor: agregar nombre de color por talla en Playeras cuando lo confirme el proveedor y foto de Chalina si se desea).*
 3. **Galería Final:**
    - Carga y compresión de las fotografías oficiales en alta resolución hacia la carpeta `ImagenesWeb/Optimizadas/`.
 4. **Consulta a Google Sheets en Vivo:**
