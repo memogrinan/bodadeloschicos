@@ -22,12 +22,14 @@ const METAS = {
 };
 
 // CATÁLOGO OFICIAL CALIBRADO DE LA TIENDA (23 VARIANTES = 288 ARTÍCULOS TOTALES)
-// Valor Total Tienda: 826,300 ChiCoins
+// Valor Total Tienda: 815,800 ChiCoins
+// Piso automático de bienvenida: 1,000 🪙 -> max(Arcade + Actividades, 1,000) - Canjes
 // - Nivel 1 (Exclusivo: 3,600 - 5,800 🪙): Sudaderas (30), Playeras (40), Gorras (28) -> 98 uds / 454,800 🪙
 // - Nivel 2 (Premium:   2,600 - 3,000 🪙): Cosmetiquera Negra, Taza Chicoffee, Barber Neceser, Chalina, Set de Vino -> 60 uds / 166,000 🪙
 // - Nivel 3 (Intermedio:2,000 - 2,200 🪙): Juego Flop, Bolsa de Yute, Vaso Cervecero, Cosmetiquera Blanca -> 45 uds / 92,000 🪙
-// - Nivel 4 (Entrada:   1,000 - 1,500 🪙): Tote Bag, Porta Vasos, Destapador Opener, Libreta, Snap, Auch -> 85 uds / 113,500 🪙
+// - Nivel 4 (Entrada:   1,000 - 1,500 🪙): Tote Bag (1,500), Opener (1,200), Porta Vasos / Libreta / Snap / Auch (1,000) -> 85 uds / 103,000 🪙
 const SHOP_IMG_VERSION = "25.0";
+const WELCOME_FLOOR_COINS = 1000;
 const DEFAULT_INVENTORY = {
     item_01_sudadera_m: {
         id: "item_01_sudadera_m",
@@ -252,7 +254,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/porta_vasos.png",
         tier: 4,
         name: "Porta Vasos Porso",
-        cost: 1500,
+        cost: 1000,
         stock: 10,
         initialStock: 10,
         order: 19
@@ -264,7 +266,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/destapador_opener.png",
         tier: 4,
         name: "Destapador Opener (Metálico)",
-        cost: 1300,
+        cost: 1200,
         stock: 15,
         initialStock: 15,
         order: 20
@@ -276,7 +278,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/libreta_lamba.png",
         tier: 4,
         name: "Libreta Lamba (Maddie)",
-        cost: 1300,
+        cost: 1000,
         stock: 10,
         initialStock: 10,
         order: 21
@@ -288,7 +290,7 @@ const DEFAULT_INVENTORY = {
         image: "ImagenesWeb/Optimizadas/tienda/destapador_snap.png",
         tier: 4,
         name: "Destapador Snap (Madera)",
-        cost: 1100,
+        cost: 1000,
         stock: 10,
         initialStock: 10,
         order: 22
@@ -364,8 +366,8 @@ let hasAttemptedInventoryInit = false;
 let lastPlayersSerialized = "";
 
 const LS_SANDBOX_PLAYERS = "bodachicos_sandbox_players_v1";
-const LS_SANDBOX_INVENTORY = "bodachicos_sandbox_inventory_v3";
-const LS_PROD_INVENTORY_CACHE = "bodachicos_prod_inventory_v3";
+const LS_SANDBOX_INVENTORY = "bodachicos_sandbox_inventory_v4";
+const LS_PROD_INVENTORY_CACHE = "bodachicos_prod_inventory_v4";
 const LS_SANDBOX_AWARDS_LOCK = "bodachicos_sandbox_awards_lock_v1";
 
 function getItemProductGroup(itemOrRef) {
@@ -730,9 +732,14 @@ function computePlayerLedger(p) {
             arcadeCoins: 0,
             activityLogsList: [],
             activityCoins: 0,
+            hasPlayedPlinko: false,
+            hasPlayedYahtzee: false,
+            earnedCoins: 0,
+            welcomeTopUp: WELCOME_FLOOR_COINS,
+            grossCoins: WELCOME_FLOOR_COINS,
             redemptionLogsList: [],
             spentCoins: 0,
-            netCoins: 0
+            netCoins: WELCOME_FLOOR_COINS
         };
     }
 
@@ -761,6 +768,8 @@ function computePlayerLedger(p) {
         .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
     let activityCoins = activityLogsList.reduce((acc, item) => acc + (parseInt(item.amount) || 0), 0);
+    const hasPlayedPlinko = activityLogsList.some(item => item && item.type === "plinko");
+    const hasPlayedYahtzee = activityLogsList.some(item => item && item.type === "yahtzee");
 
     const redemptionLogsObj = p.redemptionLogs || {};
     const redemptionLogsList = Object.keys(redemptionLogsObj)
@@ -778,7 +787,12 @@ function computePlayerLedger(p) {
         }
     }
 
-    const netCoins = Math.max(0, arcadeCoins + activityCoins - spentCoins);
+    // Piso automático de bienvenida (1,000 🪙): max(Arcade + Actividades, 1,000) - Canjes
+    // Nunca suma doble ni permite explotar la cortesía si el invitado juega después.
+    const earnedCoins = arcadeCoins + activityCoins;
+    const welcomeTopUp = Math.max(0, WELCOME_FLOOR_COINS - earnedCoins);
+    const grossCoins = Math.max(earnedCoins, WELCOME_FLOOR_COINS);
+    const netCoins = Math.max(0, grossCoins - spentCoins);
 
     return {
         gameCoins,
@@ -786,6 +800,11 @@ function computePlayerLedger(p) {
         arcadeCoins,
         activityLogsList,
         activityCoins,
+        hasPlayedPlinko,
+        hasPlayedYahtzee,
+        earnedCoins,
+        welcomeTopUp,
+        grossCoins,
         redemptionLogsList,
         spentCoins,
         netCoins
@@ -1290,6 +1309,16 @@ function selectPlayer(key, skipTableReRender) {
     const coinsEl = document.getElementById("selectedCoins");
     if (coinsEl) coinsEl.innerText = ledger.netCoins.toLocaleString() + " 🪙";
 
+    const floorBadgeEl = document.getElementById("welcomeFloorBadge");
+    if (floorBadgeEl) {
+        if (ledger.welcomeTopUp > 0) {
+            floorBadgeEl.innerText = `🎁 Piso mín. 1,000 (+${ledger.welcomeTopUp.toLocaleString()})`;
+            floorBadgeEl.classList.remove("hidden");
+        } else {
+            floorBadgeEl.classList.add("hidden");
+        }
+    }
+
     const sumArcEl = document.getElementById("summaryArcadeCoins");
     if (sumArcEl) sumArcEl.innerText = "+" + ledger.arcadeCoins.toLocaleString();
     const sumActEl = document.getElementById("summaryActivityCoins");
@@ -1299,6 +1328,7 @@ function selectPlayer(key, skipTableReRender) {
     const sumNetEl = document.getElementById("summaryNetCoins");
     if (sumNetEl) sumNetEl.innerText = ledger.netCoins.toLocaleString() + " 🪙";
 
+    updateActivityLimitUI(ledger);
     renderRedeemableItems();
     renderPlayerAuditLogs(p, ledger);
     if (!skipTableReRender) {
@@ -1309,8 +1339,115 @@ function selectPlayer(key, skipTableReRender) {
         }
     }
 }
+
+function updateActivityLimitUI(ledger) {
+    const plinkoDone = Boolean(ledger && ledger.hasPlayedPlinko);
+    const yahtzeeDone = Boolean(ledger && ledger.hasPlayedYahtzee);
+
+    const pBadge = document.getElementById("plinkoDoneBadge");
+    const yBadge = document.getElementById("yahtzeeDoneBadge");
+    if (pBadge) pBadge.classList.toggle("hidden", !plinkoDone);
+    if (yBadge) yBadge.classList.toggle("hidden", !yahtzeeDone);
+
+    document.querySelectorAll('[data-activity-btn="plinko"]').forEach(btn => {
+        btn.disabled = plinkoDone;
+        if (plinkoDone) {
+            btn.className = "group bg-emerald-50/70 text-emerald-700/70 border border-emerald-200/80 font-bold py-2 px-1 rounded-xl text-[11px] opacity-75 cursor-not-allowed text-center leading-tight";
+        } else {
+            btn.className = "group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight";
+        }
+    });
+
+    document.querySelectorAll('[data-activity-btn="yahtzee"]').forEach(btn => {
+        btn.disabled = yahtzeeDone;
+        if (yahtzeeDone) {
+            btn.className = "group bg-emerald-50/70 text-emerald-700/70 border border-emerald-200/80 font-bold py-2 px-1 rounded-xl text-[11px] opacity-75 cursor-not-allowed text-center leading-tight";
+        } else {
+            btn.className = "group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight";
+        }
+    });
+}
+
+function toggleNewPlayerForm(forceOpen) {
+    const form = document.getElementById("newPlayerFormContainer");
+    const input = document.getElementById("newPlayerNameInput");
+    if (!form) return;
+    const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : form.classList.contains("hidden");
+    form.classList.toggle("hidden", !shouldOpen);
+    if (shouldOpen && input) {
+        setTimeout(() => input.focus(), 50);
+    }
+}
+
+function createGuestFromAdmin() {
+    const input = document.getElementById("newPlayerNameInput");
+    const cleanName = String(input?.value || "").trim().replace(/\s+/g, " ");
+    if (!cleanName) {
+        alert("Escribe el nombre del invitado.");
+        return;
+    }
+
+    const normTarget = normalizeSearchText(cleanName);
+    const existingKey = Object.keys(allPlayers).find(k => {
+        const p = allPlayers[k];
+        if (!p) return false;
+        return normalizeSearchText(p.realName) === normTarget || normalizeSearchText(p.gamerTag) === normTarget;
+    });
+    if (existingKey) {
+        alert(`ℹ️ "${cleanName}" ya está registrado. Lo seleccionamos para ti.`);
+        if (input) input.value = "";
+        toggleNewPlayerForm(false);
+        const searchEl = document.getElementById("searchInput");
+        if (searchEl) searchEl.value = "";
+        selectPlayer(existingKey, false);
+        return;
+    }
+
+    const slug = normTarget.replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 18) || "invitado";
+    const key = `STAND_${slug}_${Date.now().toString().slice(-4)}`;
+    const newPlayer = {
+        gamerTag: cleanName,
+        guestId: key,
+        realName: cleanName,
+        partyId: "stand",
+        createdFrom: "admin_stand",
+        scores: { chico: 0, chica: 0, maddie: 0, puebla: 0 },
+        chiCoins: { chico: 0, chica: 0, maddie: 0, puebla: 0 },
+        arcadeCoins: 0,
+        activityCoins: 0,
+        spentCoins: 0,
+        adminBonus: 0,
+        bonusCoins: 0,
+        totalChiCoins: WELCOME_FLOOR_COINS,
+        totalScore: 0,
+        timePlayedSeconds: 0,
+        lastUpdated: Date.now()
+    };
+
+    allPlayers[key] = newPlayer;
+    if (input) input.value = "";
+    toggleNewPlayerForm(false);
+    const searchEl = document.getElementById("searchInput");
+    if (searchEl) searchEl.value = "";
+
+    if (isSandboxMode) {
+        saveLocalSandboxPlayers(allPlayers);
+        selectPlayer(key, false);
+        return;
+    }
+
+    selectPlayer(key, false);
+    db.ref(`players/${key}`).set({
+        ...newPlayer,
+        lastUpdated: firebase.database.ServerValue.TIMESTAMP
+    }).catch(err => {
+        alert("Error al crear invitado en Firebase: " + err.message);
+    });
+}
 window.selectPlayer = selectPlayer;
 window.toggleNewItemForm = toggleNewItemForm;
+window.toggleNewPlayerForm = toggleNewPlayerForm;
+window.createGuestFromAdmin = createGuestFromAdmin;
 
 // ==========================================
 // RENDERIZADO DE OPCIONES DE CANJE EN VIVO
@@ -1529,8 +1666,20 @@ function commitPlayerUpdate(playerKey, mutatorFn) {
 
 function addActivityPoints(type, defaultLabel, amount) {
     if (!selectedPlayerKey) return;
+    const p = allPlayers[selectedPlayerKey];
+    if (!p) return;
     const cleanAmount = parseInt(amount);
     if (isNaN(cleanAmount) || cleanAmount <= 0) return;
+
+    const ledger = computePlayerLedger(p);
+    if (type === "plinko" && ledger.hasPlayedPlinko) {
+        alert(`⚠️ Límite de 1 turno de Plinko: ${p.gamerTag} ya jugó Plinko.\n\nSi fue un error, primero presiona "↩️ Revertir" en su historial de actividades.`);
+        return;
+    }
+    if (type === "yahtzee" && ledger.hasPlayedYahtzee) {
+        alert(`⚠️ Límite de 1 turno de Yahtzee: ${p.gamerTag} ya jugó Yahtzee.\n\nSi fue un error, primero presiona "↩️ Revertir" en su historial de actividades.`);
+        return;
+    }
 
     const logId = "act_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6);
     const entry = {
@@ -1541,9 +1690,9 @@ function addActivityPoints(type, defaultLabel, amount) {
         timestamp: Date.now()
     };
 
-    commitPlayerUpdate(selectedPlayerKey, (p) => {
-        if (!p.activityLogs || typeof p.activityLogs !== "object") p.activityLogs = {};
-        p.activityLogs[logId] = entry;
+    commitPlayerUpdate(selectedPlayerKey, (playerObj) => {
+        if (!playerObj.activityLogs || typeof playerObj.activityLogs !== "object") playerObj.activityLogs = {};
+        playerObj.activityLogs[logId] = entry;
     });
 }
 

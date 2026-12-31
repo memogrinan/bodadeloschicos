@@ -804,7 +804,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         const arcadeCoins = calcArcadeCoinsFromPlayerRecord(p);
                         const activityCoins = Object.values(actObj).reduce((acc, it) => acc + (parseInt(it?.amount) || 0), 0);
                         const spentCoins = Object.values(redObj).reduce((acc, it) => acc + (parseInt(it?.cost) || 0), 0);
-                        const netCoins = Math.max(0, arcadeCoins + activityCoins - spentCoins);
+                        const netCoins = Math.max(0, Math.max(arcadeCoins + activityCoins, WELCOME_FLOOR_COINS) - spentCoins);
                         await db.ref(`${PLAYERS_DB_PATH}/${key}`).update({
                             [`activityLogs/${AWARD_LOG_KEY}`]: logEntry,
                             arcadeCoins,
@@ -929,11 +929,19 @@ document.addEventListener("DOMContentLoaded", () => {
             return 0;
         }
 
+        const WELCOME_FLOOR_COINS = 1000;
+
+        function hasRegisteredPlayer() {
+            return Boolean((typeof playerGamertag === "string" && playerGamertag.trim()) || activePlayerRemoteData);
+        }
+
         function getTotalChiCoins() {
+            if (!hasRegisteredPlayer()) return 0;
             const arcadeTotal = getArcadeChiCoinsTotal();
             const activityTotal = getRemoteActivityCoins();
             const spentTotal = getRemoteSpentCoins();
-            return Math.max(0, arcadeTotal + activityTotal - spentTotal);
+            const earned = arcadeTotal + activityTotal;
+            return Math.max(0, Math.max(earned, WELCOME_FLOOR_COINS) - spentTotal);
         }
 
         function refreshActivePlayerUI(val) {
@@ -1025,7 +1033,11 @@ document.addEventListener("DOMContentLoaded", () => {
             const arcadeCoins = getArcadeChiCoinsTotal();
             const activityCoins = getRemoteActivityCoins();
             const spentCoins = getRemoteSpentCoins();
-            const netCoins = Math.max(0, arcadeCoins + activityCoins - spentCoins);
+            const registered = hasRegisteredPlayer();
+            const earnedCoins = arcadeCoins + activityCoins;
+            const welcomeTopUp = registered ? Math.max(0, WELCOME_FLOOR_COINS - earnedCoins) : 0;
+            const grossCoins = registered ? Math.max(earnedCoins, WELCOME_FLOOR_COINS) : earnedCoins;
+            const netCoins = Math.max(0, grossCoins - spentCoins);
 
             const elArcade = document.getElementById("detailRowArcadeCoins");
             const elActivity = document.getElementById("detailRowActivityCoins");
@@ -1083,6 +1095,18 @@ document.addEventListener("DOMContentLoaded", () => {
                     </div>
                 </div>
             `;
+
+            if (welcomeTopUp > 0) {
+                html += `
+                    <div class="bg-amber-50/90 border border-amber-200/90 rounded-2xl px-4 py-2.5 shadow-2xs">
+                        <div class="flex justify-between items-center gap-2">
+                            <span class="font-extrabold text-amber-900 flex items-center gap-1.5"><span>🎁</span> ${isEnLang ? "Welcome Base" : "Base de Bienvenida"}</span>
+                            <span class="font-monogram text-base font-extrabold text-amber-800 shrink-0">+${welcomeTopUp.toLocaleString()}</span>
+                        </div>
+                        <p class="text-[10px] text-amber-800/80 mt-0.5 leading-snug">${isEnLang ? "Your minimum is 1,000 🪙; your balance grows once you pass 1,000 earned." : "Tu mínimo es 1,000 🪙; tu balance subirá en cuanto superes 1,000 ganados."}</p>
+                    </div>
+                `;
+            }
 
             // 2. SECCIÓN ACTIVIDADES (PLINKO, YAHTZEE Y EXTRAS)
             const actLogsObj = (activePlayerRemoteData && activePlayerRemoteData.activityLogs && typeof activePlayerRemoteData.activityLogs === "object")
@@ -1326,8 +1350,8 @@ document.addEventListener("DOMContentLoaded", () => {
             const allMetasBonus = (areAllMetasPassed() || Boolean(activePlayerRemoteData && activePlayerRemoteData.hasAllMetasBonus)) ? 500 : 0;
             arcadeCoinsSum += allMetasBonus;
 
-            // Balance neto respetando estrictamente actividades y canjes del servidor (el cliente NUNCA escribe ni sobreescribe activityLogs ni redemptionLogs)
-            const netTotalCoins = Math.max(0, arcadeCoinsSum + getRemoteActivityCoins() - getRemoteSpentCoins());
+            // Balance neto respetando estrictamente actividades y canjes del servidor + piso automático de bienvenida (1,000 🪙)
+            const netTotalCoins = Math.max(0, Math.max(arcadeCoinsSum + getRemoteActivityCoins(), WELCOME_FLOOR_COINS) - getRemoteSpentCoins());
 
             let localTimePlayed = parseInt(localStorage.getItem("bodachicos_time_played") || "0");
             if (isNaN(localTimePlayed)) localTimePlayed = 0;

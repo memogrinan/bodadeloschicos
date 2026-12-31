@@ -102,7 +102,7 @@
                     <span class="text-xs font-bold text-gray-600">Disponibles:</span>
                     <span id="liveTotalItemsRemaining" class="font-monogram text-xl sm:text-2xl font-extrabold text-olivo-base leading-none">288</span>
                     <span id="liveTotalItemsInitial" class="text-[11px] text-gray-400 font-medium">/ 288 uds</span>
-                    <span id="liveTotalInventoryValue" class="text-[10px] font-bold bg-[#52582f]/10 text-olivo-base px-2 py-0.5 rounded-full whitespace-nowrap">826,300 🪙</span>
+                    <span id="liveTotalInventoryValue" class="text-[10px] font-bold bg-[#52582f]/10 text-olivo-base px-2 py-0.5 rounded-full whitespace-nowrap">815,800 🪙</span>
                     <span id="lowStockAlertBadge" class="hidden text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 px-2 py-0.5 rounded-full">
                         ⚠️ <span id="lowStockCount">0</span> agotados
                     </span>
@@ -135,10 +135,27 @@
             <!-- COLUMNA IZQUIERDA (5 cols): BUSCADOR Y LISTA DE JUGADORES -->
             <section class="lg:col-span-5 bg-white p-4 rounded-3xl border border-gray-200/80 shadow-xs flex flex-col max-h-[65vh] lg:max-h-[80vh]">
                 <div class="flex justify-between items-center mb-2.5">
+                <div class="flex justify-between items-center mb-2.5 gap-2">
                     <h2 class="text-sm font-extrabold text-olivo-base flex items-center gap-1.5">
                         <span>👥</span> Invitados (<span id="totalPlayersCount">0</span>)
                     </h2>
-                    <span class="text-[11px] text-gray-400 font-medium">Toca uno para gestionar</span>
+                    <button type="button" onclick="toggleNewPlayerForm()" class="bg-[#52582f] hover:bg-opacity-90 active:scale-95 text-white font-bold px-2.5 py-1 rounded-xl text-[11px] transition shadow-2xs shrink-0">
+                        ➕ Nuevo
+                    </button>
+                </div>
+
+                <!-- ALTA RÁPIDA DE INVITADO SIN CELULAR (PISO AUTOMÁTICO 1,000 🪙) -->
+                <div id="newPlayerFormContainer" class="hidden mb-2.5 bg-[#fcfaf7] border border-[#52582f]/25 rounded-2xl p-2.5 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-olivo-base">Alta rápida (sin celular)</span>
+                        <button type="button" onclick="toggleNewPlayerForm(false)" class="text-gray-400 hover:text-gray-700 text-xs font-bold px-1">✕</button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <input type="text" id="newPlayerNameInput" placeholder="Nombre completo (ej. Tío Roberto)" maxlength="40" class="min-w-0 flex-1 bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs text-gray-800 outline-none focus:border-[#52582f]" onkeyup="if(event.key==='Enter') createGuestFromAdmin()">
+                        <button type="button" onclick="createGuestFromAdmin()" class="bg-[#52582f] hover:bg-opacity-90 text-white font-bold px-2.5 py-1.5 rounded-xl text-[11px] transition shrink-0 shadow-2xs">
+                            Crear (1,000 🪙)
+                        </button>
+                    </div>
                 </div>
 
                 <div class="mb-2.5">
@@ -188,6 +205,7 @@
                         <div class="text-right shrink-0">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-olivo-base block">Balance Total</span>
                             <p id="selectedCoins" class="font-monogram text-2xl sm:text-3xl font-extrabold text-olivo-base leading-none">0 🪙</p>
+                            <span id="welcomeFloorBadge" class="hidden mt-0.5 inline-block text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-300/70 px-1.5 py-0.5 rounded-full">🎁 Piso mín. 1,000</span>
                         </div>
                     </div>
 
@@ -210,21 +228,30 @@
 
                     <!-- 1. SUMAR ACTIVIDADES (BOTONES HORIZONTALES EN CELULAR) -->
                     <div class="bg-[#fcfaf7] p-3 rounded-2xl border border-gray-200/80">
-                        <label class="text-[11px] font-extrabold text-olivo-base uppercase tracking-wider block mb-2">
-                            🎯 1. Sumar Puntos de Actividades
-                        </label>
+                        <div class="flex flex-wrap justify-between items-center gap-1.5 mb-2">
+                            <div class="flex items-center gap-2 shrink-0">
+                                <label class="text-[11px] font-extrabold text-olivo-base uppercase tracking-wider">
+                                    🎯 1. Sumar Puntos de Actividades
+                                </label>
+                                <span class="text-[9px] font-bold bg-[#52582f]/10 text-olivo-base px-2 py-0.5 rounded-full">1 turno c/u</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <span id="plinkoDoneBadge" class="hidden text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded-full">✓ Plinko usado</span>
+                                <span id="yahtzeeDoneBadge" class="hidden text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded-full">✓ Yahtzee usado</span>
+                            </div>
+                        </div>
                         <!-- 4 botones en una sola fila horizontal en celular -->
                         <div class="grid grid-cols-4 gap-1.5 mb-2">
-                            <button onclick="addActivityPoints('plinko', 'Plinko', 300)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
-                                🎯 Plinko<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+300</span>
+                            <button type="button" data-activity-btn="plinko" onclick="addActivityPoints('plinko', 'Plinko', 400)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
+                                🎯 Plinko<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+400</span>
                             </button>
-                            <button onclick="addActivityPoints('plinko', 'Plinko', 500)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
-                                🎯 Plinko<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+500</span>
+                            <button type="button" data-activity-btn="plinko" onclick="addActivityPoints('plinko', 'Plinko', 600)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
+                                🎯 Plinko<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+600</span>
                             </button>
-                            <button onclick="addActivityPoints('yahtzee', 'Yahtzee', 800)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
+                            <button type="button" data-activity-btn="yahtzee" onclick="addActivityPoints('yahtzee', 'Yahtzee', 800)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
                                 🎲 Yahtzee<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+800</span>
                             </button>
-                            <button onclick="addActivityPoints('yahtzee', 'Yahtzee', 1000)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
+                            <button type="button" data-activity-btn="yahtzee" onclick="addActivityPoints('yahtzee', 'Yahtzee', 1000)" class="group bg-white hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-800 border border-gray-200 font-bold py-2 px-1 rounded-xl text-[11px] transition shadow-2xs text-center leading-tight">
                                 🎲 Yahtzee<br><span class="font-monogram text-sm text-olivo-base group-hover:text-white">+1000</span>
                             </button>
                         </div>
@@ -457,6 +484,6 @@
     </div>
 
     <!-- FIREBASE INTERFACE & LOGIC -->
-    <script src="js/admin.js?v=26.0" defer></script>
+    <script src="js/admin.js?v=27.0" defer></script>
 </body>
 </html>
