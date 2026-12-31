@@ -1471,14 +1471,18 @@ function renderInventoryManagerTable() {
         if (isOut) stockBadgeClass = "bg-red-50 text-red-600";
         else if (isLow) stockBadgeClass = "bg-amber-50 text-amber-700";
 
+        const { title: itemTitle, sizeBadge } = parseItemDisplayParts(item.name);
         html += `
             <tr class="hover:bg-gray-50 transition ${isOut ? 'opacity-50' : ''}">
-                <td class="py-2 px-2 max-w-[155px] sm:max-w-none">
+                <td class="py-2 px-2">
                     <div class="flex items-center gap-2 min-w-0">
                         ${renderItemThumbHtml(item, "w-9 h-9")}
                         <div class="min-w-0">
-                            <span class="font-bold text-gray-800 text-[11px] sm:text-xs block truncate">${item.name}</span>
-                            <span class="text-[9px] font-bold text-gray-400">N${inferItemTier(item)}</span>
+                            <span class="font-bold text-gray-800 text-[11px] sm:text-xs leading-snug break-words block">${escapeHtml(itemTitle)}</span>
+                            <div class="flex flex-wrap items-center gap-1 mt-0.5">
+                                ${sizeBadge ? `<span class="inline-block bg-[#52582f]/12 text-[#3a401f] border border-[#52582f]/25 font-extrabold text-[9px] px-1.5 py-0.5 rounded-full whitespace-nowrap">${escapeHtml(sizeBadge)}</span>` : ""}
+                                <span class="text-[9px] font-bold text-gray-400">N${inferItemTier(item)}</span>
+                            </div>
                         </div>
                     </div>
                 </td>
@@ -1871,12 +1875,24 @@ function selectPlayer(key, skipTableReRender) {
         const redeemedCount = ledger.redemptionLogsList.length;
         redeemLimitEl.innerText = `${redeemedCount}/${MAX_REDEMPTIONS_PER_GUEST} premios`;
         if (redeemedCount >= MAX_REDEMPTIONS_PER_GUEST) {
-            redeemLimitEl.className = "text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-300/70 px-2 py-0.5 rounded-full";
+            redeemLimitEl.className = "text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-300/70 px-2 py-0.5 rounded-full whitespace-nowrap";
         } else {
-            redeemLimitEl.className = "text-[9px] font-bold bg-[#52582f]/10 text-olivo-base px-2 py-0.5 rounded-full";
+            redeemLimitEl.className = "text-[9px] font-bold bg-[#52582f]/10 text-olivo-base px-2 py-0.5 rounded-full whitespace-nowrap";
         }
     }
 
+    const tabCanjeBadge = document.getElementById("tabCanjeBadge");
+    if (tabCanjeBadge) {
+        tabCanjeBadge.innerText = `${ledger.redemptionLogsList.length}/${MAX_REDEMPTIONS_PER_GUEST}`;
+    }
+    const tabHistBadge = document.getElementById("tabHistorialBadge");
+    if (tabHistBadge) {
+        const histCount = ledger.activityLogsList.length + ledger.redemptionLogsList.length;
+        tabHistBadge.innerText = String(histCount);
+        tabHistBadge.classList.toggle("hidden", histCount === 0);
+    }
+
+    setActivePlayerTab(activePlayerTab);
     updateActivityLimitUI(ledger);
     renderRedeemableItems();
     renderPlayerAuditLogs(p, ledger);
@@ -2113,6 +2129,59 @@ window.activateTrixGuestInAdmin = activateTrixGuestInAdmin;
 window.syncTrixRoster = syncTrixRoster;
 
 // ==========================================
+// PESTAÑAS DEL INVITADO Y FORMATO DE PRODUCTOS
+// ==========================================
+let activePlayerTab = "puntos";
+
+function setActivePlayerTab(tabKey) {
+    const valid = tabKey === "canje" || tabKey === "historial" ? tabKey : "puntos";
+    activePlayerTab = valid;
+
+    const tabs = [
+        { key: "puntos", btn: "tabBtnPuntos", panel: "tabPanelPuntos" },
+        { key: "canje", btn: "tabBtnCanje", panel: "tabPanelCanje" },
+        { key: "historial", btn: "tabBtnHistorial", panel: "tabPanelHistorial" }
+    ];
+
+    tabs.forEach(t => {
+        const isActive = t.key === valid;
+        const btnEl = document.getElementById(t.btn);
+        const panelEl = document.getElementById(t.panel);
+        if (panelEl) panelEl.classList.toggle("hidden", !isActive);
+        if (btnEl) {
+            btnEl.setAttribute("aria-selected", isActive ? "true" : "false");
+            btnEl.className = isActive
+                ? "flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer bg-[#52582f] text-white shadow-xs"
+                : "flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer text-gray-600 hover:text-olivo-base hover:bg-white/60";
+        }
+    });
+
+    const canjeBadge = document.getElementById("tabCanjeBadge");
+    if (canjeBadge) {
+        canjeBadge.className = valid === "canje"
+            ? "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/25 text-white leading-none"
+            : "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-black/10 text-gray-700 leading-none";
+    }
+    const histBadge = document.getElementById("tabHistorialBadge");
+    if (histBadge) {
+        const isHidden = histBadge.classList.contains("hidden");
+        histBadge.className = (isHidden ? "hidden " : "") + (valid === "historial"
+            ? "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/25 text-white leading-none"
+            : "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-black/10 text-gray-700 leading-none");
+    }
+}
+window.setActivePlayerTab = setActivePlayerTab;
+
+function parseItemDisplayParts(rawName) {
+    const clean = String(rawName || "").trim();
+    const match = clean.match(/^(.*?)\s*\((Talla\s+[A-Za-z0-9]+|Unitalla)\)\s*$/i);
+    if (match && match[1]) {
+        return { title: match[1].trim(), sizeBadge: match[2].trim() };
+    }
+    return { title: clean, sizeBadge: "" };
+}
+
+// ==========================================
 // RENDERIZADO DE OPCIONES DE CANJE EN VIVO
 // ==========================================
 function setRedeemTierFilter(tier) {
@@ -2186,15 +2255,17 @@ function renderRedeemableItems() {
             actionHtml = `<span class="text-[10px] font-semibold text-gray-400 block">Faltan<br>${missing.toLocaleString()}</span>`;
         }
 
+        const { title: itemTitle, sizeBadge } = parseItemDisplayParts(item.name);
         html += `
-            <button type="button" ${!isDisabled ? `onclick="redeemInventoryItem('${item.id}')"` : "disabled"} class="w-full p-2 rounded-2xl border text-left transition flex justify-between items-center gap-2.5 ${btnClass}">
+            <button type="button" ${!isDisabled ? `onclick="redeemInventoryItem('${item.id}')"` : "disabled"} class="w-full p-2.5 rounded-2xl border text-left transition flex justify-between items-center gap-2 ${btnClass}">
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                    ${renderItemThumbHtml(item, "w-11 h-11")}
+                    ${renderItemThumbHtml(item, "w-12 h-12")}
                     <div class="min-w-0 flex-1">
-                        <div class="font-bold text-xs leading-tight truncate">${item.name}</div>
-                        <div class="flex items-center gap-2 mt-0.5">
-                            <span class="text-[10px] text-gray-400 font-semibold">Disp: ${stock}</span>
-                            <span class="font-monogram text-sm font-extrabold ${alreadyRedeemed ? 'text-emerald-700/75' : (blockedByMax ? 'text-amber-700/75' : (canAfford ? 'text-[#52582f]' : 'text-gray-400'))}">-${cost.toLocaleString()} 🪙</span>
+                        <div class="font-bold text-xs leading-snug break-words text-gray-900">${escapeHtml(itemTitle)}</div>
+                        ${sizeBadge ? `<div class="mt-0.5"><span class="inline-block bg-[#52582f]/12 text-[#3a401f] border border-[#52582f]/25 font-extrabold text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap">${escapeHtml(sizeBadge)}</span></div>` : ""}
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
+                            <span class="text-[10px] text-gray-400 font-semibold whitespace-nowrap">Disp: ${stock}</span>
+                            <span class="font-monogram text-sm font-extrabold whitespace-nowrap ${alreadyRedeemed ? 'text-emerald-700/75' : (blockedByMax ? 'text-amber-700/75' : (canAfford ? 'text-[#52582f]' : 'text-gray-400'))}">-${cost.toLocaleString()} 🪙</span>
                         </div>
                     </div>
                 </div>

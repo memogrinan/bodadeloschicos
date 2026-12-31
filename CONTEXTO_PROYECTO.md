@@ -17,7 +17,7 @@ Este documento contiene la arquitectura completa, estado actual, historial de de
 - **Base de Datos Firebase Realtime Database:**
   `https://boda-los-chicos-default-rtdb.firebaseio.com/`
   *Maneja puntajes de los minijuegos, ChiCoins, tiempos de juego y el Leaderboard en tiempo real.*
-- **Versión de Cache-Buster Actual:** `js/index.js?v=40.0`, `js/chicosgram-core.js?v=1.0`, `js/hostess.js?v=1.0`, `js/juegos.js?v=63.0`, `js/admin.js?v=32.0`, `sw.js` (`boda-cache-v2`), favicons e imágenes clave en `v=29.0`, miniaturas de tienda en `v=25.0`.
+- **Versión de Cache-Buster Actual:** `js/index.js?v=40.0`, `js/chicosgram-core.js?v=1.0`, `js/hostess.js?v=1.0`, `js/juegos.js?v=63.0`, `js/admin.js?v=33.0`, `sw.js` (`boda-cache-v2`), favicons e imágenes clave en `v=29.0`, miniaturas de tienda en `v=25.0`.
 
 ---
 
@@ -376,12 +376,12 @@ Al ingresar con enlace personalizado, Google Sheets tarda 1.5 - 2 segundos en re
 
 1. **Publicar Apps Script v3.0 y Validar en Vivo:**
    - Una vez publicada la v3.0, validar `?id=chicos`, `?id=oso`, `?action=hostessList&key=trapiche` y un check-in de prueba en `/checkin_sandbox/`.
-2. **Calibración de la Tienda y Premios (ChiCoins) — Completado (`v=32.0` / `v=63.0`):**
+2. **Calibración de la Tienda y Premios (ChiCoins) — Completado (`v=33.0` / `v=63.0`):**
    - Catálogo final anti-sobrantes desplegado en `admin.js` y Firebase `players/__inventory__`: **23 variantes · 288 uds = `596,800 🪙`** (**282 uds invitados = `573,600 🪙`**, reservando 2 sudaderas, 2 playeras y 2 gorras para Mariana & Memo): N1 (`5,200 / 3,800 / 2,600`), N2 (`1,600 / 1,500 / 1,400`), N3 (`1,200 / 1,100`), N4 (`1,000` Tote Bag / `800` resto).
    - Actividades de cóctel estandarizadas en **`+700 / +900 🪙`** (1 turno c/u); Yahtzee Gigante **Opción 3** (`< 3 iguales → +700`, `≥ 3 iguales → +900`) rotulado directamente en los botones.
    - Candados activos: piso automático `1,000 🪙`, `1 pza/producto` (grupo), tope de seguridad **`MAX_REDEMPTIONS_PER_GUEST = 3`**, y botón/modal **`📖 Guía Staff`** + acordeón rápido en pantalla vacía de `admin.html`.
    - **Activación ligada a la Trix (`v=29.0`–`v=31.0`):** se eliminó el alta libre `STAND_*`. **`➕ Nuevo`** y el buscador principal consultan la lista oficial (`?action=hostessList&key=trapiche` + `checkin_roster/latest` + caché local) ligando al **`GID_xxx`** inmutable con **`gamerTag: ""`** (`Sin GamerTag`, `.transaction()` sin sobrescribir). En `v=31.0`: nombres completos sin recorte en móvil, confirmación previa con nombre completo/invitación/pase, botón **`↩️ Desactivar`** sin clave maestra solo para invitados de stand con 0 uso, y **`✨ Cortesía / Extra`** por defecto en la barra de abono libre para excepciones autorizadas (ej. abuelos).
-   - **Protección con clave maestra (`v=30.0`) y diálogos personalizados (`v=32.0`):** el staff entra con `souvenir`, pero **`🔒 Reiniciar a Ceros`**, **`🔒 Borrar Invitado`**, el panel **`Herramientas de Administrador 🔒`** y acreditar/revertir premios del ranking exigen la clave maestra (`Chicos0212`), nunca revelada en diálogos. Todos los `alert()`, `confirm()` y `prompt()` nativos fueron reemplazados por el modal elegante **`<dialog id="standDialog">`** (fondo difuminado, tarjeta crema/olivo, campos de contraseña enmascarados con 👁️ y etiquetas amigables). *(Pendiente menor: agregar nombre de color por talla en Playeras cuando lo confirme el proveedor y foto de Chalina si se desea).*
+   - **Protección con clave maestra (`v=30.0`), diálogos personalizados (`v=32.0`) y 3 pestañas + tallas visibles (`v=33.0`):** el staff entra con `souvenir`, pero **`🔒 Reiniciar a Ceros`**, **`🔒 Borrar Invitado`**, **`Herramientas de Administrador 🔒`** y premios del ranking exigen `Chicos0212`. Todos los `alert/confirm/prompt` nativos usan `<dialog id="standDialog">`. Panel del invitado organizado en 3 pestañas persistentes (**`🎯 Puntos` · `🛍️ Canje` · `📜 Historial`**) con barra de cortesía en 2 filas en móvil y tarjetas de producto/inventario sin recorte destacando **`Talla S/M/L/XL`** y **`Unitalla`**. *(Pendiente menor: agregar nombre de color por talla en Playeras cuando lo confirme el proveedor y foto de Chalina si se desea).*
 3. **Galería Final:**
    - Carga y compresión de las fotografías oficiales en alta resolución hacia la carpeta `ImagenesWeb/Optimizadas/`.
 4. **Consulta a Google Sheets en Vivo:**
