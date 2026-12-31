@@ -2749,7 +2749,7 @@ async function cleanOnlyActivitiesAndRedemptions() {
     const ok = await showStandConfirm({
         title: "Limpiar canjes y actividades",
         detail: `${envName} · Inventario a ${defStats.totalUnits} uds`,
-        message: "Se borrarán únicamente los canjes y actividades (Plinko / Yahtzee / Extras).\n\nTodos los récords y ChiCoins del Arcade se mantienen intactos.",
+        message: "Se borrarán únicamente los canjes y actividades del stand (Plinko / Yahtzee / Extras).\n\nTodos los récords del Arcade y los bonos del Ranking (y su candado) se mantienen intactos.",
         icon: "🧼",
         tone: "amber",
         confirmText: "Sí, limpiar",
@@ -2760,19 +2760,18 @@ async function cleanOnlyActivitiesAndRedemptions() {
     try {
         allInventory = cloneDeep(DEFAULT_INVENTORY);
         persistInventoryState();
-        awardsLockState = null;
-        if (isSandboxMode) {
-            try { localStorage.removeItem(LS_SANDBOX_AWARDS_LOCK); } catch (e) {}
-        } else {
-            await db.ref(`players/${AWARDS_LOCK_KEY}`).remove().catch(() => {});
-        }
+        // IMPORTANTE: NO se toca awardsLockState ni players/__awards_lock__ para proteger el corte del ranking
 
         const keys = Object.keys(allPlayers || {});
         for (const key of keys) {
             if (key.startsWith("__")) continue;
             const p = allPlayers[key];
             if (!p) continue;
-            p.activityLogs = null;
+            // Conservar intacto el bono oficial del ranking (award_ranking_2027) si ya fue acreditado
+            const keptAward = (p.activityLogs && p.activityLogs[AWARD_LOG_KEY])
+                ? cloneDeep(p.activityLogs[AWARD_LOG_KEY])
+                : null;
+            p.activityLogs = keptAward ? { [AWARD_LOG_KEY]: keptAward } : null;
             p.redemptionLogs = null;
             p.activityCoins = 0;
             p.spentCoins = 0;
@@ -2780,18 +2779,22 @@ async function cleanOnlyActivitiesAndRedemptions() {
             p.bonusCoins = 0;
             const ledger = computePlayerLedger(p);
             p.arcadeCoins = ledger.arcadeCoins;
-            p.totalChiCoins = ledger.arcadeCoins;
+            p.activityCoins = ledger.activityCoins;
+            p.spentCoins = 0;
+            p.adminBonus = ledger.activityCoins;
+            p.bonusCoins = ledger.activityCoins;
+            p.totalChiCoins = ledger.netCoins;
 
             if (!isSandboxMode) {
                 await db.ref(`players/${key}`).update({
-                    activityLogs: null,
+                    activityLogs: p.activityLogs,
                     redemptionLogs: null,
-                    activityCoins: 0,
+                    activityCoins: p.activityCoins,
                     spentCoins: 0,
-                    adminBonus: 0,
-                    bonusCoins: 0,
-                    arcadeCoins: ledger.arcadeCoins,
-                    totalChiCoins: ledger.arcadeCoins
+                    adminBonus: p.adminBonus,
+                    bonusCoins: p.bonusCoins,
+                    arcadeCoins: p.arcadeCoins,
+                    totalChiCoins: p.totalChiCoins
                 });
             }
         }
@@ -2809,7 +2812,7 @@ async function cleanOnlyActivitiesAndRedemptions() {
         await showStandAlert({
             title: "Limpieza completada",
             detail: envName,
-            message: `Inventario restaurado a ${defStats.totalUnits} unidades y pruebas de actividades/canjes limpiadas. Los récords de Arcade siguen intactos.`,
+            message: `Inventario restaurado a ${defStats.totalUnits} unidades y canjes/actividades del stand limpiados. Todos los récords del Arcade y los bonos del Ranking siguen intactos.`,
             icon: "✅",
             tone: "success"
         });
