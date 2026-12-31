@@ -262,38 +262,39 @@
 
                     <!-- BARRA HORIZONTAL DE 3 SUBTOTALES (SIEMPRE EN 1 FILA EN CELULAR) -->
                     <div class="grid grid-cols-3 gap-1.5 text-center">
-                        <div class="bg-[#fcfaf7] border border-gray-200/80 px-2 py-1.5 rounded-xl">
+                        <div class="bg-white border border-gray-200/70 px-2 py-1.5 rounded-xl">
                             <span class="text-[10px] text-gray-400 font-bold block truncate">🎮 Arcade</span>
                             <span id="summaryArcadeCoins" class="font-monogram text-sm sm:text-base font-extrabold text-olivo-base">+0</span>
                         </div>
-                        <div class="bg-[#fcfaf7] border border-gray-200/80 px-2 py-1.5 rounded-xl">
+                        <div class="bg-white border border-gray-200/70 px-2 py-1.5 rounded-xl">
                             <span class="text-[10px] text-gray-400 font-bold block truncate">🎯 Actividades</span>
                             <span id="summaryActivityCoins" class="font-monogram text-sm sm:text-base font-extrabold text-olivo-base">+0</span>
                         </div>
-                        <div class="bg-[#fcfaf7] border border-gray-200/80 px-2 py-1.5 rounded-xl">
+                        <div class="bg-white border border-gray-200/70 px-2 py-1.5 rounded-xl">
                             <span class="text-[10px] text-gray-400 font-bold block truncate">✨ Utilizados</span>
                             <span id="summarySpentCoins" class="font-monogram text-sm sm:text-base font-extrabold text-rose-700">-0</span>
                         </div>
                         <span id="summaryNetCoins" class="hidden">0</span>
                     </div>
 
-                    <!-- BARRA DE 3 PESTAÑAS DEL INVITADO (PUNTOS · CANJE · HISTORIAL) -->
-                    <div role="tablist" aria-label="Secciones del invitado" class="grid grid-cols-3 gap-1 bg-[#f3efe6] p-1 rounded-2xl border border-[#52582f]/15">
-                        <button id="tabBtnPuntos" type="button" role="tab" aria-selected="true" aria-controls="tabPanelPuntos" data-player-tab="puntos" onclick="setActivePlayerTab('puntos')" class="flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer bg-[#52582f] text-white shadow-xs">
-                            <span>🎯</span><span>Puntos</span>
-                        </button>
-                        <button id="tabBtnCanje" type="button" role="tab" aria-selected="false" aria-controls="tabPanelCanje" data-player-tab="canje" onclick="setActivePlayerTab('canje')" class="flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer text-gray-600 hover:text-olivo-base hover:bg-white/60">
-                            <span>🛍️</span><span>Canje</span>
-                            <span id="tabCanjeBadge" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-black/10 text-gray-700 leading-none">0/3</span>
-                        </button>
-                        <button id="tabBtnHistorial" type="button" role="tab" aria-selected="false" aria-controls="tabPanelHistorial" data-player-tab="historial" onclick="setActivePlayerTab('historial')" class="flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer text-gray-600 hover:text-olivo-base hover:bg-white/60">
-                            <span>📜</span><span>Historial</span>
-                            <span id="tabHistorialBadge" class="hidden text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-black/10 text-gray-700 leading-none">0</span>
-                        </button>
-                    </div>
+                    <!-- CONTENEDOR UNIFICADO DE 3 PESTAÑAS DEL INVITADO (PUNTOS · CANJE · HISTORIAL) -->
+                    <div class="bg-[#fcfaf7] rounded-2xl border border-[#52582f]/20 overflow-hidden shadow-2xs">
+                        <div role="tablist" aria-label="Secciones del invitado" class="grid grid-cols-3 divide-x divide-[#52582f]/10 bg-[#efeae0] border-b border-[#52582f]/15">
+                            <button id="tabBtnPuntos" type="button" role="tab" aria-selected="true" aria-controls="tabPanelPuntos" data-player-tab="puntos" onclick="setActivePlayerTab('puntos')" class="relative flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-extrabold transition cursor-pointer bg-[#fcfaf7] text-olivo-base border-b-[3px] border-[#52582f] -mb-px">
+                                <span>🎯</span><span>Puntos</span>
+                            </button>
+                            <button id="tabBtnCanje" type="button" role="tab" aria-selected="false" aria-controls="tabPanelCanje" data-player-tab="canje" onclick="setActivePlayerTab('canje')" class="relative flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-semibold transition cursor-pointer bg-transparent text-gray-500 border-b-[3px] border-transparent hover:text-olivo-base hover:bg-white/50">
+                                <span>🛍️</span><span>Canje</span>
+                                <span id="tabCanjeBadge" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-black/10 text-gray-600 leading-none">0/3</span>
+                            </button>
+                            <button id="tabBtnHistorial" type="button" role="tab" aria-selected="false" aria-controls="tabPanelHistorial" data-player-tab="historial" onclick="setActivePlayerTab('historial')" class="relative flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-semibold transition cursor-pointer bg-transparent text-gray-500 border-b-[3px] border-transparent hover:text-olivo-base hover:bg-white/50">
+                                <span>📜</span><span>Historial</span>
+                                <span id="tabHistorialBadge" class="hidden text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-black/10 text-gray-600 leading-none">0</span>
+                            </button>
+                        </div>
 
-                    <!-- PESTAÑA 1: SUMAR ACTIVIDADES -->
-                    <div id="tabPanelPuntos" role="tabpanel" aria-labelledby="tabBtnPuntos" class="bg-[#fcfaf7] p-3 rounded-2xl border border-gray-200/80">
+                        <!-- PESTAÑA 1: SUMAR ACTIVIDADES -->
+                        <div id="tabPanelPuntos" role="tabpanel" aria-labelledby="tabBtnPuntos" class="p-3">
                         <div class="flex flex-wrap justify-between items-center gap-1.5 mb-2">
                             <div class="flex items-center gap-2 shrink-0">
                                 <label class="text-[11px] font-extrabold text-olivo-base uppercase tracking-wider">
@@ -341,8 +342,8 @@
                         </div>
                     </div>
 
-                    <!-- PESTAÑA 2: CANJEAR ARTÍCULO EN TIENDA -->
-                    <div id="tabPanelCanje" role="tabpanel" aria-labelledby="tabBtnCanje" class="hidden bg-[#fcfaf7] p-3 rounded-2xl border border-gray-200/80 space-y-2">
+                        <!-- PESTAÑA 2: CANJEAR ARTÍCULO EN TIENDA -->
+                        <div id="tabPanelCanje" role="tabpanel" aria-labelledby="tabBtnCanje" class="hidden p-3 space-y-2">
                         <div class="flex flex-wrap justify-between items-center gap-1.5">
                             <label class="text-[11px] font-extrabold text-olivo-base uppercase tracking-wider">
                                 🛍️ Canjear Artículo
@@ -369,8 +370,8 @@
                         </div>
                     </div>
 
-                    <!-- PESTAÑA 3: HISTORIAL DE MOVIMIENTOS Y AJUSTES -->
-                    <div id="tabPanelHistorial" role="tabpanel" aria-labelledby="tabBtnHistorial" class="hidden bg-[#fcfaf7] p-3 rounded-2xl border border-gray-200/80 space-y-2 text-xs">
+                        <!-- PESTAÑA 3: HISTORIAL DE MOVIMIENTOS Y AJUSTES -->
+                        <div id="tabPanelHistorial" role="tabpanel" aria-labelledby="tabBtnHistorial" class="hidden p-3 space-y-2 text-xs">
                         <div class="flex justify-between items-center gap-2">
                             <span class="text-[11px] font-extrabold text-olivo-base uppercase tracking-wider">📜 Movimientos del Invitado</span>
                             <span class="text-[10px] text-gray-400">Puedes revertir</span>
@@ -402,6 +403,7 @@
                                 <button onclick="resetPlayerStats()" class="bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 border border-gray-200 font-bold px-2.5 py-1 rounded-lg text-[10px] transition">🔒 Reiniciar a Ceros</button>
                                 <button onclick="deletePlayerRecord()" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold px-2.5 py-1 rounded-lg text-[10px] transition">🔒 Borrar Invitado</button>
                             </div>
+                        </div>
                         </div>
                     </div>
                 </div>
@@ -670,6 +672,6 @@
     </dialog>
 
     <!-- FIREBASE INTERFACE & LOGIC -->
-    <script src="js/admin.js?v=37.0" defer></script>
+    <script src="js/admin.js?v=38.0" defer></script>
 </body>
 </html>

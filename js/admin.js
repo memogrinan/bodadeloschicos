@@ -2188,23 +2188,23 @@ function setActivePlayerTab(tabKey) {
         if (btnEl) {
             btnEl.setAttribute("aria-selected", isActive ? "true" : "false");
             btnEl.className = isActive
-                ? "flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer bg-[#52582f] text-white shadow-xs"
-                : "flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer text-gray-600 hover:text-olivo-base hover:bg-white/60";
+                ? "relative flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-extrabold transition cursor-pointer bg-[#fcfaf7] text-olivo-base border-b-[3px] border-[#52582f] -mb-px"
+                : "relative flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-semibold transition cursor-pointer bg-transparent text-gray-500 border-b-[3px] border-transparent hover:text-olivo-base hover:bg-white/50";
         }
     });
 
     const canjeBadge = document.getElementById("tabCanjeBadge");
     if (canjeBadge) {
         canjeBadge.className = valid === "canje"
-            ? "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/25 text-white leading-none"
-            : "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-black/10 text-gray-700 leading-none";
+            ? "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-[#52582f] text-white leading-none"
+            : "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-black/10 text-gray-600 leading-none";
     }
     const histBadge = document.getElementById("tabHistorialBadge");
     if (histBadge) {
         const isHidden = histBadge.classList.contains("hidden");
         histBadge.className = (isHidden ? "hidden " : "") + (valid === "historial"
-            ? "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/25 text-white leading-none"
-            : "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-black/10 text-gray-700 leading-none");
+            ? "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-[#52582f] text-white leading-none"
+            : "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-black/10 text-gray-600 leading-none");
     }
 }
 window.setActivePlayerTab = setActivePlayerTab;
