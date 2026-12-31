@@ -345,8 +345,8 @@
                     <div class="pt-2 border-t border-gray-100 flex justify-between items-center gap-2">
                         <span class="text-[10px] font-bold text-gray-400 uppercase">Ajuste de invitado</span>
                         <div class="flex gap-1.5">
-                            <button onclick="resetPlayerStats()" class="bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 border border-gray-200 font-bold px-2.5 py-1 rounded-lg text-[10px] transition">Reiniciar a Ceros</button>
-                            <button onclick="deletePlayerRecord()" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold px-2.5 py-1 rounded-lg text-[10px] transition">Borrar Invitado</button>
+                            <button onclick="resetPlayerStats()" class="bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 border border-gray-200 font-bold px-2.5 py-1 rounded-lg text-[10px] transition">🔒 Reiniciar a Ceros</button>
+                            <button onclick="deletePlayerRecord()" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold px-2.5 py-1 rounded-lg text-[10px] transition">🔒 Borrar Invitado</button>
                         </div>
                     </div>
                 </div>
@@ -409,10 +409,10 @@
             </div>
         </details>
 
-        <!-- BARRA INFERIOR DE RESPALDO Y LIMPIEZA DE PRUEBAS (DESPLEGABLE PARA NO ESTORBAR AL STAFF) -->
-        <details class="bg-white border border-gray-200/80 rounded-2xl px-4 py-3 shadow-2xs text-xs">
-            <summary class="font-bold text-gray-600 cursor-pointer select-none flex justify-between items-center">
-                <span>⚙️ Herramientas de Administrador (Backups y Limpieza de Pruebas)</span>
+        <!-- BARRA INFERIOR DE RESPALDO Y LIMPIEZA DE PRUEBAS (DESPLEGABLE PROTEGIDO CON CLAVE DE ADMINISTRADOR) -->
+        <details id="adminToolsDetails" class="bg-white border border-gray-200/80 rounded-2xl px-4 py-3 shadow-2xs text-xs">
+            <summary onclick="return handleAdminToolsSummaryClick(event)" class="font-bold text-gray-600 cursor-pointer select-none flex justify-between items-center">
+                <span>⚙️ Herramientas de Administrador 🔒 (Solo Novios — Backups y Limpieza)</span>
                 <span class="text-[10px] text-gray-400">Mostrar ▼</span>
             </summary>
             <div class="mt-3 pt-3 border-t border-gray-100 flex flex-wrap justify-between items-center gap-2">
@@ -577,6 +577,6 @@
     </div>
 
     <!-- FIREBASE INTERFACE & LOGIC -->
-    <script src="js/admin.js?v=29.0" defer></script>
+    <script src="js/admin.js?v=30.0" defer></script>
 </body>
 </html>

@@ -752,10 +752,14 @@ document.addEventListener("DOMContentLoaded", () => {
     listenToPlayers();
 });
 
+const STAFF_PASSWORD = "souvenir";
+const MASTER_ADMIN_PASSWORD = "Chicos0212";
+let adminToolsUnlocked = false;
+
 function checkAdminAuth() {
     if (sessionStorage.getItem("bodachicos_admin_auth") !== "true") {
-        const pass = prompt("🔐 Acceso Administrador - Ingresa la contraseña:");
-        if (pass && (pass.trim() === "Chicos0212" || pass.trim().toLowerCase() === "souvenir")) {
+        const pass = prompt("🔐 Acceso Stand - Ingresa la contraseña:");
+        if (pass && (pass.trim() === MASTER_ADMIN_PASSWORD || pass.trim().toLowerCase() === STAFF_PASSWORD)) {
             sessionStorage.setItem("bodachicos_admin_auth", "true");
         } else {
             alert("Acceso denegado: Contraseña incorrecta.");
@@ -763,6 +767,35 @@ function checkAdminAuth() {
         }
     }
 }
+
+function requireMasterAdminPassword(actionLabel, forcePrompt = false) {
+    if (!forcePrompt && adminToolsUnlocked) return true;
+    const pass = prompt(`🔐 Contraseña de Administrador (solo novios)\n\nIngresa la clave maestra para: ${actionLabel}`);
+    if (pass === null) return false;
+    if (pass.trim() === MASTER_ADMIN_PASSWORD) {
+        return true;
+    }
+    alert("❌ Contraseña de administrador incorrecta. La clave del staff no tiene permiso para esta acción.");
+    return false;
+}
+
+function handleAdminToolsSummaryClick(event) {
+    const details = document.getElementById("adminToolsDetails");
+    if (!details) return true;
+    if (!details.open) {
+        const ok = requireMasterAdminPassword("abrir Herramientas de Administrador", true);
+        if (!ok) {
+            if (event && typeof event.preventDefault === "function") event.preventDefault();
+            return false;
+        }
+        adminToolsUnlocked = true;
+        return true;
+    }
+    // Al cerrar el panel, vuelve a bloquearse automáticamente
+    adminToolsUnlocked = false;
+    return true;
+}
+window.handleAdminToolsSummaryClick = handleAdminToolsSummaryClick;
 
 function updateEnvironmentUI() {
     const banner = document.getElementById("sandboxActiveBanner");
@@ -1290,6 +1323,7 @@ function deleteInventoryItem(itemId) {
 }
 
 function resetInventoryToDefault() {
+    if (!requireMasterAdminPassword("Resetear Inventario", true)) return;
     const defStats = getDefaultInventoryStats();
     const envName = isSandboxMode ? "MODO PRUEBAS (Sandbox)" : "PRODUCCIÓN";
     if (confirm(`🔄 [${envName}] ¿Restaurar el inventario completo a las ${defStats.totalUnits} unidades originales de los ${defStats.totalVariants} artículos (${defStats.totalValue.toLocaleString()} 🪙)?`)) {
@@ -2176,6 +2210,7 @@ function revertRedemptionLog(logKey) {
 // ZONA DE PELIGRO, LIMPIEZA SEGURA & BACKUPS
 // ==========================================
 async function cleanOnlyActivitiesAndRedemptions() {
+    if (!requireMasterAdminPassword("Limpiar Canjes y Actividades", true)) return;
     const defStats = getDefaultInventoryStats();
     const envName = isSandboxMode ? "MODO PRUEBAS (Sandbox)" : "PRODUCCIÓN";
     if (!confirm(`🧼 [${envName}] ¿Deseas limpiar ÚNICAMENTE las pruebas de Canjes y Actividades (Plinko/Yahtzee/Premios) y regresar el inventario a ${defStats.totalUnits} unidades?\n\n✅ Todos los récords y ChiCoins de Arcade ganados por los invitados se mantendrán 100% intactos.`)) {
@@ -2242,6 +2277,8 @@ function resetPlayerStats() {
     const p = allPlayers[selectedPlayerKey];
     const tag = getPlayerDisplayTag(p, selectedPlayerKey);
 
+    if (!requireMasterAdminPassword(`Reiniciar a Ceros a ${tag}`, true)) return;
+
     if (confirm(`⚠️ ¿Estás SEGURO de querer REINICIAR A CEROS todos los puntos, actividades y canjes de ${tag}?`)) {
         p.scores = { chico: 0, chica: 0, maddie: 0, puebla: 0 };
         p.chiCoins = { chico: 0, chica: 0, maddie: 0, puebla: 0 };
@@ -2287,6 +2324,8 @@ function deletePlayerRecord() {
     const p = allPlayers[selectedPlayerKey];
     const tag = getPlayerDisplayTag(p, selectedPlayerKey);
 
+    if (!requireMasterAdminPassword(`Borrar Invitado (${tag})`, true)) return;
+
     if (confirm(`🚨 ¿Borrar por completo el registro de ${tag}?`)) {
         const keyToDelete = selectedPlayerKey;
         delete allPlayers[keyToDelete];
@@ -2307,6 +2346,7 @@ function deletePlayerRecord() {
 }
 
 async function purgeGhostDuplicatePlayers() {
+    if (!requireMasterAdminPassword("Purgar Duplicados sin GID", true)) return;
     const ghostKeys = [];
     const gidPlayers = [];
     
@@ -2363,43 +2403,40 @@ async function purgeGhostDuplicatePlayers() {
 
 async function wipeEntireDatabase() {
     const envName = isSandboxMode ? "MODO PRUEBAS (Sandbox)" : "PRODUCCIÓN";
-    const pass = prompt(`🚨 ATENCIÓN [${envName}] 🚨\n\nEstás a punto de BORRAR TODOS LOS JUGADORES de ${envName}.\nEscribe 'Chicos0212' para confirmar:`);
-    if (pass === "Chicos0212") {
-        if (confirm(`¿Estás absolutamente seguro de borrar todos los jugadores de ${envName}?`)) {
-            if (isSandboxMode) {
-                allPlayers = {};
-                saveLocalSandboxPlayers({});
-                selectedPlayerKey = null;
-                document.getElementById("noSelectionState").classList.remove("hidden");
-                document.getElementById("selectionState").classList.add("hidden");
-                document.getElementById("selectionState").classList.remove("flex");
-                renderPlayersTable();
-                alert("✅ Jugadores de Pruebas (Sandbox) eliminados.");
-                return;
-            }
-
-            try {
-                const keys = Object.keys(allPlayers || {});
-                for (const k of keys) {
-                    if (!k.startsWith("__")) {
-                        await db.ref(`players/${k}`).remove();
-                    }
-                }
-                alert(`✅ Todos los jugadores de ${envName} fueron eliminados.`);
-                document.getElementById("noSelectionState").classList.remove("hidden");
-                document.getElementById("selectionState").classList.add("hidden");
-                document.getElementById("selectionState").classList.remove("flex");
-                selectedPlayerKey = null;
-            } catch (err) {
-                alert("❌ Error al borrar: " + err.message);
-            }
+    if (!requireMasterAdminPassword(`BORRAR TODOS LOS JUGADORES (${envName})`, true)) return;
+    if (confirm(`¿Estás absolutamente seguro de borrar todos los jugadores de ${envName}?`)) {
+        if (isSandboxMode) {
+            allPlayers = {};
+            saveLocalSandboxPlayers({});
+            selectedPlayerKey = null;
+            document.getElementById("noSelectionState").classList.remove("hidden");
+            document.getElementById("selectionState").classList.add("hidden");
+            document.getElementById("selectionState").classList.remove("flex");
+            renderPlayersTable();
+            alert("✅ Jugadores de Pruebas (Sandbox) eliminados.");
+            return;
         }
-    } else if (pass !== null) {
-        alert("❌ Contraseña incorrecta.");
+
+        try {
+            const keys = Object.keys(allPlayers || {});
+            for (const k of keys) {
+                if (!k.startsWith("__")) {
+                    await db.ref(`players/${k}`).remove();
+                }
+            }
+            alert(`✅ Todos los jugadores de ${envName} fueron eliminados.`);
+            document.getElementById("noSelectionState").classList.remove("hidden");
+            document.getElementById("selectionState").classList.add("hidden");
+            document.getElementById("selectionState").classList.remove("flex");
+            selectedPlayerKey = null;
+        } catch (err) {
+            alert("❌ Error al borrar: " + err.message);
+        }
     }
 }
 
 function downloadBackupJSON() {
+    if (!requireMasterAdminPassword("Descargar Backup", false)) return;
     const envTag = isSandboxMode ? "sandbox" : "produccion";
     const backupPayload = {
         environment: envTag,
@@ -2420,6 +2457,10 @@ function downloadBackupJSON() {
 function restoreBackupJSON(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
+    if (!requireMasterAdminPassword("Restaurar Backup", true)) {
+        event.target.value = "";
+        return;
+    }
 
     const reader = new FileReader();
     reader.onload = async function(e) {
@@ -2750,6 +2791,7 @@ async function checkAndAutoDistributeRankingAwards(rawPlayersMap) {
 }
 
 async function triggerManualRankingAwards() {
+    if (!requireMasterAdminPassword("Acreditar Premios del Ranking", true)) return;
     const envName = isSandboxMode ? "MODO PRUEBAS (Sandbox)" : "PRODUCCIÓN";
     const computed = computeRankingAwards(allPlayers);
     if (computed.list.length === 0) {
@@ -2809,6 +2851,7 @@ async function triggerManualRankingAwards() {
 window.triggerManualRankingAwards = triggerManualRankingAwards;
 
 async function revertRankingAwards() {
+    if (!requireMasterAdminPassword("Revertir Premios del Ranking", true)) return;
     const envName = isSandboxMode ? "MODO PRUEBAS (Sandbox)" : "PRODUCCIÓN";
     if (!confirm(`↩️ [${envName}] ¿Revertir los premios del Ranking acreditados (quita ${AWARD_LOG_KEY} de cada ganador y abre el candado)?`)) {
         return;
