@@ -1803,9 +1803,10 @@ document.addEventListener("DOMContentLoaded", () => {
             const targetGid = formatGuestId(keyTag);
 
             // Solo permitir conservar puntaje local si estamos 100% seguros de que pertenece a ESTE MISMO usuario
-            const isSameIdentity = Boolean(
+            const hasConflictingGids = Boolean(targetGid && storedGid && targetGid !== storedGid);
+            const isSameIdentity = !hasConflictingGids && Boolean(
                 (targetGid && storedGid && targetGid === storedGid) ||
-                (remoteTag && storedTag && remoteTag === storedTag)
+                (!targetGid && remoteTag && storedTag && remoteTag === storedTag)
             );
             const allowLocalPreserve = Boolean(preserveHigherLocal && isSameIdentity);
 
@@ -1890,11 +1891,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 const nodeParty = (v.partyId || "").trim().toLowerCase();
 
                 let isMatch = false;
+                if (cleanGId && nodeGId && nodeGId !== cleanGId) {
+                    return; // Jamás fusionar homónimos con distinto GID_xxx
+                }
                 if (cleanGId && (k === cleanGId || nodeGId === cleanGId)) {
                     isMatch = true;
-                } else if (cleanName && nodeName && nodeName === cleanName) {
+                } else if (!nodeGId && cleanName && nodeName && nodeName === cleanName) {
                     isMatch = true;
-                } else if (isSingleMemberParty && cleanParty && nodeParty === cleanParty && (!nodeName || nodeName === cleanName)) {
+                } else if (!nodeGId && isSingleMemberParty && cleanParty && nodeParty === cleanParty && (!nodeName || nodeName === cleanName)) {
                     isMatch = true;
                 }
 
@@ -1957,7 +1961,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     let record = (playerGuestId || playerRealName) 
                         ? await fetchPlayerRecordByGuest(playerGuestId, playerRealName)
                         : null;
-                    if (!record) {
+                    if (!record && !playerGuestId) {
                         record = await fetchPlayerRecordByGamertag(playerGamertag);
                     }
 
@@ -1980,6 +1984,24 @@ document.addEventListener("DOMContentLoaded", () => {
                         }
                         syncPlayerToFirebase();
                     } else {
+                        // Si el GID ya no tiene nodo en Firebase pero su GamerTag pertenece a OTRO GID, forzar nuevo GamerTag en ceros
+                        if (playerGuestId && playerGamertag) {
+                            const tagOwner = await fetchPlayerRecordByGamertag(playerGamertag);
+                            const tagOwnerGid = tagOwner ? (formatGuestId(tagOwner.key) || formatGuestId(tagOwner.data && tagOwner.data.guestId)) : "";
+                            if (tagOwnerGid && tagOwnerGid !== playerGuestId) {
+                                playerGamertag = "";
+                                localStorage.removeItem("bodachicos_gamertag");
+                                clearLocalPlayerScores();
+                                const emptyLabel = isEnLang ? "Unregistered" : "Sin registrar";
+                                const pTagEl = document.getElementById("playerGamertag");
+                                const bTagEl = document.getElementById("bottomGamerTag");
+                                if (pTagEl) pTagEl.innerText = emptyLabel;
+                                if (bTagEl) bTagEl.innerText = emptyLabel;
+                                updateScoresDashboard();
+                                prepareGamertagModal();
+                                return;
+                            }
+                        }
                         // El jugador tiene Gamertag pero no existe en Firebase: conservar sus puntos locales y sincronizar
                         const localKey = playerGuestId || playerGamertag.trim().replace(/[.#$/[\]]/g, "_");
                         applyPlayerScores(null, localKey, true);
@@ -2114,10 +2136,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         async function selectMemberChoice(idx, memberName, memberId, preserveTypedInput = false) {
-            const isSameActivePlayer = Boolean(
-                (playerGuestId && formatGuestId(memberId) === playerGuestId) ||
-                (playerRealName && (memberName || "").trim().toLowerCase() === playerRealName.trim().toLowerCase())
-            );
+            const targetMemberGid = formatGuestId(memberId);
+            const isSameActivePlayer = (playerGuestId && targetMemberGid)
+                ? (targetMemberGid === playerGuestId)
+                : Boolean(playerRealName && (memberName || "").trim().toLowerCase() === playerRealName.trim().toLowerCase());
             if (!isSameActivePlayer) {
                 clearLocalPlayerScores();
             }
@@ -2284,8 +2306,9 @@ document.addEventListener("DOMContentLoaded", () => {
                         const nodeGId = formatGuestId(node.guestId) || formatGuestId(k);
                         const nodeName = (node.realName || "").trim().toLowerCase();
 
+                        if (effectiveGuestId && nodeGId) return nodeGId !== effectiveGuestId;
                         if (effectiveGuestId && nodeGId && nodeGId === effectiveGuestId) return false;
-                        if (effectiveRealName && nodeName && nodeName === effectiveRealName.toLowerCase()) return false;
+                        if (!nodeGId && effectiveRealName && nodeName && nodeName === effectiveRealName.toLowerCase()) return false;
                         if (!effectiveGuestId && !effectiveRealName && playerGamertag && nodeTag === playerGamertag.trim().toLowerCase()) return false;
                         return true;
                     });
@@ -2303,10 +2326,9 @@ document.addEventListener("DOMContentLoaded", () => {
                         return;
                     }
 
-                    const isSamePlayer = Boolean(
-                        (playerGuestId && effectiveGuestId && playerGuestId === effectiveGuestId) ||
-                        (playerRealName && effectiveRealName && playerRealName.toLowerCase() === effectiveRealName.toLowerCase())
-                    );
+                    const isSamePlayer = (playerGuestId && effectiveGuestId)
+                        ? (playerGuestId === effectiveGuestId)
+                        : Boolean(playerRealName && effectiveRealName && playerRealName.toLowerCase() === effectiveRealName.toLowerCase());
                     if (!isSamePlayer) {
                         clearLocalPlayerScores();
                     }
