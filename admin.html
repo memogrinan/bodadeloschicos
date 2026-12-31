@@ -193,8 +193,9 @@
                     <p class="text-[10px] text-gray-500 leading-tight">Se liga a su <strong>GID</strong> oficial (<strong>Sin GamerTag</strong>, 1,000 🪙) y aún puede crear su apodo en el Arcade.</p>
                 </div>
 
-                <div class="mb-2.5">
-                    <input type="text" id="searchInput" oninput="filterPlayers()" placeholder="🔍 Buscar GamerTag o nombre..." class="w-full bg-[#fcfaf7] border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-800 placeholder-gray-400 outline-none focus:border-[#52582f] transition">
+                <div class="mb-2.5 relative flex items-center">
+                    <input type="text" id="searchInput" oninput="filterPlayers()" placeholder="🔍 Buscar GamerTag o nombre..." class="w-full bg-[#fcfaf7] border border-gray-200 rounded-xl pl-3 pr-10 py-2 text-xs text-gray-800 placeholder-gray-400 outline-none focus:border-[#52582f] transition">
+                    <button id="clearSearchBtn" type="button" onclick="clearSearchAndSelection()" class="hidden absolute right-1.5 w-7 h-7 rounded-full bg-gray-200/80 hover:bg-[#52582f] hover:text-white active:scale-95 text-gray-500 items-center justify-center text-xs font-bold transition cursor-pointer" title="Limpiar búsqueda y deseleccionar invitado" aria-label="Limpiar búsqueda y deseleccionar invitado">✕</button>
                 </div>
 
                 <div class="overflow-y-auto custom-scroll flex-1 pr-0.5">
@@ -669,6 +670,6 @@
     </dialog>
 
     <!-- FIREBASE INTERFACE & LOGIC -->
-    <script src="js/admin.js?v=36.0" defer></script>
+    <script src="js/admin.js?v=37.0" defer></script>
 </body>
 </html>

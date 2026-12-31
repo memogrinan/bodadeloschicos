@@ -17,7 +17,7 @@ Este documento contiene la arquitectura completa, estado actual, historial de de
 - **Base de Datos Firebase Realtime Database:**
   `https://boda-los-chicos-default-rtdb.firebaseio.com/`
   *Maneja puntajes de los minijuegos, ChiCoins, tiempos de juego y el Leaderboard en tiempo real.*
-- **Versión de Cache-Buster Actual:** `js/index.js?v=40.0`, `js/chicosgram-core.js?v=3.0`, `js/hostess.js?v=1.0`, `js/juegos.js?v=64.0`, `js/admin.js?v=36.0`, `sw.js` (`boda-cache-v2`), favicons e imágenes clave en `v=29.0`, miniaturas de tienda en `v=25.0`.
+- **Versión de Cache-Buster Actual:** `js/index.js?v=40.0`, `js/chicosgram-core.js?v=3.0`, `js/hostess.js?v=1.0`, `js/juegos.js?v=64.0`, `js/admin.js?v=37.0`, `sw.js` (`boda-cache-v2`), favicons e imágenes clave en `v=29.0`, miniaturas de tienda en `v=25.0`.
 
 ---
 

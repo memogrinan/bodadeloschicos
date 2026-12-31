@@ -1820,10 +1820,38 @@ function renderPlayersTable() {
     }
 
     tableBody.innerHTML = html || `<tr><td colspan="3" class="py-6 text-center text-gray-400 italic">Sin resultados para '${escapeHtml(rawFilter)}'.</td></tr>`;
+    updateClearSearchButton();
 }
+
+function updateClearSearchButton() {
+    const btn = document.getElementById("clearSearchBtn");
+    if (!btn) return;
+    const searchVal = (document.getElementById("searchInput")?.value || "").trim();
+    const shouldShow = searchVal.length > 0 || Boolean(selectedPlayerKey);
+    btn.classList.toggle("hidden", !shouldShow);
+    btn.classList.toggle("flex", shouldShow);
+}
+
+function clearSearchAndSelection() {
+    const searchEl = document.getElementById("searchInput");
+    if (searchEl) searchEl.value = "";
+    selectedPlayerKey = null;
+    const noSelEl = document.getElementById("noSelectionState");
+    if (noSelEl) noSelEl.classList.remove("hidden");
+    const selState = document.getElementById("selectionState");
+    if (selState) {
+        selState.classList.add("hidden");
+        selState.classList.remove("flex");
+    }
+    renderPlayersTable();
+    updateClearSearchButton();
+    if (searchEl) searchEl.focus();
+}
+window.clearSearchAndSelection = clearSearchAndSelection;
 
 function filterPlayers() {
     renderPlayersTable();
+    updateClearSearchButton();
 }
 
 function selectPlayer(key, skipTableReRender) {
@@ -1904,6 +1932,7 @@ function selectPlayer(key, skipTableReRender) {
     updateActivityLimitUI(ledger);
     renderRedeemableItems();
     renderPlayerAuditLogs(p, ledger);
+    updateClearSearchButton();
     if (!skipTableReRender) {
         renderPlayersTable();
         if (window.innerWidth < 1024) {
