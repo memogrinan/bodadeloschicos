@@ -51,6 +51,39 @@
         .custom-scroll::-webkit-scrollbar-track { background: transparent; }
         .custom-scroll::-webkit-scrollbar-thumb { background: rgba(82, 88, 47, 0.25); border-radius: 8px; }
         .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(82, 88, 47, 0.45); }
+
+        /* Diálogo elegante unificado del Stand (reemplaza alert/confirm/prompt nativos) */
+        dialog#standDialog {
+            background: transparent;
+            padding: 0;
+            border: none;
+            max-width: none;
+            max-height: none;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+        dialog#standDialog[open] {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        dialog#standDialog::backdrop {
+            background: rgba(24, 28, 16, 0.52);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        @keyframes standDialogIn {
+            from { opacity: 0; transform: translateY(8px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .stand-dialog-card {
+            animation: standDialogIn 0.16s ease-out;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .stand-dialog-card { animation: none; }
+        }
     </style>
 </head>
 <body class="min-h-screen pb-10">
@@ -81,7 +114,7 @@
         </div>
     </header>
 
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 mt-3 space-y-3">
+    <div id="adminAppContainer" class="max-w-6xl mx-auto px-3 sm:px-6 mt-3 space-y-3">
 
         <!-- ALERTA AUTOMÁTICA SI LAS REGLAS DE FIREBASE EXPIRARON (PERMISSION_DENIED) -->
         <div id="firebasePermissionWarning" class="hidden bg-red-50 border-2 border-red-300 rounded-2xl p-3.5 text-xs text-red-900 shadow-xs">
@@ -578,7 +611,44 @@
         </div>
     </div>
 
+    <!-- ========================================== -->
+    <!-- DIÁLOGO UNIFICADO ELEGANTE DEL STAND       -->
+    <!-- ========================================== -->
+    <dialog id="standDialog" class="hidden" aria-labelledby="standDialogTitle" aria-describedby="standDialogMessage">
+        <div class="stand-dialog-card bg-[#fcfaf7] border border-[#52582f]/15 rounded-3xl p-5 sm:p-6 w-full max-w-sm shadow-2xl mx-auto text-left">
+            <div class="flex items-start gap-3">
+                <div id="standDialogIconWrap" class="w-10 h-10 rounded-2xl bg-[#52582f]/10 flex items-center justify-center text-xl shrink-0">
+                    <span id="standDialogIcon">✨</span>
+                </div>
+                <div class="min-w-0 flex-1 pt-0.5">
+                    <h3 id="standDialogTitle" class="text-sm sm:text-base font-extrabold text-gray-900 leading-snug">Confirmación</h3>
+                </div>
+            </div>
+
+            <div id="standDialogDetail" class="hidden mt-3 bg-[#f5f2ea] border border-[#52582f]/15 rounded-2xl px-3.5 py-2.5 text-xs text-gray-800 space-y-0.5"></div>
+
+            <p id="standDialogMessage" class="mt-3 text-xs sm:text-[13px] text-gray-600 leading-relaxed whitespace-pre-line"></p>
+
+            <div id="standDialogInputWrap" class="hidden mt-3.5">
+                <div class="relative flex items-center">
+                    <input id="standDialogInput" type="text" autocomplete="off" class="w-full bg-white border border-gray-300 focus:border-[#52582f] rounded-xl px-3.5 py-2.5 pr-10 text-base sm:text-sm text-gray-900 outline-none transition shadow-2xs" placeholder="">
+                    <button id="standDialogTogglePwd" type="button" onclick="toggleStandDialogPassword()" class="hidden absolute right-2 text-gray-400 hover:text-gray-700 px-1.5 py-1 text-sm cursor-pointer" title="Mostrar u ocultar contraseña" aria-label="Mostrar u ocultar contraseña">👁️</button>
+                </div>
+                <p id="standDialogError" class="hidden mt-1.5 text-[11px] font-semibold text-rose-600"></p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 mt-5">
+                <button id="standDialogCancelBtn" type="button" class="bg-white hover:bg-gray-100 active:scale-[0.98] text-gray-600 border border-gray-200 font-bold px-4 py-2.5 rounded-xl text-xs transition cursor-pointer">
+                    Cancelar
+                </button>
+                <button id="standDialogConfirmBtn" type="button" class="bg-[#52582f] hover:bg-opacity-90 active:scale-[0.98] text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-sm cursor-pointer">
+                    Aceptar
+                </button>
+            </div>
+        </div>
+    </dialog>
+
     <!-- FIREBASE INTERFACE & LOGIC -->
-    <script src="js/admin.js?v=31.0" defer></script>
+    <script src="js/admin.js?v=32.0" defer></script>
 </body>
 </html>

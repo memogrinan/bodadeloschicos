@@ -503,7 +503,12 @@ async function syncTrixRoster(silent) {
     } catch (err) {
         console.warn("Aviso al sincronizar lista de la Trix:", err);
         if (!silent) {
-            alert("⚠️ No se pudo actualizar la lista desde la Trix. Usando copia local en caché.");
+            showStandAlert({
+                title: "Lista en modo local",
+                message: "No se pudo actualizar desde la Trix en este momento. Seguiremos usando la copia guardada.",
+                icon: "⚠️",
+                tone: "amber"
+            });
         }
     } finally {
         isTrixRosterLoading = false;
@@ -701,8 +706,9 @@ function extractCleanPlayers(rawMap) {
     return clean;
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-    checkAdminAuth();
+document.addEventListener("DOMContentLoaded", async () => {
+    const authed = await checkAdminAuth();
+    if (!authed) return;
     updateEnvironmentUI();
 
     const tableBody = document.getElementById("playersTableBody");
@@ -752,30 +758,283 @@ document.addEventListener("DOMContentLoaded", () => {
     listenToPlayers();
 });
 
+// ==========================================
+// DIÁLOGO ELEGANTE UNIFICADO (REEMPLAZA alert / confirm / prompt)
+// ==========================================
+let standDialogActiveClose = null;
+
+function toggleStandDialogPassword() {
+    const inp = document.getElementById("standDialogInput");
+    const btn = document.getElementById("standDialogTogglePwd");
+    if (!inp) return;
+    if (inp.type === "password") {
+        inp.type = "text";
+        if (btn) btn.innerText = "🙈";
+    } else {
+        inp.type = "password";
+        if (btn) btn.innerText = "👁️";
+    }
+    if (typeof inp.focus === "function") inp.focus();
+}
+window.toggleStandDialogPassword = toggleStandDialogPassword;
+
+function openStandDialog(opts) {
+    const cfg = opts || {};
+    const dialog = document.getElementById("standDialog");
+    if (!dialog) {
+        return Promise.resolve(cfg.mode === "prompt" ? null : (cfg.mode === "confirm" ? false : undefined));
+    }
+
+    // Si hubiera otro diálogo abierto, cerrarlo limpiamente antes
+    if (standDialogActiveClose) {
+        const prevClose = standDialogActiveClose;
+        standDialogActiveClose = null;
+        prevClose(cfg.mode === "prompt" ? null : false);
+    }
+
+    const iconWrap = document.getElementById("standDialogIconWrap");
+    const iconEl = document.getElementById("standDialogIcon");
+    const titleEl = document.getElementById("standDialogTitle");
+    const detailEl = document.getElementById("standDialogDetail");
+    const msgEl = document.getElementById("standDialogMessage");
+    const inputWrap = document.getElementById("standDialogInputWrap");
+    const inputEl = document.getElementById("standDialogInput");
+    const togglePwdBtn = document.getElementById("standDialogTogglePwd");
+    const errEl = document.getElementById("standDialogError");
+    const cancelBtn = document.getElementById("standDialogCancelBtn");
+    const confirmBtn = document.getElementById("standDialogConfirmBtn");
+
+    const tone = cfg.tone || "olivo";
+    const iconBgMap = {
+        olivo: "w-10 h-10 rounded-2xl bg-[#52582f]/10 flex items-center justify-center text-xl shrink-0",
+        success: "w-10 h-10 rounded-2xl bg-emerald-100 flex items-center justify-center text-xl shrink-0",
+        amber: "w-10 h-10 rounded-2xl bg-amber-100 flex items-center justify-center text-xl shrink-0",
+        danger: "w-10 h-10 rounded-2xl bg-rose-100 flex items-center justify-center text-xl shrink-0"
+    };
+    const confirmClassMap = {
+        olivo: "bg-[#52582f] hover:bg-opacity-90 active:scale-[0.98] text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-sm cursor-pointer",
+        success: "bg-[#52582f] hover:bg-opacity-90 active:scale-[0.98] text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-sm cursor-pointer",
+        amber: "bg-[#52582f] hover:bg-opacity-90 active:scale-[0.98] text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-sm cursor-pointer",
+        danger: "bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-sm cursor-pointer"
+    };
+
+    if (iconWrap) iconWrap.className = iconBgMap[tone] || iconBgMap.olivo;
+    if (iconEl) iconEl.innerText = cfg.icon || (tone === "danger" ? "⚠️" : (tone === "success" ? "✅" : "✨"));
+    if (titleEl) titleEl.innerText = cfg.title || "Stand de los Chicos";
+
+    if (detailEl) {
+        if (cfg.detailHtml) {
+            detailEl.innerHTML = cfg.detailHtml;
+            detailEl.classList.remove("hidden");
+        } else if (cfg.detail) {
+            detailEl.innerText = cfg.detail;
+            detailEl.classList.remove("hidden");
+        } else {
+            detailEl.innerHTML = "";
+            detailEl.classList.add("hidden");
+        }
+    }
+
+    if (msgEl) {
+        msgEl.innerText = cfg.message || "";
+        msgEl.classList.toggle("hidden", !cfg.message);
+    }
+
+    const isPrompt = cfg.mode === "prompt";
+    const isAlert = cfg.mode === "alert";
+    const cancelable = cfg.cancelable !== false;
+
+    if (inputWrap && inputEl) {
+        inputWrap.classList.toggle("hidden", !isPrompt);
+        inputEl.value = isPrompt ? String(cfg.defaultValue || "") : "";
+        inputEl.placeholder = cfg.placeholder || "";
+        inputEl.type = cfg.isPassword ? "password" : "text";
+        if (togglePwdBtn) {
+            togglePwdBtn.classList.toggle("hidden", !cfg.isPassword);
+            togglePwdBtn.innerText = "👁️";
+        }
+    }
+    if (errEl) {
+        errEl.innerText = "";
+        errEl.classList.add("hidden");
+    }
+
+    if (cancelBtn) {
+        cancelBtn.classList.toggle("hidden", isAlert || !cancelable);
+        cancelBtn.innerText = cfg.cancelText || "Cancelar";
+    }
+    if (confirmBtn) {
+        confirmBtn.className = confirmClassMap[tone] || confirmClassMap.olivo;
+        confirmBtn.innerText = cfg.confirmText || (isAlert ? "Entendido" : "Aceptar");
+    }
+
+    return new Promise((resolve) => {
+        let settled = false;
+        const finish = (value) => {
+            if (settled) return;
+            settled = true;
+            standDialogActiveClose = null;
+            if (typeof dialog.close === "function" && dialog.open) {
+                try { dialog.close(); } catch (e) {}
+            }
+            dialog.classList.add("hidden");
+            dialog.classList.remove("fixed", "inset-0", "z-[100]", "flex", "items-center", "justify-center", "bg-black/50", "p-4");
+            dialog.onclick = null;
+            dialog.oncancel = null;
+            if (cancelBtn) cancelBtn.onclick = null;
+            if (confirmBtn) confirmBtn.onclick = null;
+            if (inputEl) inputEl.onkeydown = null;
+            resolve(value);
+        };
+
+        standDialogActiveClose = finish;
+
+        if (cancelBtn) {
+            cancelBtn.onclick = () => finish(isPrompt ? null : false);
+        }
+        if (confirmBtn) {
+            confirmBtn.onclick = () => {
+                if (isPrompt) {
+                    const val = inputEl ? inputEl.value : "";
+                    if (cfg.required && !String(val).trim()) {
+                        if (errEl) {
+                            errEl.innerText = "Por favor llena este campo para continuar.";
+                            errEl.classList.remove("hidden");
+                        }
+                        if (inputEl && typeof inputEl.focus === "function") inputEl.focus();
+                        return;
+                    }
+                    finish(val);
+                } else {
+                    finish(true);
+                }
+            };
+        }
+        if (inputEl) {
+            inputEl.onkeydown = (e) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (confirmBtn && typeof confirmBtn.click === "function") confirmBtn.click();
+                    else if (confirmBtn && typeof confirmBtn.onclick === "function") confirmBtn.onclick();
+                } else if (e.key === "Escape" && cancelable) {
+                    e.preventDefault();
+                    finish(null);
+                }
+            };
+        }
+        dialog.oncancel = (e) => {
+            if (e && typeof e.preventDefault === "function") e.preventDefault();
+            if (cancelable || isAlert) {
+                finish(isPrompt ? null : (isAlert ? undefined : false));
+            }
+        };
+        dialog.onclick = (e) => {
+            if (e.target === dialog && (cancelable || isAlert)) {
+                finish(isPrompt ? null : (isAlert ? undefined : false));
+            }
+        };
+
+        dialog.classList.remove("hidden");
+        if (typeof dialog.showModal === "function") {
+            try {
+                if (!dialog.open) dialog.showModal();
+            } catch (e) {
+                dialog.classList.add("fixed", "inset-0", "z-[100]", "flex", "items-center", "justify-center", "bg-black/50", "p-4");
+            }
+        } else {
+            dialog.classList.add("fixed", "inset-0", "z-[100]", "flex", "items-center", "justify-center", "bg-black/50", "p-4");
+        }
+
+        if (isPrompt && inputEl && typeof inputEl.focus === "function") {
+            setTimeout(() => { try { inputEl.focus(); } catch (e) {} }, 40);
+        } else if (confirmBtn && typeof confirmBtn.focus === "function") {
+            setTimeout(() => { try { confirmBtn.focus(); } catch (e) {} }, 40);
+        }
+    });
+}
+
+function showStandAlert(optsOrMsg) {
+    if (typeof optsOrMsg === "string") {
+        const raw = optsOrMsg.trim();
+        let icon = "ℹ️";
+        let tone = "olivo";
+        let title = "Aviso";
+        if (raw.startsWith("✅")) { icon = "✅"; tone = "success"; title = "¡Listo!"; }
+        else if (raw.startsWith("⚠️")) { icon = "⚠️"; tone = "amber"; title = "Atención"; }
+        else if (raw.startsWith("❌") || raw.startsWith("🚨")) { icon = "⚠️"; tone = "danger"; title = "No se pudo completar"; }
+        const cleaned = raw.replace(/^(✅|⚠️|❌|🚨|ℹ️)\s*/, "");
+        return openStandDialog({ mode: "alert", title, message: cleaned, icon, tone, confirmText: "Entendido" });
+    }
+    return openStandDialog(Object.assign({ mode: "alert", confirmText: "Entendido" }, optsOrMsg || {}));
+}
+
+function showStandConfirm(opts) {
+    return openStandDialog(Object.assign({ mode: "confirm", confirmText: "Aceptar", cancelText: "Cancelar" }, opts || {}));
+}
+
+function showStandPrompt(opts) {
+    return openStandDialog(Object.assign({ mode: "prompt", confirmText: "Continuar", cancelText: "Cancelar" }, opts || {}));
+}
+
 const STAFF_PASSWORD = "souvenir";
 const MASTER_ADMIN_PASSWORD = "Chicos0212";
 let adminToolsUnlocked = false;
 
-function checkAdminAuth() {
-    if (sessionStorage.getItem("bodachicos_admin_auth") !== "true") {
-        const pass = prompt("🔐 Acceso Stand - Ingresa la contraseña:");
-        if (pass && (pass.trim() === MASTER_ADMIN_PASSWORD || pass.trim().toLowerCase() === STAFF_PASSWORD)) {
-            sessionStorage.setItem("bodachicos_admin_auth", "true");
-        } else {
-            alert("Acceso denegado: Contraseña incorrecta.");
-            window.location.href = "juegos.html";
-        }
+async function checkAdminAuth() {
+    const appEl = document.getElementById("adminAppContainer");
+    if (sessionStorage.getItem("bodachicos_admin_auth") === "true") {
+        if (appEl) appEl.classList.remove("hidden");
+        return true;
     }
+    if (appEl) appEl.classList.add("hidden");
+    const pass = await showStandPrompt({
+        title: "Acceso al Stand",
+        message: "Ingresa la contraseña del Stand para continuar.",
+        placeholder: "Contraseña",
+        isPassword: true,
+        icon: "🔐",
+        tone: "olivo",
+        confirmText: "Entrar",
+        cancelText: "Ir al Arcade"
+    });
+    if (pass && (pass.trim() === MASTER_ADMIN_PASSWORD || pass.trim().toLowerCase() === STAFF_PASSWORD)) {
+        sessionStorage.setItem("bodachicos_admin_auth", "true");
+        if (appEl) appEl.classList.remove("hidden");
+        return true;
+    }
+    await showStandAlert({
+        title: "Acceso denegado",
+        message: pass === null ? "Regresando al Arcade..." : "La contraseña ingresada no es correcta.",
+        icon: "🔒",
+        tone: "danger",
+        confirmText: "Entendido"
+    });
+    window.location.href = "juegos.html";
+    return false;
 }
 
-function requireMasterAdminPassword(actionLabel, forcePrompt = false) {
+async function requireMasterAdminPassword(actionLabel, forcePrompt = false) {
     if (!forcePrompt && adminToolsUnlocked) return true;
-    const pass = prompt(`🔐 Contraseña de Administrador (solo novios)\n\nIngresa la clave maestra para: ${actionLabel}`);
+    const pass = await showStandPrompt({
+        title: "Clave de Administrador",
+        message: `Solo novios · ${actionLabel}`,
+        placeholder: "Contraseña maestra",
+        isPassword: true,
+        icon: "🔒",
+        tone: "amber",
+        confirmText: "Autorizar",
+        cancelText: "Cancelar"
+    });
     if (pass === null) return false;
     if (pass.trim() === MASTER_ADMIN_PASSWORD) {
         return true;
     }
-    alert("❌ Contraseña de administrador incorrecta. La clave del staff no tiene permiso para esta acción.");
+    await showStandAlert({
+        title: "Sin autorización",
+        message: "Contraseña de administrador incorrecta. La clave del staff no tiene permiso para esta acción.",
+        icon: "🔒",
+        tone: "danger"
+    });
     return false;
 }
 
@@ -783,13 +1042,15 @@ function handleAdminToolsSummaryClick(event) {
     const details = document.getElementById("adminToolsDetails");
     if (!details) return true;
     if (!details.open) {
-        const ok = requireMasterAdminPassword("abrir Herramientas de Administrador", true);
-        if (!ok) {
-            if (event && typeof event.preventDefault === "function") event.preventDefault();
-            return false;
-        }
-        adminToolsUnlocked = true;
-        return true;
+        if (event && typeof event.preventDefault === "function") event.preventDefault();
+        (async () => {
+            const ok = await requireMasterAdminPassword("abrir Herramientas de Administrador", true);
+            if (ok) {
+                adminToolsUnlocked = true;
+                details.open = true;
+            }
+        })();
+        return false;
     }
     // Al cerrar el panel, vuelve a bloquearse automáticamente
     adminToolsUnlocked = false;
@@ -860,9 +1121,15 @@ async function toggleSandboxMode() {
 async function cloneProdToSandbox(askConfirmation) {
     const defStats = getDefaultInventoryStats();
     if (askConfirmation) {
-        if (!confirm(`🔄 ¿Copiar los jugadores actuales de Producción y restablecer los ${defStats.totalUnits} artículos del inventario en tu copia de Pruebas (Sandbox)?\n\n(Los datos reales de Producción NO se tocarán).`)) {
-            return;
-        }
+        const ok = await showStandConfirm({
+            title: "Copiar datos a Pruebas",
+            message: `Se copiarán los jugadores actuales de Producción y se restablecerán los ${defStats.totalUnits} artículos del inventario en tu copia de Pruebas.\n\nLos datos reales NO se tocarán.`,
+            icon: "🧪",
+            tone: "olivo",
+            confirmText: "Sí, copiar",
+            cancelText: "Cancelar"
+        });
+        if (!ok) return;
     }
     try {
         let prodPlayers = {};
@@ -891,7 +1158,12 @@ async function cloneProdToSandbox(askConfirmation) {
         }
 
         if (askConfirmation) {
-            alert(`✅ Copia de Pruebas (Sandbox) lista con los jugadores actuales de Producción y los ${defStats.totalUnits} artículos.`);
+            await showStandAlert({
+                title: "Copia de Pruebas lista",
+                message: `Listo con los jugadores actuales de Producción y los ${defStats.totalUnits} artículos.`,
+                icon: "✅",
+                tone: "success"
+            });
         }
     } catch (err) {
         console.warn("Aviso en cloneProdToSandbox:", err);
@@ -1268,7 +1540,7 @@ function adjustInventoryItemStock(itemId, delta) {
     }
 }
 
-function createNewInventoryItem() {
+async function createNewInventoryItem() {
     const emojiInput = document.getElementById("newItemEmoji");
     const nameInput = document.getElementById("newItemName");
     const costInput = document.getElementById("newItemCost");
@@ -1280,15 +1552,15 @@ function createNewInventoryItem() {
     const stock = parseInt(stockInput.value);
 
     if (!name) {
-        alert("Escribe el nombre del nuevo artículo.");
+        await showStandAlert({ title: "Falta el nombre", message: "Escribe el nombre del nuevo artículo.", icon: "✏️", tone: "amber" });
         return;
     }
     if (isNaN(cost) || cost <= 0) {
-        alert("Ingresa un costo válido en ChiCoins (mayor a 0).");
+        await showStandAlert({ title: "Costo inválido", message: "Ingresa un costo en ChiCoins mayor a 0.", icon: "🪙", tone: "amber" });
         return;
     }
     if (isNaN(stock) || stock < 0) {
-        alert("Ingresa una cantidad de inventario válida.");
+        await showStandAlert({ title: "Cantidad inválida", message: "Ingresa una cantidad de inventario válida (0 o más).", icon: "📦", tone: "amber" });
         return;
     }
 
@@ -1313,23 +1585,46 @@ function createNewInventoryItem() {
     persistSingleInventoryItem(newId);
 }
 
-function deleteInventoryItem(itemId) {
+async function deleteInventoryItem(itemId) {
     const item = allInventory[itemId];
     if (!item) return;
-    if (confirm(`¿Eliminar "${item.name}" del catálogo de inventario?`)) {
+    const ok = await showStandConfirm({
+        title: "Eliminar artículo",
+        detail: `${item.emoji || "🎁"} ${item.name}`,
+        message: "Se quitará del catálogo de inventario de la tienda.",
+        icon: "🗑️",
+        tone: "danger",
+        confirmText: "Sí, eliminar",
+        cancelText: "Cancelar"
+    });
+    if (ok) {
         delete allInventory[itemId];
         persistSingleInventoryItem(itemId);
     }
 }
 
-function resetInventoryToDefault() {
-    if (!requireMasterAdminPassword("Resetear Inventario", true)) return;
+async function resetInventoryToDefault() {
+    if (!(await requireMasterAdminPassword("Resetear Inventario", true))) return;
     const defStats = getDefaultInventoryStats();
-    const envName = isSandboxMode ? "MODO PRUEBAS (Sandbox)" : "PRODUCCIÓN";
-    if (confirm(`🔄 [${envName}] ¿Restaurar el inventario completo a las ${defStats.totalUnits} unidades originales de los ${defStats.totalVariants} artículos (${defStats.totalValue.toLocaleString()} 🪙)?`)) {
+    const envName = isSandboxMode ? "Pruebas (Sandbox)" : "Producción";
+    const ok = await showStandConfirm({
+        title: "Restaurar inventario",
+        detail: `${envName} · ${defStats.totalUnits} uds (${defStats.totalValue.toLocaleString()} 🪙)`,
+        message: `Se restaurarán las ${defStats.totalUnits} unidades originales de los ${defStats.totalVariants} artículos.`,
+        icon: "🔄",
+        tone: "amber",
+        confirmText: "Sí, restaurar",
+        cancelText: "Cancelar"
+    });
+    if (ok) {
         allInventory = cloneDeep(DEFAULT_INVENTORY);
         persistInventoryState();
-        alert(`✅ Inventario restaurado a ${defStats.totalUnits} unidades exitosamente.`);
+        await showStandAlert({
+            title: "Inventario restaurado",
+            message: `Listo con las ${defStats.totalUnits} unidades originales.`,
+            icon: "✅",
+            tone: "success"
+        });
     }
 }
 
@@ -1721,7 +2016,7 @@ function renderTrixGuestSuggestions() {
     listEl.innerHTML = html;
 }
 
-function activateTrixGuestInAdmin(guestId) {
+async function activateTrixGuestInAdmin(guestId) {
     const key = getNormalizedGuestKey(guestId);
     if (!key) return;
 
@@ -1739,16 +2034,29 @@ function activateTrixGuestInAdmin(guestId) {
 
     const guest = trixRoster.find(g => g.guestId === key);
     if (!guest) {
-        alert("⚠️ Invitado no encontrado en la lista de la Trix. Toca 🔄 para actualizar la lista.");
+        await showStandAlert({
+            title: "Invitado no encontrado",
+            message: "No aparece en la lista guardada de la Trix. Toca 🔄 para actualizarla.",
+            icon: "⚠️",
+            tone: "amber"
+        });
         return;
     }
 
-    const invLabel = guest.nombreInvitacion
-        ? `${guest.nombreInvitacion} (Pase: ${guest.partyId || "general"})`
-        : `Pase: ${guest.partyId || "general"}`;
-    if (!confirm(`¿Activar a "${guest.nombre}" en el Stand?\n\nInvitación: ${invLabel}\n• Inicia con ${WELCOME_FLOOR_COINS.toLocaleString()} 🪙 (Sin GamerTag).\n• Aún podrá crear su GamerTag en el Arcade si quiere.`)) {
-        return;
-    }
+    const partyTxt = guest.partyId || "general";
+    const invHtml = guest.nombreInvitacion
+        ? `<div class="text-[11px] text-gray-500">Invitación: <span class="font-semibold text-gray-700">${escapeHtml(guest.nombreInvitacion)}</span> · Pase: ${escapeHtml(partyTxt)}</div>`
+        : `<div class="text-[11px] text-gray-500">Pase: ${escapeHtml(partyTxt)}</div>`;
+    const ok = await showStandConfirm({
+        title: "¿Activar invitado en el Stand?",
+        detailHtml: `<div class="font-extrabold text-sm text-gray-900 leading-snug">${escapeHtml(guest.nombre)}</div>${invHtml}`,
+        message: `• Inicia con ${WELCOME_FLOOR_COINS.toLocaleString()} 🪙 (Sin GamerTag).\n• Aún podrá crear su apodo en el Arcade si quiere.`,
+        icon: "👤",
+        tone: "olivo",
+        confirmText: "Sí, activar",
+        cancelText: "Cancelar"
+    });
+    if (!ok) return;
 
     const newPlayer = {
         gamerTag: "",
@@ -1789,7 +2097,12 @@ function activateTrixGuestInAdmin(guestId) {
             lastUpdated: firebase.database.ServerValue.TIMESTAMP
         };
     }).catch(err => {
-        alert("Error al activar invitado en Firebase: " + err.message);
+        showStandAlert({
+            title: "No se pudo activar",
+            message: "Error de conexión con Firebase: " + err.message,
+            icon: "⚠️",
+            tone: "danger"
+        });
     });
 }
 window.selectPlayer = selectPlayer;
@@ -2018,11 +2331,16 @@ function commitPlayerUpdate(playerKey, mutatorFn) {
         totalChiCoins: p.totalChiCoins,
         lastUpdated: firebase.database.ServerValue.TIMESTAMP
     }).catch(err => {
-        alert("Error al sincronizar con Firebase: " + err.message);
+        showStandAlert({
+            title: "Error al sincronizar",
+            message: "No se pudo guardar en Firebase: " + err.message,
+            icon: "⚠️",
+            tone: "danger"
+        });
     });
 }
 
-function addActivityPoints(type, defaultLabel, amount) {
+async function addActivityPoints(type, defaultLabel, amount) {
     if (!selectedPlayerKey) return;
     const p = allPlayers[selectedPlayerKey];
     if (!p) return;
@@ -2031,11 +2349,21 @@ function addActivityPoints(type, defaultLabel, amount) {
 
     const ledger = computePlayerLedger(p);
     if (type === "plinko" && ledger.hasPlayedPlinko) {
-        alert(`⚠️ Límite de 1 turno de Plinko: ${getPlayerDisplayTag(p, selectedPlayerKey)} ya jugó Plinko.\n\nSi fue un error, primero presiona "↩️ Revertir" en su historial de actividades.`);
+        await showStandAlert({
+            title: "Turno de Plinko ya usado",
+            message: `${getPlayerDisplayTag(p, selectedPlayerKey)} ya jugó Plinko.\n\nSi fue un error, primero presiona "↩️ Revertir" en su historial.`,
+            icon: "🎯",
+            tone: "amber"
+        });
         return;
     }
     if (type === "yahtzee" && ledger.hasPlayedYahtzee) {
-        alert(`⚠️ Límite de 1 turno de Yahtzee: ${getPlayerDisplayTag(p, selectedPlayerKey)} ya jugó Yahtzee.\n\nSi fue un error, primero presiona "↩️ Revertir" en su historial de actividades.`);
+        await showStandAlert({
+            title: "Turno de Yahtzee ya usado",
+            message: `${getPlayerDisplayTag(p, selectedPlayerKey)} ya jugó Yahtzee.\n\nSi fue un error, primero presiona "↩️ Revertir" en su historial.`,
+            icon: "🎲",
+            tone: "amber"
+        });
         return;
     }
 
@@ -2054,7 +2382,7 @@ function addActivityPoints(type, defaultLabel, amount) {
     });
 }
 
-function applyCustomActivity() {
+async function applyCustomActivity() {
     if (!selectedPlayerKey) return;
     const typeSelect = document.getElementById("customActivityType");
     const noteInput = document.getElementById("customActivityNote");
@@ -2065,7 +2393,12 @@ function applyCustomActivity() {
     const amount = parseInt(amountInput.value);
 
     if (isNaN(amount) || amount <= 0) {
-        alert("Ingresa una cantidad positiva de ChiCoins.");
+        await showStandAlert({
+            title: "Falta la cantidad",
+            message: "Ingresa una cantidad positiva de ChiCoins.",
+            icon: "🪙",
+            tone: "amber"
+        });
         return;
     }
 
@@ -2075,12 +2408,12 @@ function applyCustomActivity() {
 
     const finalLabel = customNote ? `${baseLabel}: ${customNote}` : baseLabel;
 
-    addActivityPoints(type, finalLabel, amount);
+    await addActivityPoints(type, finalLabel, amount);
     noteInput.value = "";
     amountInput.value = "";
 }
 
-function redeemInventoryItem(itemId) {
+async function redeemInventoryItem(itemId) {
     if (!selectedPlayerKey || isRedeeming) return;
     const targetPlayerKey = selectedPlayerKey;
     const p = allPlayers[targetPlayerKey];
@@ -2094,19 +2427,42 @@ function redeemInventoryItem(itemId) {
     const redeemedGroups = getPlayerRedeemedGroups(p);
 
     if (redeemedGroups.has(itemGroup)) {
-        alert(`⚠️ Límite de 1 pieza por producto: ${getPlayerDisplayTag(p, targetPlayerKey)} ya canjeó "${item.name}" (incluyendo cualquier otra talla o color).\n\nSi fue un error o desea cambiarlo, primero presiona "↩️ Devolver" en el historial de artículos canjeados.`);
+        await showStandAlert({
+            title: "Ya canjeó este producto",
+            detail: `${item.emoji || "🎁"} ${item.name}`,
+            message: `${getPlayerDisplayTag(p, targetPlayerKey)} ya tiene una pieza de este producto (incluyendo cualquier otra talla o color).\n\nSi desea cambiarla, primero presiona "↩️ Devolver" en su historial.`,
+            icon: "🔒",
+            tone: "amber"
+        });
         return;
     }
     if (ledger.redemptionLogsList.length >= MAX_REDEMPTIONS_PER_GUEST) {
-        alert(`⚠️ Límite máximo de ${MAX_REDEMPTIONS_PER_GUEST} premios por invitado: ${getPlayerDisplayTag(p, targetPlayerKey)} ya canjeó ${ledger.redemptionLogsList.length} artículos.\n\nSi desea cambiar alguno, primero presiona "↩️ Devolver" en el historial de artículos canjeados.`);
+        await showStandAlert({
+            title: `Límite de ${MAX_REDEMPTIONS_PER_GUEST} premios alcanzado`,
+            message: `${getPlayerDisplayTag(p, targetPlayerKey)} ya canjeó ${ledger.redemptionLogsList.length} artículos.\n\nSi desea cambiar alguno, primero presiona "↩️ Devolver" en su historial.`,
+            icon: "🔒",
+            tone: "amber"
+        });
         return;
     }
     if (currentStock <= 0) {
-        alert(`⚠️ "${item.name}" ya se agotó.`);
+        await showStandAlert({
+            title: "Artículo agotado",
+            detail: `${item.emoji || "🎁"} ${item.name}`,
+            message: "Ya no quedan unidades disponibles.",
+            icon: "📦",
+            tone: "amber"
+        });
         return;
     }
     if (ledger.netCoins < cost) {
-        alert(`❌ Saldo insuficiente: ${getPlayerDisplayTag(p, targetPlayerKey)} tiene ${ledger.netCoins.toLocaleString()} 🪙 y "${item.name}" cuesta ${cost.toLocaleString()} 🪙.`);
+        await showStandAlert({
+            title: "Saldo insuficiente",
+            detail: `${item.emoji || "🎁"} ${item.name} · ${cost.toLocaleString()} 🪙`,
+            message: `${getPlayerDisplayTag(p, targetPlayerKey)} tiene ${ledger.netCoins.toLocaleString()} 🪙 disponibles.`,
+            icon: "🪙",
+            tone: "amber"
+        });
         return;
     }
 
@@ -2165,7 +2521,13 @@ function redeemInventoryItem(itemId) {
             }
             refreshInventoryUI();
             isRedeeming = false;
-            alert(`⚠️ "${item.name}" acaba de agotarse en otro dispositivo.`);
+            showStandAlert({
+                title: "Se acaba de agotar",
+                detail: `${item.emoji || "🎁"} ${item.name}`,
+                message: "Otro celular del staff entregó la última unidad.",
+                icon: "📦",
+                tone: "amber"
+            });
             return;
         }
 
@@ -2181,13 +2543,22 @@ function redeemInventoryItem(itemId) {
     });
 }
 
-function revertActivityLog(logKey) {
+async function revertActivityLog(logKey) {
     if (!selectedPlayerKey) return;
     const p = allPlayers[selectedPlayerKey];
     const entry = p?.activityLogs?.[logKey];
     if (!entry) return;
 
-    if (confirm(`¿Revertir el abono de "${entry.label}" (+${entry.amount} 🪙)?`)) {
+    const ok = await showStandConfirm({
+        title: "¿Revertir esta actividad?",
+        detail: `${entry.label} · +${(parseInt(entry.amount) || 0).toLocaleString()} 🪙`,
+        message: "Se descontarán esas monedas del saldo del invitado.",
+        icon: "↩️",
+        tone: "amber",
+        confirmText: "Sí, revertir",
+        cancelText: "Cancelar"
+    });
+    if (ok) {
         commitPlayerUpdate(selectedPlayerKey, (playerObj) => {
             if (playerObj.activityLogs) {
                 delete playerObj.activityLogs[logKey];
@@ -2196,13 +2567,22 @@ function revertActivityLog(logKey) {
     }
 }
 
-function revertRedemptionLog(logKey) {
+async function revertRedemptionLog(logKey) {
     if (!selectedPlayerKey) return;
     const p = allPlayers[selectedPlayerKey];
     const entry = p?.redemptionLogs?.[logKey];
     if (!entry) return;
 
-    if (confirm(`¿Devolver "${entry.itemName}" al inventario (+1 ud) y reembolsar +${entry.cost.toLocaleString()} 🪙 a ${getPlayerDisplayTag(p, selectedPlayerKey)}?`)) {
+    const ok = await showStandConfirm({
+        title: "¿Devolver este artículo?",
+        detail: `${entry.emoji || "🛍️"} ${entry.itemName} · +${(parseInt(entry.cost) || 0).toLocaleString()} 🪙`,
+        message: `Regresa +1 unidad al inventario y se reembolsa a ${getPlayerDisplayTag(p, selectedPlayerKey)}.`,
+        icon: "↩️",
+        tone: "amber",
+        confirmText: "Sí, devolver",
+        cancelText: "Cancelar"
+    });
+    if (ok) {
         if (entry.itemId && allInventory[entry.itemId]) {
             adjustInventoryItemStock(entry.itemId, 1);
         }
@@ -2218,12 +2598,19 @@ function revertRedemptionLog(logKey) {
 // ZONA DE PELIGRO, LIMPIEZA SEGURA & BACKUPS
 // ==========================================
 async function cleanOnlyActivitiesAndRedemptions() {
-    if (!requireMasterAdminPassword("Limpiar Canjes y Actividades", true)) return;
+    if (!(await requireMasterAdminPassword("Limpiar Canjes y Actividades", true))) return;
     const defStats = getDefaultInventoryStats();
-    const envName = isSandboxMode ? "MODO PRUEBAS (Sandbox)" : "PRODUCCIÓN";
-    if (!confirm(`🧼 [${envName}] ¿Deseas limpiar ÚNICAMENTE las pruebas de Canjes y Actividades (Plinko/Yahtzee/Premios) y regresar el inventario a ${defStats.totalUnits} unidades?\n\n✅ Todos los récords y ChiCoins de Arcade ganados por los invitados se mantendrán 100% intactos.`)) {
-        return;
-    }
+    const envName = isSandboxMode ? "Pruebas (Sandbox)" : "Producción";
+    const ok = await showStandConfirm({
+        title: "Limpiar canjes y actividades",
+        detail: `${envName} · Inventario a ${defStats.totalUnits} uds`,
+        message: "Se borrarán únicamente los canjes y actividades (Plinko / Yahtzee / Extras).\n\nTodos los récords y ChiCoins del Arcade se mantienen intactos.",
+        icon: "🧼",
+        tone: "amber",
+        confirmText: "Sí, limpiar",
+        cancelText: "Cancelar"
+    });
+    if (!ok) return;
 
     try {
         allInventory = cloneDeep(DEFAULT_INVENTORY);
@@ -2274,20 +2661,35 @@ async function cleanOnlyActivitiesAndRedemptions() {
             selectPlayer(selectedPlayerKey, true);
         }
 
-        alert(`✅ Listo (${envName}): Inventario restaurado a ${defStats.totalUnits} unidades y pruebas de actividades/canjes limpiadas. Todos los récords de Arcade siguen intactos.`);
+        await showStandAlert({
+            title: "Limpieza completada",
+            detail: envName,
+            message: `Inventario restaurado a ${defStats.totalUnits} unidades y pruebas de actividades/canjes limpiadas. Los récords de Arcade siguen intactos.`,
+            icon: "✅",
+            tone: "success"
+        });
     } catch (err) {
-        alert("Error al limpiar actividades y canjes: " + err.message);
+        await showStandAlert({ title: "Error al limpiar", message: err.message, icon: "⚠️", tone: "danger" });
     }
 }
 
-function resetPlayerStats() {
+async function resetPlayerStats() {
     if (!selectedPlayerKey) return;
     const p = allPlayers[selectedPlayerKey];
     const tag = getPlayerDisplayTag(p, selectedPlayerKey);
 
-    if (!requireMasterAdminPassword(`Reiniciar a Ceros a ${tag}`, true)) return;
+    if (!(await requireMasterAdminPassword(`Reiniciar a Ceros a ${tag}`, true))) return;
 
-    if (confirm(`⚠️ ¿Estás SEGURO de querer REINICIAR A CEROS todos los puntos, actividades y canjes de ${tag}?`)) {
+    const ok = await showStandConfirm({
+        title: "¿Reiniciar invitado a ceros?",
+        detail: tag,
+        message: "Se borrarán todos sus puntos del Arcade, actividades y canjes. Esta acción no se puede deshacer.",
+        icon: "⚠️",
+        tone: "danger",
+        confirmText: "Sí, reiniciar",
+        cancelText: "Cancelar"
+    });
+    if (ok) {
         p.scores = { chico: 0, chica: 0, maddie: 0, puebla: 0 };
         p.chiCoins = { chico: 0, chica: 0, maddie: 0, puebla: 0 };
         p.arcadeCoins = 0;
@@ -2323,7 +2725,7 @@ function resetPlayerStats() {
             lastUpdated: firebase.database.ServerValue.TIMESTAMP
         }).then(() => {
             selectPlayer(selectedPlayerKey, false);
-        }).catch(err => alert("Error: " + err.message));
+        }).catch(err => showStandAlert({ title: "Error al reiniciar", message: err.message, icon: "⚠️", tone: "danger" }));
     }
 }
 
@@ -2338,21 +2740,33 @@ function canSafelyDeactivateStandGuest(p) {
     );
 }
 
-function deactivateUnusedStandGuest() {
+async function deactivateUnusedStandGuest() {
     if (!selectedPlayerKey) return;
     const keyToDelete = selectedPlayerKey;
     const p = allPlayers[keyToDelete];
     if (!p) return;
 
     if (!canSafelyDeactivateStandGuest(p)) {
-        alert("⚠️ No se puede desactivar este invitado porque ya tiene GamerTag, récords de Arcade, actividades o canjes.\n\nSi fue un error, primero revierte sus movimientos (o pide a los novios usar 🔒 Borrar Invitado).");
+        await showStandAlert({
+            title: "No se puede desactivar",
+            message: "Este invitado ya tiene GamerTag, récords de Arcade, actividades o canjes.\n\nSi fue un error, primero revierte sus movimientos (o pide a los novios usar 🔒 Borrar Invitado).",
+            icon: "🔒",
+            tone: "amber"
+        });
         return;
     }
 
     const name = getPlayerDisplayTag(p, keyToDelete);
-    if (!confirm(`↩️ ¿Desactivar a "${name}" del Stand?\n\nComo no tiene puntos de Arcade, actividades ni canjes, volverá a la lista de la Trix sin activar.`)) {
-        return;
-    }
+    const ok = await showStandConfirm({
+        title: "¿Desactivar invitado?",
+        detail: name,
+        message: "Como no tiene puntos de Arcade, actividades ni canjes, volverá a la lista de la Trix sin activar.",
+        icon: "↩️",
+        tone: "amber",
+        confirmText: "Sí, desactivar",
+        cancelText: "Cancelar"
+    });
+    if (!ok) return;
 
     delete allPlayers[keyToDelete];
     selectedPlayerKey = null;
@@ -2367,18 +2781,27 @@ function deactivateUnusedStandGuest() {
         return;
     }
 
-    db.ref(`players/${keyToDelete}`).remove().catch(err => alert("Error al desactivar: " + err.message));
+    db.ref(`players/${keyToDelete}`).remove().catch(err => showStandAlert({ title: "Error al desactivar", message: err.message, icon: "⚠️", tone: "danger" }));
 }
 window.deactivateUnusedStandGuest = deactivateUnusedStandGuest;
 
-function deletePlayerRecord() {
+async function deletePlayerRecord() {
     if (!selectedPlayerKey) return;
     const p = allPlayers[selectedPlayerKey];
     const tag = getPlayerDisplayTag(p, selectedPlayerKey);
 
-    if (!requireMasterAdminPassword(`Borrar Invitado (${tag})`, true)) return;
+    if (!(await requireMasterAdminPassword(`Borrar Invitado (${tag})`, true))) return;
 
-    if (confirm(`🚨 ¿Borrar por completo el registro de ${tag}?`)) {
+    const ok = await showStandConfirm({
+        title: "¿Borrar este invitado?",
+        detail: tag,
+        message: "Se eliminará por completo su registro en la base de datos. Esta acción no se puede deshacer.",
+        icon: "🗑️",
+        tone: "danger",
+        confirmText: "Sí, borrar",
+        cancelText: "Cancelar"
+    });
+    if (ok) {
         const keyToDelete = selectedPlayerKey;
         delete allPlayers[keyToDelete];
         selectedPlayerKey = null;
@@ -2393,12 +2816,12 @@ function deletePlayerRecord() {
             return;
         }
 
-        db.ref(`players/${keyToDelete}`).remove().catch(err => alert("Error al borrar: " + err.message));
+        db.ref(`players/${keyToDelete}`).remove().catch(err => showStandAlert({ title: "Error al borrar", message: err.message, icon: "⚠️", tone: "danger" }));
     }
 }
 
 async function purgeGhostDuplicatePlayers() {
-    if (!requireMasterAdminPassword("Purgar Duplicados sin GID", true)) return;
+    if (!(await requireMasterAdminPassword("Purgar Duplicados sin GID", true))) return;
     const ghostKeys = [];
     const gidPlayers = [];
     
@@ -2427,12 +2850,26 @@ async function purgeGhostDuplicatePlayers() {
     });
 
     if (ghostKeys.length === 0) {
-        alert("✅ No se encontraron nodos duplicados sin GID. Tu base de datos está completamente limpia.");
+        await showStandAlert({
+            title: "Base de datos limpia",
+            message: "No se encontraron nodos duplicados sin GID.",
+            icon: "✅",
+            tone: "success"
+        });
         return;
     }
 
     const listStr = ghostKeys.map(g => `• '${g.ghostKey}' (duplicado de '${g.legitimateKey}')`).join("\n");
-    if (confirm(`🚨 Se detectaron ${ghostKeys.length} nodo(s) fantasma sin GID:\n\n${listStr}\n\n¿Deseas purgarlos y eliminarlos permanentemente para conservar únicamente los registros oficiales con GID?`)) {
+    const ok = await showStandConfirm({
+        title: `Purgar ${ghostKeys.length} duplicado(s)`,
+        detail: listStr,
+        message: "Se eliminarán los nodos fantasma sin GID para conservar únicamente los registros oficiales.",
+        icon: "👻",
+        tone: "danger",
+        confirmText: "Sí, purgar",
+        cancelText: "Cancelar"
+    });
+    if (ok) {
         for (const g of ghostKeys) {
             delete allPlayers[g.ghostKey];
             if (selectedPlayerKey === g.ghostKey) {
@@ -2449,14 +2886,28 @@ async function purgeGhostDuplicatePlayers() {
             saveLocalSandboxPlayers(allPlayers);
         }
         renderPlayersTable();
-        alert(`✅ Se purgaron con éxito ${ghostKeys.length} nodo(s) duplicado(s).`);
+        await showStandAlert({
+            title: "Duplicados eliminados",
+            message: `Se purgaron con éxito ${ghostKeys.length} nodo(s) duplicado(s).`,
+            icon: "✅",
+            tone: "success"
+        });
     }
 }
 
 async function wipeEntireDatabase() {
-    const envName = isSandboxMode ? "MODO PRUEBAS (Sandbox)" : "PRODUCCIÓN";
-    if (!requireMasterAdminPassword(`BORRAR TODOS LOS JUGADORES (${envName})`, true)) return;
-    if (confirm(`¿Estás absolutamente seguro de borrar todos los jugadores de ${envName}?`)) {
+    const envName = isSandboxMode ? "Pruebas (Sandbox)" : "Producción";
+    if (!(await requireMasterAdminPassword(`BORRAR TODOS LOS JUGADORES (${envName})`, true))) return;
+    const ok = await showStandConfirm({
+        title: "¿Borrar TODOS los jugadores?",
+        detail: envName,
+        message: "Esta acción eliminará todos los registros de jugadores. Asegúrate de tener un backup antes de continuar.",
+        icon: "🚨",
+        tone: "danger",
+        confirmText: "Sí, borrar todo",
+        cancelText: "Cancelar"
+    });
+    if (ok) {
         if (isSandboxMode) {
             allPlayers = {};
             saveLocalSandboxPlayers({});
@@ -2465,7 +2916,7 @@ async function wipeEntireDatabase() {
             document.getElementById("selectionState").classList.add("hidden");
             document.getElementById("selectionState").classList.remove("flex");
             renderPlayersTable();
-            alert("✅ Jugadores de Pruebas (Sandbox) eliminados.");
+            await showStandAlert({ title: "Pruebas limpiadas", message: "Jugadores de Pruebas (Sandbox) eliminados.", icon: "✅", tone: "success" });
             return;
         }
 
@@ -2476,19 +2927,19 @@ async function wipeEntireDatabase() {
                     await db.ref(`players/${k}`).remove();
                 }
             }
-            alert(`✅ Todos los jugadores de ${envName} fueron eliminados.`);
+            await showStandAlert({ title: "Base limpiada", message: `Todos los jugadores de ${envName} fueron eliminados.`, icon: "✅", tone: "success" });
             document.getElementById("noSelectionState").classList.remove("hidden");
             document.getElementById("selectionState").classList.add("hidden");
             document.getElementById("selectionState").classList.remove("flex");
             selectedPlayerKey = null;
         } catch (err) {
-            alert("❌ Error al borrar: " + err.message);
+            await showStandAlert({ title: "Error al borrar", message: err.message, icon: "⚠️", tone: "danger" });
         }
     }
 }
 
-function downloadBackupJSON() {
-    if (!requireMasterAdminPassword("Descargar Backup", false)) return;
+async function downloadBackupJSON() {
+    if (!(await requireMasterAdminPassword("Descargar Backup", false))) return;
     const envTag = isSandboxMode ? "sandbox" : "produccion";
     const backupPayload = {
         environment: envTag,
@@ -2506,10 +2957,10 @@ function downloadBackupJSON() {
     dlAnchor.remove();
 }
 
-function restoreBackupJSON(event) {
+async function restoreBackupJSON(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
-    if (!requireMasterAdminPassword("Restaurar Backup", true)) {
+    if (!(await requireMasterAdminPassword("Restaurar Backup", true))) {
         event.target.value = "";
         return;
     }
@@ -2519,7 +2970,7 @@ function restoreBackupJSON(event) {
         try {
             const parsed = JSON.parse(e.target.result);
             if (!parsed || typeof parsed !== "object") {
-                alert("❌ Archivo inválido.");
+                await showStandAlert({ title: "Archivo inválido", message: "Selecciona un respaldo JSON válido.", icon: "⚠️", tone: "danger" });
                 return;
             }
             const hasStructuredBackup = parsed.players || parsed.inventory;
@@ -2528,8 +2979,17 @@ function restoreBackupJSON(event) {
             const inventoryToRestore = hasStructuredBackup ? (parsed.inventory || null) : unwrapInventoryNode(rawPlayersToRestore.__inventory__);
 
             const count = Object.keys(playersToRestore).length;
-            const envName = isSandboxMode ? "MODO PRUEBAS (Sandbox)" : "PRODUCCIÓN";
-            if (!confirm(`⚠️ [${envName}] ¿Deseas RESTAURAR ${count} jugadores${inventoryToRestore ? ' y el inventario' : ''} en ${envName}?`)) {
+            const envName = isSandboxMode ? "Pruebas (Sandbox)" : "Producción";
+            const ok = await showStandConfirm({
+                title: "¿Restaurar respaldo?",
+                detail: `${envName} · ${count} jugadores${inventoryToRestore ? " + inventario" : ""}`,
+                message: "Se reemplazarán los datos con el contenido de este archivo.",
+                icon: "📤",
+                tone: "amber",
+                confirmText: "Sí, restaurar",
+                cancelText: "Cancelar"
+            });
+            if (!ok) {
                 event.target.value = "";
                 return;
             }
@@ -2543,16 +3003,16 @@ function restoreBackupJSON(event) {
                 allPlayers = playersToRestore;
                 saveLocalSandboxPlayers(allPlayers);
                 renderPlayersTable();
-                alert(`✅ ¡Respaldo restaurado exitosamente en ${envName}!`);
+                await showStandAlert({ title: "Respaldo restaurado", message: `Listo en ${envName}.`, icon: "✅", tone: "success" });
                 return;
             }
 
             for (const k of Object.keys(playersToRestore)) {
                 await db.ref(`players/${k}`).set(playersToRestore[k]);
             }
-            alert(`✅ ¡Respaldo restaurado exitosamente en ${envName}!`);
+            await showStandAlert({ title: "Respaldo restaurado", message: `Listo en ${envName}.`, icon: "✅", tone: "success" });
         } catch (err) {
-            alert("❌ Error al restaurar el archivo JSON: " + err.message);
+            await showStandAlert({ title: "Error al restaurar", message: err.message, icon: "⚠️", tone: "danger" });
         } finally {
             event.target.value = "";
         }
@@ -2843,16 +3303,23 @@ async function checkAndAutoDistributeRankingAwards(rawPlayersMap) {
 }
 
 async function triggerManualRankingAwards() {
-    if (!requireMasterAdminPassword("Acreditar Premios del Ranking", true)) return;
-    const envName = isSandboxMode ? "MODO PRUEBAS (Sandbox)" : "PRODUCCIÓN";
+    if (!(await requireMasterAdminPassword("Acreditar Premios del Ranking", true))) return;
+    const envName = isSandboxMode ? "Pruebas (Sandbox)" : "Producción";
     const computed = computeRankingAwards(allPlayers);
     if (computed.list.length === 0) {
-        alert("No hay jugadores elegibles para premiar.");
+        await showStandAlert({ title: "Sin ganadores elegibles", message: "No hay jugadores elegibles para premiar.", icon: "ℹ️", tone: "olivo" });
         return;
     }
-    if (!confirm(`🏆 [${envName}] ¿Acreditar ahora los bonos del Ranking a ${computed.list.length} ganadores (total: ${computed.totalBonus.toLocaleString()} 🪙)?\n\nEsto congelará la premiación y sumará el bono como movimiento en cada perfil.`)) {
-        return;
-    }
+    const ok = await showStandConfirm({
+        title: "¿Acreditar bonos del Ranking?",
+        detail: `${envName} · ${computed.list.length} ganadores · ${computed.totalBonus.toLocaleString()} 🪙`,
+        message: "Esto congelará la premiación y sumará el bono como movimiento en cada perfil.",
+        icon: "🏆",
+        tone: "olivo",
+        confirmText: "Sí, acreditar",
+        cancelText: "Cancelar"
+    });
+    if (!ok) return;
     const awardedAtTs = Date.now();
     const lockPayload = {
         gamerTag: "__awards_lock__",
@@ -2874,7 +3341,13 @@ async function triggerManualRankingAwards() {
         renderPlayersTable();
         renderAwardsPreview();
         if (selectedPlayerKey && allPlayers[selectedPlayerKey]) selectPlayer(selectedPlayerKey, true);
-        alert(`✅ [${envName}] ${computed.list.length} bonos acreditados (${computed.totalBonus.toLocaleString()} 🪙).`);
+        await showStandAlert({
+            title: "Bonos acreditados",
+            detail: `${envName} · ${computed.list.length} ganadores`,
+            message: `Total repartido: ${computed.totalBonus.toLocaleString()} 🪙.`,
+            icon: "✅",
+            tone: "success"
+        });
         return;
     }
 
@@ -2885,7 +3358,7 @@ async function triggerManualRankingAwards() {
             return lockPayload;
         });
         if (!txRes || !txRes.committed) {
-            alert("ℹ️ Los premios del ranking ya habían sido acreditados previamente.");
+            await showStandAlert({ title: "Ya acreditados", message: "Los premios del ranking ya habían sido acreditados previamente.", icon: "ℹ️", tone: "olivo" });
             return;
         }
         awardsLockState = lockPayload;
@@ -2893,9 +3366,15 @@ async function triggerManualRankingAwards() {
         renderPlayersTable();
         renderAwardsPreview();
         if (selectedPlayerKey && allPlayers[selectedPlayerKey]) selectPlayer(selectedPlayerKey, true);
-        alert(`✅ [${envName}] ${computed.list.length} bonos acreditados (${computed.totalBonus.toLocaleString()} 🪙).`);
+        await showStandAlert({
+            title: "Bonos acreditados",
+            detail: `${envName} · ${computed.list.length} ganadores`,
+            message: `Total repartido: ${computed.totalBonus.toLocaleString()} 🪙.`,
+            icon: "✅",
+            tone: "success"
+        });
     } catch (err) {
-        alert("❌ Error al acreditar premios: " + err.message);
+        await showStandAlert({ title: "Error al acreditar", message: err.message, icon: "⚠️", tone: "danger" });
     } finally {
         isDistributingAwards = false;
     }
@@ -2903,11 +3382,18 @@ async function triggerManualRankingAwards() {
 window.triggerManualRankingAwards = triggerManualRankingAwards;
 
 async function revertRankingAwards() {
-    if (!requireMasterAdminPassword("Revertir Premios del Ranking", true)) return;
-    const envName = isSandboxMode ? "MODO PRUEBAS (Sandbox)" : "PRODUCCIÓN";
-    if (!confirm(`↩️ [${envName}] ¿Revertir los premios del Ranking acreditados (quita ${AWARD_LOG_KEY} de cada ganador y abre el candado)?`)) {
-        return;
-    }
+    if (!(await requireMasterAdminPassword("Revertir Premios del Ranking", true))) return;
+    const envName = isSandboxMode ? "Pruebas (Sandbox)" : "Producción";
+    const ok = await showStandConfirm({
+        title: "¿Revertir premios del Ranking?",
+        detail: envName,
+        message: `Se quitará el movimiento ${AWARD_LOG_KEY} de cada ganador y se abrirá el candado del ranking.`,
+        icon: "↩️",
+        tone: "danger",
+        confirmText: "Sí, revertir",
+        cancelText: "Cancelar"
+    });
+    if (!ok) return;
     try {
         const keys = Object.keys(allPlayers || {});
         for (const key of keys) {
@@ -2943,9 +3429,9 @@ async function revertRankingAwards() {
         renderPlayersTable();
         renderAwardsPreview();
         if (selectedPlayerKey && allPlayers[selectedPlayerKey]) selectPlayer(selectedPlayerKey, true);
-        alert(`✅ [${envName}] Premios del Ranking revertidos.`);
+        await showStandAlert({ title: "Premios revertidos", detail: envName, message: "Los bonos del Ranking fueron revertidos.", icon: "✅", tone: "success" });
     } catch (err) {
-        alert("❌ Error al revertir premios: " + err.message);
+        await showStandAlert({ title: "Error al revertir", message: err.message, icon: "⚠️", tone: "danger" });
     }
 }
 window.revertRankingAwards = revertRankingAwards;
