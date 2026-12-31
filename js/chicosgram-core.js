@@ -775,8 +775,146 @@
     // ----------------------------------------------------------------------
     const SVG_HEART_OUTLINE = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
     const SVG_HEART_FILLED = `<svg width="22" height="22" viewBox="0 0 24 24" fill="#ff5a76" stroke="#ff5a76" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
+    const SVG_HEART_BURST = `<svg viewBox="0 0 24 24" fill="#ff4d6d" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
     const SVG_SHARE_SAVE = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>`;
     const SVG_DOWNLOAD = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`;
+
+    function ensureLightboxHeartStyles() {
+        if (!document || !document.head || document.getElementById("cg-lightbox-heart-styles")) return;
+        const style = document.createElement("style");
+        style.id = "cg-lightbox-heart-styles";
+        style.textContent = `
+            .fancybox__container .fancybox__slide,
+            .fancybox__container .fancybox__content,
+            .fancybox__container .fancybox__content img {
+                touch-action: manipulation !important;
+                -webkit-user-select: none;
+                user-select: none;
+                -webkit-touch-callout: none;
+            }
+            .cg-fb-heart-burst {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                width: 104px;
+                height: 104px;
+                transform: translate(-50%, -50%) scale(0.3);
+                opacity: 0;
+                pointer-events: none;
+                z-index: 25;
+                filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.36));
+            }
+            .cg-fb-heart-burst svg {
+                width: 100%;
+                height: 100%;
+                display: block;
+            }
+            .cg-fb-heart-burst.pop {
+                animation: cgFbHeartPop 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            }
+            @keyframes cgFbHeartPop {
+                0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(-6deg); }
+                20% { opacity: 1; transform: translate(-50%, -50%) scale(1.18) rotate(3deg); }
+                40% { opacity: 1; transform: translate(-50%, -50%) scale(0.94) rotate(-1deg); }
+                65% { opacity: 0.98; transform: translate(-50%, -50%) scale(1.04) rotate(0deg); }
+                100% { opacity: 0; transform: translate(-50%, -50%) scale(1.26) rotate(0deg); }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .cg-fb-heart-burst.pop { animation-duration: 0.25s; }
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    function triggerLightboxHeartBurst(fb) {
+        if (!fb || !fb.container) return;
+        const slide = typeof fb.getSlide === "function" ? fb.getSlide() : null;
+        const slideEl = (slide && slide.el) || fb.container.querySelector(".fancybox__slide.is-selected");
+        const host = (slideEl && slideEl.querySelector(".fancybox__content")) || slideEl || fb.container;
+        if (!host) return;
+        if (!host.style.position) host.style.position = "relative";
+
+        let burst = host.querySelector(".cg-fb-heart-burst");
+        if (!burst) {
+            burst = document.createElement("div");
+            burst.className = "cg-fb-heart-burst";
+            burst.innerHTML = SVG_HEART_BURST;
+            host.appendChild(burst);
+        }
+        burst.classList.remove("pop");
+        void burst.offsetWidth;
+        burst.classList.add("pop");
+    }
+
+    function bindLightboxDoubleTapLike(fb, photos, likesController, canLike) {
+        if (!fb || !fb.container) return;
+        const container = fb.container;
+        if (container.dataset && container.dataset.cgDoubleTapBound === "1") return;
+        if (container.dataset) container.dataset.cgDoubleTapBound = "1";
+
+        const isIgnoredTarget = (target) => {
+            if (!target || typeof target.closest !== "function") return false;
+            return Boolean(target.closest(".fancybox__toolbar, .fancybox__nav, .f-button, .fancybox__caption, button, a"));
+        };
+
+        let startX = 0;
+        let startY = 0;
+        let lastTapTime = 0;
+        let lastTapX = 0;
+        let lastTapY = 0;
+        let lastTapIdx = -1;
+        let lastTouchLikeAt = 0;
+
+        const handleDoubleLike = async () => {
+            if (!canLike || !likesController) return;
+            const slide = typeof fb.getSlide === "function" ? fb.getSlide() : null;
+            const idx = slide ? slide.index : 0;
+            const photo = photos[idx];
+            if (!photo) return;
+            triggerLightboxHeartBurst(fb);
+            await likesController.toggleLike(photo, true);
+            syncFancyboxLikeButton(fb, photos, likesController);
+        };
+
+        container.addEventListener("touchstart", (e) => {
+            if (isIgnoredTarget(e.target) || !e.changedTouches || !e.changedTouches[0]) return;
+            startX = e.changedTouches[0].clientX;
+            startY = e.changedTouches[0].clientY;
+        }, { passive: true });
+
+        container.addEventListener("touchend", (e) => {
+            if (isIgnoredTarget(e.target) || !e.changedTouches || !e.changedTouches[0]) return;
+            const t = e.changedTouches[0];
+            const moveDist = Math.hypot(t.clientX - startX, t.clientY - startY);
+            if (moveDist > 18) {
+                lastTapTime = 0;
+                return;
+            }
+            const slide = typeof fb.getSlide === "function" ? fb.getSlide() : null;
+            const curIdx = slide ? slide.index : 0;
+            const now = Date.now();
+            const gapDist = Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY);
+
+            if (curIdx === lastTapIdx && now - lastTapTime > 30 && now - lastTapTime < 320 && gapDist < 65) {
+                if (e.cancelable) e.preventDefault();
+                lastTapTime = 0;
+                lastTouchLikeAt = now;
+                handleDoubleLike();
+            } else {
+                lastTapTime = now;
+                lastTapX = t.clientX;
+                lastTapY = t.clientY;
+                lastTapIdx = curIdx;
+            }
+        }, { passive: false });
+
+        container.addEventListener("dblclick", (e) => {
+            if (isIgnoredTarget(e.target)) return;
+            if (e.cancelable) e.preventDefault();
+            if (Date.now() - lastTouchLikeAt < 400) return;
+            handleDoubleLike();
+        });
+    }
 
     function bindLightboxMobileGestures() {
         if (_mobileGesturesBound) return;
@@ -842,6 +980,7 @@
         if (typeof global.Fancybox === "undefined") return;
         if (!Array.isArray(photos) || !photos.length) return;
 
+        ensureLightboxHeartStyles();
         bindLightboxMobileGestures();
 
         const options = opts || {};
@@ -908,6 +1047,8 @@
 
         const fbInstance = global.Fancybox.show(slides, {
             startIndex: Math.max(0, Math.min(startIndex || 0, slides.length - 1)),
+            contentClick: false,
+            contentDblClick: false,
             Toolbar: {
                 display: {
                     left: ["infobar"],
@@ -917,12 +1058,24 @@
                 items: toolbarItems
             },
             Carousel: { preload: 2, Panzoom: { touch: false } },
-            Images: { zoom: false },
+            Images: {
+                zoom: false,
+                Panzoom: {
+                    maxScale: 1,
+                    click: false,
+                    dblClick: false,
+                    touch: false
+                }
+            },
             showClass: "f-fadeIn",
             hideClass: "f-fadeOut",
             Hash: false,
             on: {
-                reveal: fb => syncFancyboxLikeButton(fb, photos, likesController),
+                ready: fb => bindLightboxDoubleTapLike(fb, photos, likesController, canLike),
+                reveal: fb => {
+                    bindLightboxDoubleTapLike(fb, photos, likesController, canLike);
+                    syncFancyboxLikeButton(fb, photos, likesController);
+                },
                 "Carousel.change": fb => syncFancyboxLikeButton(fb, photos, likesController)
             }
         });

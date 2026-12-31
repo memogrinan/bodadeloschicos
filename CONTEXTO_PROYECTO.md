@@ -17,7 +17,7 @@ Este documento contiene la arquitectura completa, estado actual, historial de de
 - **Base de Datos Firebase Realtime Database:**
   `https://boda-los-chicos-default-rtdb.firebaseio.com/`
   *Maneja puntajes de los minijuegos, ChiCoins, tiempos de juego y el Leaderboard en tiempo real.*
-- **Versión de Cache-Buster Actual:** `js/index.js?v=40.0`, `js/chicosgram-core.js?v=1.0`, `js/hostess.js?v=1.0`, `js/juegos.js?v=64.0`, `js/admin.js?v=34.0`, `sw.js` (`boda-cache-v2`), favicons e imágenes clave en `v=29.0`, miniaturas de tienda en `v=25.0`.
+- **Versión de Cache-Buster Actual:** `js/index.js?v=40.0`, `js/chicosgram-core.js?v=2.0`, `js/hostess.js?v=1.0`, `js/juegos.js?v=64.0`, `js/admin.js?v=34.0`, `sw.js` (`boda-cache-v2`), favicons e imágenes clave en `v=29.0`, miniaturas de tienda en `v=25.0`.
 
 ---
 
@@ -360,7 +360,7 @@ Al ingresar con enlace personalizado, Google Sheets tarda 1.5 - 2 segundos en re
      - Compresión secuencial con fallback automático de Web Worker → hilo principal → canvas nativo (`createImageBitmap` / `HTMLImageElement` + `revokeObjectURL`).
      - Reintentos automáticos (hasta 3 intentos con backoff y timeout de 45 s por intento) ante señal débil y recuperación parcial conservando únicamente las fotos fallidas para reintentar.
      - Botón de guardar/compartir usando Web Share API (`navigator.share({ files })`) en móvil (guardar directo al Carrete en iPhone) con fallback de descarga en desktop.
-   - **Fancybox v5 compartido:** conserva `Images: { zoom: false }`, `Panzoom: { touch: false }`, `showClass/hideClass` suaves, cierre con botón Atrás (`popstate`), swipe horizontal y controles de Like + Guardar/Compartir.
+   - **Fancybox v5 compartido (`js/chicosgram-core.js?v=2.0`):** conserva `Images: { zoom: false, Panzoom: { maxScale: 1, click: false, dblClick: false, touch: false } }`, `contentClick: false`, `contentDblClick: false`, `showClass/hideClass` suaves, cierre con botón Atrás (`popstate`), swipe horizontal y controles de Like + Guardar/Compartir. **Doble tap tipo Instagram** (sin zoom, `touch-action: manipulation`) tanto en el Feed como dentro del Lightbox, mostrando un corazón animado (`#ff4d6d` con borde blanco) e idempotente (`toggleLike(photo, true)`).
 2. **Página Pública Independiente (`chicosgram.html` → `/chicosgram`):**
    - 100% mobile-first (`viewport-fit=cover`, `100dvh`, `env(safe-area-inset-*)`, inputs/selects con `font-size: 16px` para evitar auto-zoom en iOS).
    - Bilingüe **ES | EN** en el header (un solo QR), toggle **Grid 3×3 ↔ Feed vertical**, filtros (**Todas**, **Populares ❤️**, **Mis fotos**, selector **Por Paparazzi** con conteo), aviso suave flotante de fotos nuevas (polling cada 45 s con pestaña visible), carga progresiva de 24 fotos por lote (`loading="lazy"`, `decoding="async"`, `IntersectionObserver` + botón respaldo) y bottom sheet nativo `<dialog>` con previews y recuperación parcial.

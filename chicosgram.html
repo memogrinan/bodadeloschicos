@@ -33,7 +33,7 @@
     <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.umd.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
-    <script src="js/chicosgram-core.js?v=1.0" defer></script>
+    <script src="js/chicosgram-core.js?v=2.0" defer></script>
 
     <style>
         :root {
@@ -580,8 +580,10 @@
             background: #efede6;
             overflow: hidden;
             cursor: pointer;
+            touch-action: manipulation;
             user-select: none;
             -webkit-user-select: none;
+            -webkit-touch-callout: none;
         }
 
         .cg-post-media img {
@@ -590,6 +592,8 @@
             object-fit: cover;
             display: block;
             opacity: 0;
+            touch-action: manipulation;
+            -webkit-touch-callout: none;
             transition: opacity 0.35s ease;
         }
 
@@ -601,23 +605,25 @@
             position: absolute;
             top: 50%;
             left: 50%;
-            width: 92px;
-            height: 92px;
-            transform: translate(-50%, -50%) scale(0.4);
+            width: 100px;
+            height: 100px;
+            transform: translate(-50%, -50%) scale(0.3);
             opacity: 0;
             pointer-events: none;
-            filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.32));
+            z-index: 10;
+            filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.34));
         }
 
         .cg-heart-burst.pop {
-            animation: cgHeartPop 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: cgHeartPop 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
         @keyframes cgHeartPop {
-            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.35); }
-            25% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
-            55% { opacity: 1; transform: translate(-50%, -50%) scale(0.95); }
-            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); }
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(-6deg); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1.18) rotate(3deg); }
+            40% { opacity: 1; transform: translate(-50%, -50%) scale(0.94) rotate(-1deg); }
+            65% { opacity: 0.98; transform: translate(-50%, -50%) scale(1.04) rotate(0deg); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.26) rotate(0deg); }
         }
 
         .cg-post-actions {
@@ -1749,15 +1755,18 @@
 
                 const burst = document.createElement("div");
                 burst.className = "cg-heart-burst";
-                burst.innerHTML = `<svg viewBox="0 0 24 24" fill="#ffffff" stroke="none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
+                burst.innerHTML = `<svg viewBox="0 0 24 24" fill="#ff4d6d" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
                 media.appendChild(burst);
 
-                // Doble tap = ❤️ (con forceState true) / Tap simple = Lightbox
+                // Doble tap = ❤️ (sin zoom, igual que Instagram) / Tap simple = Lightbox
                 let lastTap = 0;
                 let singleTapTimer = null;
+                media.addEventListener("dblclick", (e) => {
+                    if (e.cancelable) e.preventDefault();
+                });
                 media.addEventListener("click", () => {
                     const now = Date.now();
-                    if (now - lastTap < 280 && likesCtrl.isEnabled()) {
+                    if (now - lastTap < 320 && likesCtrl.isEnabled()) {
                         clearTimeout(singleTapTimer);
                         burst.classList.remove("pop");
                         void burst.offsetWidth;
@@ -1772,7 +1781,7 @@
                                 likesController: likesCtrl,
                                 onToast: showToast
                             });
-                        }, likesCtrl.isEnabled() ? 240 : 0);
+                        }, likesCtrl.isEnabled() ? 260 : 0);
                     }
                 });
                 card.appendChild(media);
