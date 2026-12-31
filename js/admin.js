@@ -548,6 +548,7 @@ function getPlayerRedeemedGroups(player) {
     }
     Object.values(player.redemptionLogs).forEach(entry => {
         if (!entry || typeof entry !== "object") return;
+        if (entry.reverted || entry.type === "reversal" || (parseInt(entry.cost) || 0) <= 0) return;
         const g = getItemProductGroup(entry);
         if (g) groups.add(g);
     });
@@ -1198,6 +1199,8 @@ function computePlayerLedger(p) {
             welcomeTopUp: WELCOME_FLOOR_COINS,
             grossCoins: WELCOME_FLOOR_COINS,
             redemptionLogsList: [],
+            activeRedemptionsList: [],
+            activeRedemptionsCount: 0,
             spentCoins: 0,
             netCoins: WELCOME_FLOOR_COINS
         };
@@ -1227,18 +1230,21 @@ function computePlayerLedger(p) {
         .map(k => ({ ...activityLogsObj[k], key: k }))
         .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
-    let activityCoins = activityLogsList.reduce((acc, item) => acc + (parseInt(item.amount) || 0), 0);
-    const hasPlayedPlinko = activityLogsList.some(item => item && item.type === "plinko");
-    const hasPlayedYahtzee = activityLogsList.some(item => item && item.type === "yahtzee");
+    let activityCoins = Math.max(0, activityLogsList.reduce((acc, item) => acc + (parseInt(item.amount) || 0), 0));
+    const hasPlayedPlinko = activityLogsList.some(item => item && item.type === "plinko" && !item.reverted);
+    const hasPlayedYahtzee = activityLogsList.some(item => item && item.type === "yahtzee" && !item.reverted);
 
     const redemptionLogsObj = p.redemptionLogs || {};
     const redemptionLogsList = Object.keys(redemptionLogsObj)
         .map(k => ({ ...redemptionLogsObj[k], key: k }))
         .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
-    let spentCoins = redemptionLogsList.reduce((acc, item) => acc + (parseInt(item.cost) || 0), 0);
+    const activeRedemptionsList = redemptionLogsList.filter(item => item && !item.reverted && item.type !== "reversal" && (parseInt(item.cost) || 0) > 0);
+    const activeRedemptionsCount = activeRedemptionsList.length;
+    let spentCoins = Math.max(0, redemptionLogsList.reduce((acc, item) => acc + (parseInt(item.cost) || 0), 0));
 
-    if (activityLogsList.length === 0 && redemptionLogsList.length === 0) {
+    // Fallback legado únicamente para perfiles antiguos que nunca tuvieron activityCoins/spentCoins estructurados
+    if (activityLogsList.length === 0 && redemptionLogsList.length === 0 && p.activityCoins === undefined && p.spentCoins === undefined) {
         const legacyBonus = parseInt(p.adminBonus !== undefined ? p.adminBonus : (p.bonusCoins || 0)) || 0;
         if (legacyBonus > 0) {
             activityCoins = legacyBonus;
@@ -1266,6 +1272,8 @@ function computePlayerLedger(p) {
         welcomeTopUp,
         grossCoins,
         redemptionLogsList,
+        activeRedemptionsList,
+        activeRedemptionsCount,
         spentCoins,
         netCoins
     };
@@ -1872,7 +1880,7 @@ function selectPlayer(key, skipTableReRender) {
 
     const redeemLimitEl = document.getElementById("redeemLimitBadge");
     if (redeemLimitEl) {
-        const redeemedCount = ledger.redemptionLogsList.length;
+        const redeemedCount = ledger.activeRedemptionsCount;
         redeemLimitEl.innerText = `${redeemedCount}/${MAX_REDEMPTIONS_PER_GUEST} premios`;
         if (redeemedCount >= MAX_REDEMPTIONS_PER_GUEST) {
             redeemLimitEl.className = "text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-300/70 px-2 py-0.5 rounded-full whitespace-nowrap";
@@ -1883,7 +1891,7 @@ function selectPlayer(key, skipTableReRender) {
 
     const tabCanjeBadge = document.getElementById("tabCanjeBadge");
     if (tabCanjeBadge) {
-        tabCanjeBadge.innerText = `${ledger.redemptionLogsList.length}/${MAX_REDEMPTIONS_PER_GUEST}`;
+        tabCanjeBadge.innerText = `${ledger.activeRedemptionsCount}/${MAX_REDEMPTIONS_PER_GUEST}`;
     }
     const tabHistBadge = document.getElementById("tabHistorialBadge");
     if (tabHistBadge) {
@@ -2206,7 +2214,7 @@ function renderRedeemableItems() {
     const playerLedger = p ? computePlayerLedger(p) : null;
     const playerNetCoins = playerLedger ? playerLedger.netCoins : 0;
     const redeemedGroups = p ? getPlayerRedeemedGroups(p) : new Set();
-    const redeemedCount = playerLedger ? playerLedger.redemptionLogsList.length : 0;
+    const redeemedCount = playerLedger ? playerLedger.activeRedemptionsCount : 0;
     const reachedMaxLimit = Boolean(p && redeemedCount >= MAX_REDEMPTIONS_PER_GUEST);
     const searchVal = normalizeSearchText(document.getElementById("redeemSearchInput")?.value || "");
 
@@ -2315,25 +2323,40 @@ function renderPlayerAuditLogs(p, ledger) {
     `;
     if (arcadeListEl) arcadeListEl.innerHTML = arcadeHtml;
 
-    // 2. LOG DE ACTIVIDADES FÍSICAS
+    // 2. LOG DE ACTIVIDADES FÍSICAS (CON TRAZABILIDAD DE REVERSIONES +X / -X)
     if (activitiesListEl) {
         if (ledger.activityLogsList.length === 0) {
             activitiesListEl.innerHTML = `<p class="text-gray-400 italic py-1 text-[11px]">Sin registros en actividades.</p>`;
         } else {
             activitiesListEl.innerHTML = ledger.activityLogsList.map(entry => {
-                const icon = entry.type === "award" ? "🏆" : (entry.type === "plinko" ? "🎯" : (entry.type === "yahtzee" ? "🎲" : "✨"));
+                const amt = parseInt(entry.amount) || 0;
+                const isReversal = entry.type === "reversal" || amt < 0;
+                const isReverted = Boolean(entry.reverted);
                 const timeStr = formatTimeShort(entry.timestamp);
+                if (isReversal) {
+                    return `
+                        <div class="flex justify-between items-center py-1.5 gap-2">
+                            <div class="min-w-0 flex-1 break-words">
+                                <span class="font-semibold text-rose-700/90">↩️ ${escapeHtml(entry.label || 'Reversión')}</span>
+                                ${timeStr ? `<span class="text-[10px] text-gray-400 ml-1">${timeStr}</span>` : ''}
+                            </div>
+                            <span class="font-monogram font-bold text-sm text-rose-700 shrink-0">-${Math.abs(amt).toLocaleString()}</span>
+                        </div>
+                    `;
+                }
+                const icon = entry.type === "award" ? "🏆" : (entry.type === "plinko" ? "🎯" : (entry.type === "yahtzee" ? "🎲" : "✨"));
                 return `
-                    <div class="flex justify-between items-center py-1.5 gap-2">
-                        <div class="min-w-0 flex-1 truncate">
-                            <span class="font-semibold text-gray-800">${icon} ${entry.label || 'Actividad'}</span>
+                    <div class="flex justify-between items-center py-1.5 gap-2 ${isReverted ? 'opacity-65' : ''}">
+                        <div class="min-w-0 flex-1 break-words">
+                            <span class="font-semibold ${isReverted ? 'line-through text-gray-400' : 'text-gray-800'}">${icon} ${escapeHtml(entry.label || 'Actividad')}</span>
                             ${timeStr ? `<span class="text-[10px] text-gray-400 ml-1">${timeStr}</span>` : ''}
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="font-monogram font-bold text-sm text-[#52582f]">+${(parseInt(entry.amount) || 0).toLocaleString()}</span>
-                            <button onclick="revertActivityLog('${entry.key}')" class="text-[10px] bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 border border-gray-200 px-2 py-0.5 rounded-lg transition font-semibold">
-                                ↩️ Revertir
-                            </button>
+                            <span class="font-monogram font-bold text-sm ${isReverted ? 'text-gray-400 line-through' : 'text-[#52582f]'}">+${amt.toLocaleString()}</span>
+                            ${isReverted
+                                ? `<span class="text-[9px] font-bold bg-gray-100 text-gray-500 border border-gray-200 px-2 py-0.5 rounded-lg whitespace-nowrap">Revertido</span>`
+                                : `<button onclick="revertActivityLog('${entry.key}')" class="text-[10px] bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 border border-gray-200 px-2 py-0.5 rounded-lg transition font-semibold cursor-pointer whitespace-nowrap">↩️ Revertir</button>`
+                            }
                         </div>
                     </div>
                 `;
@@ -2341,24 +2364,39 @@ function renderPlayerAuditLogs(p, ledger) {
         }
     }
 
-    // 3. LOG DE CANJES EN TIENDA
+    // 3. LOG DE CANJES EN TIENDA (CON TRAZABILIDAD DE DEVOLUCIONES -X / +X)
     if (redemptionsListEl) {
         if (ledger.redemptionLogsList.length === 0) {
             redemptionsListEl.innerHTML = `<p class="text-gray-400 italic py-1 text-[11px]">Sin artículos canjeados aún.</p>`;
         } else {
             redemptionsListEl.innerHTML = ledger.redemptionLogsList.map(entry => {
+                const cost = parseInt(entry.cost) || 0;
+                const isReversal = entry.type === "reversal" || cost < 0;
+                const isReverted = Boolean(entry.reverted);
                 const timeStr = formatTimeShort(entry.timestamp);
+                if (isReversal) {
+                    return `
+                        <div class="flex justify-between items-center py-1.5 gap-2">
+                            <div class="min-w-0 flex-1 break-words">
+                                <span class="font-semibold text-emerald-700">↩️ ${escapeHtml(entry.itemName || 'Devolución')}</span>
+                                ${timeStr ? `<span class="text-[10px] text-gray-400 ml-1">${timeStr}</span>` : ''}
+                            </div>
+                            <span class="font-monogram font-bold text-sm text-emerald-700 shrink-0">+${Math.abs(cost).toLocaleString()}</span>
+                        </div>
+                    `;
+                }
                 return `
-                    <div class="flex justify-between items-center py-1.5 gap-2">
-                        <div class="min-w-0 flex-1 truncate">
-                            <span class="font-semibold text-gray-800">${entry.emoji || '🛍️'} ${entry.itemName}</span>
+                    <div class="flex justify-between items-center py-1.5 gap-2 ${isReverted ? 'opacity-65' : ''}">
+                        <div class="min-w-0 flex-1 break-words">
+                            <span class="font-semibold ${isReverted ? 'line-through text-gray-400' : 'text-gray-800'}">${entry.emoji || '🛍️'} ${escapeHtml(entry.itemName || 'Artículo')}</span>
                             ${timeStr ? `<span class="text-[10px] text-gray-400 ml-1">${timeStr}</span>` : ''}
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="font-monogram font-bold text-sm text-rose-700">-${(parseInt(entry.cost) || 0).toLocaleString()}</span>
-                            <button onclick="revertRedemptionLog('${entry.key}')" class="text-[10px] bg-gray-100 hover:bg-amber-50 text-gray-600 hover:text-amber-800 border border-gray-200 px-2 py-0.5 rounded-lg transition font-semibold">
-                                ↩️ Devolver
-                            </button>
+                            <span class="font-monogram font-bold text-sm ${isReverted ? 'text-gray-400 line-through' : 'text-rose-700'}">-${cost.toLocaleString()}</span>
+                            ${isReverted
+                                ? `<span class="text-[9px] font-bold bg-gray-100 text-gray-500 border border-gray-200 px-2 py-0.5 rounded-lg whitespace-nowrap">Devuelto</span>`
+                                : `<button onclick="revertRedemptionLog('${entry.key}')" class="text-[10px] bg-gray-100 hover:bg-amber-50 text-gray-600 hover:text-amber-800 border border-gray-200 px-2 py-0.5 rounded-lg transition font-semibold cursor-pointer whitespace-nowrap">↩️ Devolver</button>`
+                            }
                         </div>
                     </div>
                 `;
@@ -2375,6 +2413,11 @@ function commitPlayerUpdate(playerKey, mutatorFn) {
     if (!p) return Promise.resolve();
 
     mutatorFn(p);
+    // Limpiar contadores legados antes de recalcular desde los logs para evitar que resuciten al revertir
+    p.activityCoins = 0;
+    p.spentCoins = 0;
+    p.adminBonus = 0;
+    p.bonusCoins = 0;
     const ledger = computePlayerLedger(p);
     p.arcadeCoins = ledger.arcadeCoins;
     p.activityCoins = ledger.activityCoins;
@@ -2507,10 +2550,10 @@ async function redeemInventoryItem(itemId) {
         });
         return;
     }
-    if (ledger.redemptionLogsList.length >= MAX_REDEMPTIONS_PER_GUEST) {
+    if (ledger.activeRedemptionsCount >= MAX_REDEMPTIONS_PER_GUEST) {
         await showStandAlert({
             title: `Límite de ${MAX_REDEMPTIONS_PER_GUEST} premios alcanzado`,
-            message: `${getPlayerDisplayTag(p, targetPlayerKey)} ya canjeó ${ledger.redemptionLogsList.length} artículos.\n\nSi desea cambiar alguno, primero presiona "↩️ Devolver" en su historial.`,
+            message: `${getPlayerDisplayTag(p, targetPlayerKey)} ya canjeó ${ledger.activeRedemptionsCount} artículos.\n\nSi desea cambiar alguno, primero presiona "↩️ Devolver" en su historial.`,
             icon: "🔒",
             tone: "amber"
         });
@@ -2618,22 +2661,37 @@ async function revertActivityLog(logKey) {
     if (!selectedPlayerKey) return;
     const p = allPlayers[selectedPlayerKey];
     const entry = p?.activityLogs?.[logKey];
-    if (!entry) return;
+    if (!entry || entry.reverted || entry.type === "reversal" || (parseInt(entry.amount) || 0) <= 0) return;
 
+    const amt = parseInt(entry.amount) || 0;
     const ok = await showStandConfirm({
         title: "¿Revertir esta actividad?",
-        detail: `${entry.label} · +${(parseInt(entry.amount) || 0).toLocaleString()} 🪙`,
-        message: "Se descontarán esas monedas del saldo del invitado.",
+        detail: `${entry.label} · +${amt.toLocaleString()} 🪙`,
+        message: "Se registrará un movimiento de reversión (-" + amt.toLocaleString() + " 🪙) en el historial y se descontará del saldo.",
         icon: "↩️",
         tone: "amber",
         confirmText: "Sí, revertir",
         cancelText: "Cancelar"
     });
     if (ok) {
+        const now = Date.now();
+        const revKey = `rev_${logKey}`;
         commitPlayerUpdate(selectedPlayerKey, (playerObj) => {
-            if (playerObj.activityLogs) {
-                delete playerObj.activityLogs[logKey];
-            }
+            if (!playerObj.activityLogs || !playerObj.activityLogs[logKey]) return;
+            playerObj.activityLogs[logKey] = Object.assign({}, playerObj.activityLogs[logKey], {
+                reverted: true,
+                revertedAt: now
+            });
+            playerObj.activityLogs[revKey] = {
+                id: revKey,
+                type: "reversal",
+                reversesKey: logKey,
+                reversesType: entry.type || "bonus",
+                label: `Reversión: ${entry.label || "Actividad"}`,
+                labelEn: `Reversal: ${entry.labelEn || entry.label || "Activity"}`,
+                amount: -amt,
+                timestamp: now
+            };
         });
     }
 }
@@ -2642,12 +2700,13 @@ async function revertRedemptionLog(logKey) {
     if (!selectedPlayerKey) return;
     const p = allPlayers[selectedPlayerKey];
     const entry = p?.redemptionLogs?.[logKey];
-    if (!entry) return;
+    if (!entry || entry.reverted || entry.type === "reversal" || (parseInt(entry.cost) || 0) <= 0) return;
 
+    const cost = parseInt(entry.cost) || 0;
     const ok = await showStandConfirm({
         title: "¿Devolver este artículo?",
-        detail: `${entry.emoji || "🛍️"} ${entry.itemName} · +${(parseInt(entry.cost) || 0).toLocaleString()} 🪙`,
-        message: `Regresa +1 unidad al inventario y se reembolsa a ${getPlayerDisplayTag(p, selectedPlayerKey)}.`,
+        detail: `${entry.emoji || "🛍️"} ${entry.itemName} · +${cost.toLocaleString()} 🪙`,
+        message: `Regresa +1 unidad al inventario, se registra la devolución (+${cost.toLocaleString()} 🪙) en el historial y se reembolsa a ${getPlayerDisplayTag(p, selectedPlayerKey)}.`,
         icon: "↩️",
         tone: "amber",
         confirmText: "Sí, devolver",
@@ -2657,10 +2716,25 @@ async function revertRedemptionLog(logKey) {
         if (entry.itemId && allInventory[entry.itemId]) {
             adjustInventoryItemStock(entry.itemId, 1);
         }
+        const now = Date.now();
+        const revKey = `rev_${logKey}`;
         commitPlayerUpdate(selectedPlayerKey, (playerObj) => {
-            if (playerObj.redemptionLogs) {
-                delete playerObj.redemptionLogs[logKey];
-            }
+            if (!playerObj.redemptionLogs || !playerObj.redemptionLogs[logKey]) return;
+            playerObj.redemptionLogs[logKey] = Object.assign({}, playerObj.redemptionLogs[logKey], {
+                reverted: true,
+                revertedAt: now
+            });
+            playerObj.redemptionLogs[revKey] = {
+                id: revKey,
+                type: "reversal",
+                reversesKey: logKey,
+                itemId: entry.itemId || "",
+                productGroup: entry.productGroup || "",
+                itemName: `Devolución: ${entry.itemName || "Artículo"}`,
+                emoji: "↩️",
+                cost: -cost,
+                timestamp: now
+            };
         });
     }
 }
@@ -3471,6 +3545,9 @@ async function revertRankingAwards() {
             const p = allPlayers[key];
             if (!p || !p.activityLogs || !p.activityLogs[AWARD_LOG_KEY]) continue;
             delete p.activityLogs[AWARD_LOG_KEY];
+            p.activityCoins = 0;
+            p.adminBonus = 0;
+            p.bonusCoins = 0;
             const ledger = computePlayerLedger(p);
             p.arcadeCoins = ledger.arcadeCoins;
             p.activityCoins = ledger.activityCoins;

@@ -905,26 +905,28 @@ document.addEventListener("DOMContentLoaded", () => {
         function getRemoteActivityCoins() {
             if (!activePlayerRemoteData) return 0;
             if (activePlayerRemoteData.activityLogs && typeof activePlayerRemoteData.activityLogs === "object") {
-                return Object.values(activePlayerRemoteData.activityLogs).reduce((acc, item) => {
+                const sum = Object.values(activePlayerRemoteData.activityLogs).reduce((acc, item) => {
                     return acc + (item && typeof item.amount === "number" ? item.amount : (parseInt(item?.amount) || 0));
                 }, 0);
+                return Math.max(0, sum);
             }
             if (typeof activePlayerRemoteData.activityCoins === "number") {
-                return activePlayerRemoteData.activityCoins;
+                return Math.max(0, activePlayerRemoteData.activityCoins);
             }
             const legacyBonus = parseInt(activePlayerRemoteData.adminBonus ?? activePlayerRemoteData.bonusCoins ?? 0);
-            return isNaN(legacyBonus) ? 0 : legacyBonus;
+            return isNaN(legacyBonus) ? 0 : Math.max(0, legacyBonus);
         }
 
         function getRemoteSpentCoins() {
             if (!activePlayerRemoteData) return 0;
             if (activePlayerRemoteData.redemptionLogs && typeof activePlayerRemoteData.redemptionLogs === "object") {
-                return Object.values(activePlayerRemoteData.redemptionLogs).reduce((acc, item) => {
+                const sum = Object.values(activePlayerRemoteData.redemptionLogs).reduce((acc, item) => {
                     return acc + (item && typeof item.cost === "number" ? item.cost : (parseInt(item?.cost) || 0));
                 }, 0);
+                return Math.max(0, sum);
             }
             if (typeof activePlayerRemoteData.spentCoins === "number") {
-                return activePlayerRemoteData.spentCoins;
+                return Math.max(0, activePlayerRemoteData.spentCoins);
             }
             return 0;
         }
@@ -1119,17 +1121,29 @@ document.addEventListener("DOMContentLoaded", () => {
             let actRowsHtml = "";
             if (actList.length > 0) {
                 actList.forEach(entry => {
-                    const icon = entry.type === "award" ? "🏆" : (entry.type === "plinko" ? "🎯" : (entry.type === "yahtzee" ? "🎲" : "⭐"));
                     const amt = parseInt(entry.amount) || 0;
+                    const isReversal = entry.type === "reversal" || amt < 0;
+                    const isReverted = Boolean(entry.reverted);
                     const entryLabel = isEnLang
                         ? (entry.labelEn || entry.label || "Activity")
                         : (entry.label || entry.labelEn || "Actividad");
-                    actRowsHtml += `
-                        <div class="flex justify-between items-center py-1.5">
-                            <span class="font-semibold text-gray-700 truncate pr-2">${entryLabel.startsWith("🏆") ? entryLabel : `${icon} ${entryLabel}`}</span>
-                            <span class="font-monogram font-bold text-sm text-[#52582f] shrink-0">+${amt.toLocaleString()}</span>
-                        </div>
-                    `;
+                    if (isReversal) {
+                        actRowsHtml += `
+                            <div class="flex justify-between items-center py-1.5">
+                                <span class="font-semibold text-rose-700/90 break-words pr-2">↩️ ${entryLabel}</span>
+                                <span class="font-monogram font-bold text-sm text-rose-700 shrink-0">-${Math.abs(amt).toLocaleString()}</span>
+                            </div>
+                        `;
+                    } else {
+                        const icon = entry.type === "award" ? "🏆" : (entry.type === "plinko" ? "🎯" : (entry.type === "yahtzee" ? "🎲" : "⭐"));
+                        const revNote = isReverted ? ` (${isEnLang ? "Reverted" : "Revertido"})` : "";
+                        actRowsHtml += `
+                            <div class="flex justify-between items-center py-1.5 ${isReverted ? 'opacity-65' : ''}">
+                                <span class="font-semibold ${isReverted ? 'line-through text-gray-400' : 'text-gray-700'} break-words pr-2">${entryLabel.startsWith("🏆") ? entryLabel : `${icon} ${entryLabel}`}${revNote}</span>
+                                <span class="font-monogram font-bold text-sm ${isReverted ? 'line-through text-gray-400' : 'text-[#52582f]'} shrink-0">+${amt.toLocaleString()}</span>
+                            </div>
+                        `;
+                    }
                 });
             } else if (activityCoins > 0) {
                 actRowsHtml += `
@@ -1163,15 +1177,27 @@ document.addEventListener("DOMContentLoaded", () => {
             let redRowsHtml = "";
             if (redList.length > 0) {
                 redList.forEach(entry => {
-                    const emoji = entry.emoji || "🎁";
-                    const name = entry.itemName || (isEnLang ? "Reward" : "Canje");
                     const cost = parseInt(entry.cost) || 0;
-                    redRowsHtml += `
-                        <div class="flex justify-between items-center py-1.5">
-                            <span class="font-semibold text-gray-700 truncate pr-2">${emoji} ${name}</span>
-                            <span class="font-monogram font-bold text-sm text-rose-700 shrink-0">-${cost.toLocaleString()}</span>
-                        </div>
-                    `;
+                    const isReversal = entry.type === "reversal" || cost < 0;
+                    const isReverted = Boolean(entry.reverted);
+                    const name = entry.itemName || (isEnLang ? "Reward" : "Canje");
+                    if (isReversal) {
+                        redRowsHtml += `
+                            <div class="flex justify-between items-center py-1.5">
+                                <span class="font-semibold text-emerald-700 break-words pr-2">↩️ ${name}</span>
+                                <span class="font-monogram font-bold text-sm text-emerald-700 shrink-0">+${Math.abs(cost).toLocaleString()}</span>
+                            </div>
+                        `;
+                    } else {
+                        const emoji = entry.emoji || "🎁";
+                        const revNote = isReverted ? ` (${isEnLang ? "Returned" : "Devuelto"})` : "";
+                        redRowsHtml += `
+                            <div class="flex justify-between items-center py-1.5 ${isReverted ? 'opacity-65' : ''}">
+                                <span class="font-semibold ${isReverted ? 'line-through text-gray-400' : 'text-gray-700'} break-words pr-2">${emoji} ${name}${revNote}</span>
+                                <span class="font-monogram font-bold text-sm ${isReverted ? 'line-through text-gray-400' : 'text-rose-700'} shrink-0">-${cost.toLocaleString()}</span>
+                            </div>
+                        `;
+                    }
                 });
             } else if (spentCoins > 0) {
                 redRowsHtml += `
