@@ -212,12 +212,12 @@
                     <!-- CABECERA DEL JUGADOR + BALANCE TOTAL HORIZONTAL -->
                     <div class="bg-[#52582f]/10 border border-[#52582f]/25 px-3.5 py-2.5 rounded-2xl flex justify-between items-center gap-2">
                         <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-olivo-base">Invitado Activo</span>
-                                <span id="noGamerTagBadge" class="hidden text-[9px] font-bold bg-gray-100 text-gray-600 border border-gray-200 px-1.5 py-0.5 rounded-full">Sin GamerTag</span>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-olivo-base whitespace-nowrap">Invitado Activo</span>
+                                <span id="noGamerTagBadge" class="hidden text-[9px] font-bold bg-gray-100 text-gray-600 border border-gray-200 px-1.5 py-0.5 rounded-full whitespace-nowrap">Sin GamerTag</span>
                             </div>
-                            <h3 id="selectedTag" class="text-base sm:text-lg font-extrabold text-gray-900 truncate leading-tight">--</h3>
-                            <p id="selectedRealName" class="text-[11px] text-gray-500 font-medium truncate"></p>
+                            <h3 id="selectedTag" class="text-base sm:text-lg font-extrabold text-gray-900 leading-tight break-words">--</h3>
+                            <p id="selectedRealName" class="text-[11px] text-gray-500 font-medium leading-snug break-words"></p>
                         </div>
                         <div class="text-right shrink-0">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-olivo-base block">Balance Total</span>
@@ -276,11 +276,11 @@
                         <!-- Abono libre en 1 sola línea horizontal en celular -->
                         <div class="flex items-center gap-1.5 pt-2 border-t border-gray-200/60">
                             <select id="customActivityType" class="bg-white border border-gray-200 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-gray-700 outline-none focus:border-[#52582f] shrink-0">
+                                <option value="bonus" selected>✨ Cortesía / Extra</option>
                                 <option value="plinko">🎯 Plinko</option>
                                 <option value="yahtzee">🎲 Yahtzee</option>
-                                <option value="bonus">✨ Premio</option>
                             </select>
-                            <input type="text" id="customActivityNote" placeholder="Nota (opcional)" class="min-w-0 flex-1 bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 text-[11px] text-gray-800 outline-none focus:border-[#52582f]">
+                            <input type="text" id="customActivityNote" placeholder="Motivo (ej. Abuelos, VIP)" class="min-w-0 flex-1 bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 text-[11px] text-gray-800 outline-none focus:border-[#52582f]">
                             <input type="number" id="customAmountInput" placeholder="+Pts" class="w-16 sm:w-20 bg-white border border-gray-200 rounded-xl px-2 py-1.5 text-xs text-gray-800 outline-none font-mono text-center focus:border-[#52582f] shrink-0">
                             <button onclick="applyCustomActivity()" class="bg-[#52582f] hover:bg-opacity-90 text-white font-bold px-3 py-1.5 rounded-xl text-[11px] transition shrink-0 shadow-2xs">
                                 + Sumar
@@ -342,9 +342,10 @@
                     </div>
 
                     <!-- ACCIONES DEL JUGADOR ACTUAL -->
-                    <div class="pt-2 border-t border-gray-100 flex justify-between items-center gap-2">
+                    <div class="pt-2 border-t border-gray-100 flex flex-wrap justify-between items-center gap-2">
                         <span class="text-[10px] font-bold text-gray-400 uppercase">Ajuste de invitado</span>
-                        <div class="flex gap-1.5">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button id="deactivateStandGuestBtn" type="button" onclick="deactivateUnusedStandGuest()" class="hidden bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold px-2.5 py-1 rounded-lg text-[10px] transition">↩️ Desactivar</button>
                             <button onclick="resetPlayerStats()" class="bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-600 border border-gray-200 font-bold px-2.5 py-1 rounded-lg text-[10px] transition">🔒 Reiniciar a Ceros</button>
                             <button onclick="deletePlayerRecord()" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold px-2.5 py-1 rounded-lg text-[10px] transition">🔒 Borrar Invitado</button>
                         </div>
@@ -542,6 +543,7 @@
                         </div>
                     </div>
                     <p class="text-[11px] text-gray-500">💡 El sistema bloquea automáticamente un segundo turno del mismo juego (verás <em>✓ Plinko usado</em> / <em>✓ Yahtzee usado</em>).</p>
+                    <p class="text-[11px] text-gray-600 bg-amber-50/70 border border-amber-200/70 rounded-xl px-2.5 py-1.5"><strong>✨ Cortesía / Extra (a discreción):</strong> para abuelos o excepciones autorizadas por los novios, usa la barra <strong>✨ Cortesía / Extra</strong> debajo de los botones (escribe el motivo, la cantidad y pulsa <strong>+ Sumar</strong>). <em>Tip:</em> como el piso de 1,000 no se suma doble, si el invitado no jugó nada y quiere una Chalina de 1,400, suma <strong>1,400</strong> para dejarlo en 1,400.</p>
                 </div>
 
                 <!-- 3. REGLAS Y CANDADOS AUTOMÁTICOS -->
@@ -559,7 +561,7 @@
                 <!-- 4. ERRORES O CAMBIOS -->
                 <div class="bg-white border border-gray-200/90 rounded-2xl p-3 space-y-1">
                     <h3 class="font-extrabold text-olivo-base text-xs">4️⃣ ¿Te equivocaste o quieren cambiar talla?</h3>
-                    <p class="leading-relaxed">Baja a <strong>📜 3. Movimientos del Invitado</strong> y usa <strong>↩️ Revertir</strong> (en Actividades) o <strong>↩️ Devolver</strong> (en Canjes). El stock y las monedas regresan al instante. <strong>Nunca uses "Borrar Invitado"</strong> ni "Reiniciar a Ceros".</p>
+                    <p class="leading-relaxed">Baja a <strong>📜 3. Movimientos del Invitado</strong> y usa <strong>↩️ Revertir</strong> (en Actividades) o <strong>↩️ Devolver</strong> (en Canjes). El stock y las monedas regresan al instante. Si activaste a alguien de la Trix por error y tiene <strong>0 movimientos</strong>, usa el botón <strong>↩️ Desactivar</strong> (no pide clave). <strong>Nunca uses "🔒 Borrar Invitado"</strong> ni "Reiniciar a Ceros".</p>
                 </div>
 
                 <!-- 5. ÚLTIMA HORA -->
@@ -577,6 +579,6 @@
     </div>
 
     <!-- FIREBASE INTERFACE & LOGIC -->
-    <script src="js/admin.js?v=30.0" defer></script>
+    <script src="js/admin.js?v=31.0" defer></script>
 </body>
 </html>

@@ -1464,18 +1464,18 @@ function renderPlayersTable() {
 
         html += `
             <tr data-player-key="${encodedKey}" onclick="selectPlayer(decodeURIComponent('${encodedKey}'))" class="cursor-pointer hover:bg-[#fcfaf7] transition ${isSelected ? 'bg-[#52582f]/10' : ''} ${isGhost ? 'bg-red-50/50' : ''}">
-                <td class="py-2 px-1.5 max-w-[140px] sm:max-w-[200px]">
-                    <div class="font-bold text-gray-800 text-xs truncate flex items-center">
-                        <span class="truncate">${escapeHtml(displayTag)}</span>
-                        ${!hasTag ? '<span class="text-[9px] bg-gray-100 text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded font-semibold ml-1 shrink-0">Sin GamerTag</span>' : ''}
-                        ${isGhost ? '<span class="text-[9px] bg-red-100 text-red-700 px-1 py-0.5 rounded font-bold ml-1 shrink-0">⚠️ Sin GID</span>' : ''}
+                <td class="py-2 px-1.5 align-top">
+                    <div class="font-bold text-gray-800 text-xs leading-snug break-words">${escapeHtml(displayTag)}</div>
+                    <div class="mt-0.5 flex flex-wrap items-center gap-1">
+                        ${!hasTag ? '<span class="text-[9px] bg-gray-100 text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded font-semibold whitespace-nowrap">Sin GamerTag</span>' : ''}
+                        ${isGhost ? '<span class="text-[9px] bg-red-100 text-red-700 px-1 py-0.5 rounded font-bold whitespace-nowrap">⚠️ Sin GID</span>' : ''}
+                        ${subLine ? `<span class="text-[10px] text-gray-400 leading-tight break-words">${subLine}</span>` : ''}
                     </div>
-                    ${subLine ? `<div class="text-[10px] text-gray-400 truncate">${subLine}</div>` : ''}
                 </td>
-                <td class="py-2 px-1.5 text-right whitespace-nowrap">
+                <td class="py-2 px-1.5 text-right whitespace-nowrap align-middle">
                     <span class="font-monogram font-extrabold text-[#52582f] text-base">${ledger.netCoins.toLocaleString()} 🪙</span>
                 </td>
-                <td class="py-2 px-1.5 text-right whitespace-nowrap">
+                <td class="py-2 px-1.5 text-right whitespace-nowrap align-middle">
                     <button type="button" onclick="event.stopPropagation(); selectPlayer(decodeURIComponent('${encodedKey}'))" class="${isSelected ? 'bg-[#52582f] text-white' : 'bg-gray-100 hover:bg-[#52582f] hover:text-white text-gray-700'} font-bold px-2.5 py-1 rounded-lg text-[11px] transition">
                         ${isSelected ? '✓ Activo' : 'Elegir'}
                     </button>
@@ -1494,20 +1494,18 @@ function renderPlayersTable() {
             if (g.partyId && g.partyId !== "general") metaParts.push(`Pase: ${g.partyId}`);
             html += `
                 <tr onclick="activateTrixGuestInAdmin(decodeURIComponent('${encodedGid}'))" class="cursor-pointer bg-amber-50/40 hover:bg-amber-50 transition">
-                    <td class="py-2 px-1.5 max-w-[140px] sm:max-w-[200px]">
-                        <div class="font-bold text-gray-800 text-xs truncate flex items-center">
-                            <span class="truncate">${escapeHtml(g.nombre)}</span>
-                            <span class="text-[9px] bg-gray-100 text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded font-semibold ml-1 shrink-0">Sin GamerTag</span>
+                    <td class="py-2 px-1.5 align-top">
+                        <div class="font-bold text-gray-800 text-xs leading-snug break-words">${escapeHtml(g.nombre)}</div>
+                        <div class="mt-0.5 flex flex-wrap items-center gap-1">
+                            <span class="text-[9px] bg-gray-100 text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded font-semibold whitespace-nowrap">Sin GamerTag</span>
+                            <span class="text-[10px] text-amber-800/75 leading-tight break-words">Trix${metaParts.length ? " · " + escapeHtml(metaParts.join(" · ")) : ""}</span>
                         </div>
-                        ${metaParts.length ? `<div class="text-[10px] text-amber-800/70 truncate">De la Trix · ${escapeHtml(metaParts.join(" · "))}</div>` : '<div class="text-[10px] text-amber-800/70 truncate">De la Trix</div>'}
                     </td>
-                    <td class="py-2 px-1.5 text-right whitespace-nowrap">
-                        <span class="font-monogram font-extrabold text-amber-700 text-base">${WELCOME_FLOOR_COINS.toLocaleString()} 🪙</span>
-                    </td>
-                    <td class="py-2 px-1.5 text-right whitespace-nowrap">
+                    <td colspan="2" class="py-2 px-1.5 text-right whitespace-nowrap align-middle">
                         <button type="button" onclick="event.stopPropagation(); activateTrixGuestInAdmin(decodeURIComponent('${encodedGid}'))" class="bg-amber-200/80 hover:bg-[#52582f] hover:text-white text-amber-950 font-bold px-2.5 py-1 rounded-lg text-[11px] transition">
                             + Activar
                         </button>
+                        <div class="font-monogram font-bold text-amber-700 text-xs mt-0.5">${WELCOME_FLOOR_COINS.toLocaleString()} 🪙</div>
                     </td>
                 </tr>
             `;
@@ -1541,6 +1539,9 @@ function selectPlayer(key, skipTableReRender) {
 
     const noTagBadgeEl = document.getElementById("noGamerTagBadge");
     if (noTagBadgeEl) noTagBadgeEl.classList.toggle("hidden", hasCustomGamerTag(p));
+
+    const deactivateBtnEl = document.getElementById("deactivateStandGuestBtn");
+    if (deactivateBtnEl) deactivateBtnEl.classList.toggle("hidden", !canSafelyDeactivateStandGuest(p));
 
     const rName = p.realName && p.realName !== "Invitado No Registrado"
         ? `${p.realName} • Pase: ${p.partyId || 'general'}`
@@ -1692,10 +1693,10 @@ function renderTrixGuestSuggestions() {
             return `
                 <button type="button" onclick="toggleNewPlayerForm(false); selectPlayer(decodeURIComponent('${encodedGid}'), false)" class="w-full px-2.5 py-2 text-left hover:bg-[#52582f]/5 transition flex items-center justify-between gap-2 bg-gray-50/60 cursor-pointer">
                     <div class="min-w-0 flex-1">
-                        <div class="font-bold text-xs text-gray-700 truncate">${escapeHtml(g.nombre)}</div>
-                        <div class="text-[10px] text-gray-400 truncate">${escapeHtml(exLabel)}${subParts.length ? " · " + escapeHtml(subParts.join(" · ")) : ""}</div>
+                        <div class="font-bold text-xs text-gray-700 leading-snug break-words">${escapeHtml(g.nombre)}</div>
+                        <div class="text-[10px] text-gray-400 leading-tight break-words mt-0.5">${escapeHtml(exLabel)}${subParts.length ? " · " + escapeHtml(subParts.join(" · ")) : ""}</div>
                     </div>
-                    <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-lg shrink-0">✓ Ya está → Ir</span>
+                    <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-lg shrink-0 whitespace-nowrap">✓ Ya está → Ir</span>
                 </button>
             `;
         }
@@ -1703,13 +1704,13 @@ function renderTrixGuestSuggestions() {
         return `
             <button type="button" onclick="activateTrixGuestInAdmin(decodeURIComponent('${encodedGid}'))" class="w-full px-2.5 py-2 text-left hover:bg-[#52582f]/10 active:bg-[#52582f]/15 transition flex items-center justify-between gap-2 cursor-pointer">
                 <div class="min-w-0 flex-1">
-                    <div class="font-bold text-xs text-gray-800 truncate flex items-center gap-1">
-                        <span class="truncate">${escapeHtml(g.nombre)}</span>
-                        <span class="text-[9px] bg-gray-100 text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded font-semibold shrink-0">Sin GamerTag</span>
+                    <div class="font-bold text-xs text-gray-800 leading-snug break-words">${escapeHtml(g.nombre)}</div>
+                    <div class="mt-0.5 flex flex-wrap items-center gap-1">
+                        <span class="text-[9px] bg-gray-100 text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded font-semibold whitespace-nowrap">Sin GamerTag</span>
+                        ${subParts.length ? `<span class="text-[10px] text-gray-400 leading-tight break-words">${escapeHtml(subParts.join(" · "))}</span>` : ""}
                     </div>
-                    ${subParts.length ? `<div class="text-[10px] text-gray-400 truncate">${escapeHtml(subParts.join(" · "))}</div>` : ""}
                 </div>
-                <span class="text-[10px] font-bold bg-[#52582f] text-white px-2 py-1 rounded-lg shrink-0">+ Activar</span>
+                <span class="text-[10px] font-bold bg-[#52582f] text-white px-2 py-1 rounded-lg shrink-0 whitespace-nowrap">+ Activar</span>
             </button>
         `;
     }).join("");
@@ -1739,6 +1740,13 @@ function activateTrixGuestInAdmin(guestId) {
     const guest = trixRoster.find(g => g.guestId === key);
     if (!guest) {
         alert("⚠️ Invitado no encontrado en la lista de la Trix. Toca 🔄 para actualizar la lista.");
+        return;
+    }
+
+    const invLabel = guest.nombreInvitacion
+        ? `${guest.nombreInvitacion} (Pase: ${guest.partyId || "general"})`
+        : `Pase: ${guest.partyId || "general"}`;
+    if (!confirm(`¿Activar a "${guest.nombre}" en el Stand?\n\nInvitación: ${invLabel}\n• Inicia con ${WELCOME_FLOOR_COINS.toLocaleString()} 🪙 (Sin GamerTag).\n• Aún podrá crear su GamerTag en el Arcade si quiere.`)) {
         return;
     }
 
@@ -2061,7 +2069,7 @@ function applyCustomActivity() {
         return;
     }
 
-    let baseLabel = "Premio";
+    let baseLabel = "Cortesía / Extra";
     if (type === "plinko") baseLabel = "Plinko";
     else if (type === "yahtzee") baseLabel = "Yahtzee";
 
@@ -2318,6 +2326,50 @@ function resetPlayerStats() {
         }).catch(err => alert("Error: " + err.message));
     }
 }
+
+function canSafelyDeactivateStandGuest(p) {
+    if (!p || p.createdFrom !== "admin_stand" || hasCustomGamerTag(p)) return false;
+    if ((parseInt(p.totalScore) || 0) !== 0) return false;
+    const ledger = computePlayerLedger(p);
+    return (
+        ledger.arcadeCoins === 0 &&
+        ledger.activityLogsList.length === 0 &&
+        ledger.redemptionLogsList.length === 0
+    );
+}
+
+function deactivateUnusedStandGuest() {
+    if (!selectedPlayerKey) return;
+    const keyToDelete = selectedPlayerKey;
+    const p = allPlayers[keyToDelete];
+    if (!p) return;
+
+    if (!canSafelyDeactivateStandGuest(p)) {
+        alert("⚠️ No se puede desactivar este invitado porque ya tiene GamerTag, récords de Arcade, actividades o canjes.\n\nSi fue un error, primero revierte sus movimientos (o pide a los novios usar 🔒 Borrar Invitado).");
+        return;
+    }
+
+    const name = getPlayerDisplayTag(p, keyToDelete);
+    if (!confirm(`↩️ ¿Desactivar a "${name}" del Stand?\n\nComo no tiene puntos de Arcade, actividades ni canjes, volverá a la lista de la Trix sin activar.`)) {
+        return;
+    }
+
+    delete allPlayers[keyToDelete];
+    selectedPlayerKey = null;
+
+    document.getElementById("noSelectionState").classList.remove("hidden");
+    document.getElementById("selectionState").classList.add("hidden");
+    document.getElementById("selectionState").classList.remove("flex");
+    renderPlayersTable();
+
+    if (isSandboxMode) {
+        saveLocalSandboxPlayers(allPlayers);
+        return;
+    }
+
+    db.ref(`players/${keyToDelete}`).remove().catch(err => alert("Error al desactivar: " + err.message));
+}
+window.deactivateUnusedStandGuest = deactivateUnusedStandGuest;
 
 function deletePlayerRecord() {
     if (!selectedPlayerKey) return;
